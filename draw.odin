@@ -1,0 +1,128 @@
+package main
+
+import "core:fmt"
+import rl "vendor:raylib"
+
+// --- Tunable values ---
+EXIT_BORDER :: 3.0
+
+COMPOSURE_BAR        :: rl.Rectangle{20, 20, 300, 24} // x, y, width, height
+COMPOSURE_BAR_BORDER :: 2.0
+HUD_TEXT_X           :: 20
+HUD_TEXT_Y           :: 54
+HUD_FONT_SIZE        :: 20
+
+GAME_OVER_TEXT     :: "You saw too much"
+RUN_WON_TEXT       :: "The dark takes you in"
+TITLE_FONT_SIZE    :: 56
+DETAIL_FONT_SIZE   :: 24
+RESTART_TEXT       :: "Press R to start a new run"
+END_SCREEN_LINE_GAP :: 24 // pixels between lines of text
+
+BACKGROUND_COLOR :: rl.Color{8, 8, 14, 255}
+PLAYER_COLOR     :: rl.Color{120, 110, 160, 255}
+
+// The edge color keeps some alpha so the player can see where a zone ends.
+LIGHT_CENTER_COLOR :: rl.Color{255, 244, 200, 230}
+LIGHT_EDGE_COLOR   :: rl.Color{255, 220, 140, 30}
+
+// Shards are dark so they stand out against the bright light they sit in.
+SHARD_COLOR         :: rl.Color{50, 25, 80, 255}
+SHARD_OUTLINE_COLOR :: rl.Color{170, 140, 230, 255}
+
+EXIT_LOCKED_COLOR   :: rl.Color{60, 60, 75, 255}
+EXIT_UNLOCKED_FILL  :: rl.Color{0, 0, 0, 255}
+EXIT_UNLOCKED_COLOR :: rl.Color{170, 140, 230, 255}
+
+BAR_BACK_COLOR   :: rl.Color{30, 30, 40, 255}
+BAR_FILL_COLOR   :: rl.Color{120, 110, 160, 255}
+BAR_BORDER_COLOR :: rl.Color{180, 180, 190, 255}
+TEXT_COLOR       :: rl.Color{245, 245, 245, 255}
+
+// Draws one frame, chosen by the game state. Later draws appear on top of
+// earlier ones, so the shards, player and HUD are drawn after the lights.
+draw_game :: proc(game: ^Game) {
+	rl.BeginDrawing()
+	defer rl.EndDrawing()
+
+	rl.ClearBackground(BACKGROUND_COLOR)
+	switch game.state {
+	case .Playing:
+		draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
+		draw_light_zones(game.light_zones[:game.light_zone_count])
+		draw_shards(game.shards[:])
+		rl.DrawRectangleRec(player_rectangle(game.player), PLAYER_COLOR)
+		draw_hud(game)
+	case .Game_Over:
+		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN))
+	case .Run_Won:
+		draw_end_screen(RUN_WON_TEXT, fmt.ctprintf("You escaped all %d rooms", ROOMS_PER_RUN))
+	}
+}
+
+// Draws each light as a gradient from a bright center to a faint edge, which
+// looks soft while still showing exactly where the light reaches.
+draw_light_zones :: proc(zones: []Light_Zone) {
+	for zone in zones {
+		rl.DrawCircleGradient(zone.center, zone.radius, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR)
+	}
+}
+
+// Draws uncollected shards as small diamonds (a 4-sided polygon).
+draw_shards :: proc(shards: []Shard) {
+	for shard in shards {
+		if shard.collected do continue
+		rl.DrawPoly(shard.position, 4, SHARD_RADIUS, 0, SHARD_COLOR)
+		rl.DrawPolyLinesEx(shard.position, 4, SHARD_RADIUS, 0, 2, SHARD_OUTLINE_COLOR)
+	}
+}
+
+// Draws the exit as a dim outline while locked and an open void once unlocked.
+draw_exit :: proc(exit: rl.Rectangle, unlocked: bool) {
+	if unlocked {
+		rl.DrawRectangleRec(exit, EXIT_UNLOCKED_FILL)
+		rl.DrawRectangleLinesEx(exit, EXIT_BORDER, EXIT_UNLOCKED_COLOR)
+	} else {
+		rl.DrawRectangleLinesEx(exit, EXIT_BORDER, EXIT_LOCKED_COLOR)
+	}
+}
+
+// Draws the composure bar with the room and shard counts under it.
+draw_hud :: proc(game: ^Game) {
+	draw_composure_bar(game.composure)
+	text := fmt.ctprintf(
+		"Room %d/%d    Shards %d/%d",
+		game.room, ROOMS_PER_RUN, game.shards_collected, SHARDS_PER_ROOM,
+	)
+	rl.DrawText(text, HUD_TEXT_X, HUD_TEXT_Y, HUD_FONT_SIZE, TEXT_COLOR)
+}
+
+// Draws the composure bar. The fill width is the fraction of composure left,
+// so the player can read their remaining safety at a glance.
+draw_composure_bar :: proc(composure: f32) {
+	fill := COMPOSURE_BAR
+	fill.width *= composure / COMPOSURE_MAX
+
+	rl.DrawRectangleRec(COMPOSURE_BAR, BAR_BACK_COLOR)
+	rl.DrawRectangleRec(fill, BAR_FILL_COLOR)
+	rl.DrawRectangleLinesEx(COMPOSURE_BAR, COMPOSURE_BAR_BORDER, BAR_BORDER_COLOR)
+}
+
+// Draws an end-of-run screen: a title, one line of detail and the restart hint.
+draw_end_screen :: proc(title, detail: cstring) {
+	block_height: i32 = TITLE_FONT_SIZE + 2 * (END_SCREEN_LINE_GAP + DETAIL_FONT_SIZE)
+	title_y := (WINDOW_HEIGHT - block_height) / 2
+	detail_y := title_y + TITLE_FONT_SIZE + END_SCREEN_LINE_GAP
+	hint_y := detail_y + DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
+
+	draw_centered_text(title, title_y, TITLE_FONT_SIZE)
+	draw_centered_text(detail, detail_y, DETAIL_FONT_SIZE)
+	draw_centered_text(RESTART_TEXT, hint_y, DETAIL_FONT_SIZE)
+}
+
+// Draws one horizontally centered line. raylib draws text from its left edge,
+// so the width is measured first to find where the line should start.
+draw_centered_text :: proc(text: cstring, y, font_size: i32) {
+	x := (WINDOW_WIDTH - rl.MeasureText(text, font_size)) / 2
+	rl.DrawText(text, x, y, font_size, TEXT_COLOR)
+}
