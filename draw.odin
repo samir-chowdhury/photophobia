@@ -121,7 +121,7 @@ TEXT_COLOR       :: rl.Color{245, 245, 245, 255}
 // Draws one frame, chosen by the game state. Later draws appear on top of
 // earlier ones, so all lights come first, then shards, bodies, particles, the
 // light glow and the HUD, with any fade covering everything.
-draw_game :: proc(game: ^Game, effects: ^Effects) {
+draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
 
@@ -134,6 +134,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects) {
 		draw_particles(effects)
 		draw_glow(effects)
 		draw_hud(game)
+		draw_hint(hints)
 	case .Paused:
 		draw_pause_screen(game)
 	case .Choosing_Upgrade:

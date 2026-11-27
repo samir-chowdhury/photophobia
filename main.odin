@@ -74,13 +74,15 @@ main :: proc() {
 	game: Game
 
 	effects: Effects
+	hints: Hints
 
 	for !rl.WindowShouldClose() {
 		dt := rl.GetFrameTime()
 		update_game(&game, dt)
 		update_audio(&audio, &game, dt)
 		update_effects(&effects, &game, dt)
-		draw_game(&game, &effects)
+		update_hints(&hints, &game, dt)
+		draw_game(&game, &effects, &hints)
 		// HUD strings are built with the temp allocator, so it is cleared once per frame.
 		free_all(context.temp_allocator)
 	}
