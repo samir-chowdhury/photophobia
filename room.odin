@@ -27,6 +27,7 @@ SHARD_RADIUS        :: 10.0
 SHARD_DEPTH_MIN     :: 0.3  // shards sit between these fractions of their light's radius
 SHARD_DEPTH_MAX     :: 0.75
 SHARD_SCREEN_MARGIN :: 30.0
+SHARD_PLACEMENT_ATTEMPTS :: 30 // random tries to find a spot not behind the HUD
 
 EXIT_SIZE   :: rl.Vector2{40, 90}
 EXIT_MARGIN :: 24.0 // gap between the exit and the right edge of the window
@@ -108,18 +109,29 @@ place_shards :: proc(game: ^Game) {
 	rand.shuffle(lights)
 
 	for &shard, i in game.shards {
-		position: rl.Vector2
-		if len(lights) > 0 {
-			light := lights[i % len(lights)]
-			angle := rand.float32_range(0, 2 * math.PI)
-			depth := rand.float32_range(SHARD_DEPTH_MIN, SHARD_DEPTH_MAX) * light.radius
-			position = light.center + rl.Vector2{math.cos(angle), math.sin(angle)} * depth
-		} else {
-			position = {WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2}
-		}
+		position := rl.Vector2{WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2}
+		if len(lights) > 0 do position = random_shard_position(lights[i % len(lights)])
+		shard = Shard{position = position}
+	}
+}
+
+// Picks a random spot inside `light` that is on screen and not behind the HUD.
+// If every try lands behind the HUD (a light tucked into that corner), the last
+// try is pushed down to just below the HUD, which may leave it outside the light.
+random_shard_position :: proc(light: Light_Zone) -> rl.Vector2 {
+	position: rl.Vector2
+	for _ in 0 ..< SHARD_PLACEMENT_ATTEMPTS {
+		angle := rand.float32_range(0, 2 * math.PI)
+		depth := rand.float32_range(SHARD_DEPTH_MIN, SHARD_DEPTH_MAX) * light.radius
+		position = light.center + rl.Vector2{math.cos(angle), math.sin(angle)} * depth
+
 		// A light near the window edge could otherwise put its shard off screen.
 		position.x = clamp(position.x, SHARD_SCREEN_MARGIN, WINDOW_WIDTH - SHARD_SCREEN_MARGIN)
 		position.y = clamp(position.y, SHARD_SCREEN_MARGIN, WINDOW_HEIGHT - SHARD_SCREEN_MARGIN)
-		shard = Shard{position = position}
+
+		if !rl.CheckCollisionCircleRec(position, SHARD_RADIUS, HUD_AREA) do return position
 	}
+	// +1 because a circle exactly touching the rectangle still counts as overlapping.
+	position.y = HUD_AREA.y + HUD_AREA.height + SHARD_RADIUS + 1
+	return position
 }

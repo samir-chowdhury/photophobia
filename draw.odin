@@ -24,6 +24,18 @@ DASH_PIP_GAP    :: 8.0
 DASH_PIP_Y      :: 84.0
 DASH_PIP_BORDER :: 2.0
 
+// The screen corner the HUD covers, plus some clearance. Room generation keeps
+// shards out of it so they are never hidden behind the HUD. Everything in the
+// HUD is at most as wide as the composure bar (the text is about 250 px, and
+// four dash pips are 184 px), and the pips are the lowest element.
+HUD_CLEARANCE :: 20.0
+HUD_AREA :: rl.Rectangle {
+	0,
+	0,
+	COMPOSURE_BAR.x + COMPOSURE_BAR.width + HUD_CLEARANCE,
+	DASH_PIP_Y + DASH_PIP_SIZE.y + HUD_CLEARANCE,
+}
+
 UPGRADE_CARD_SIZE       :: rl.Vector2{300, 210}
 UPGRADE_CARD_GAP        :: 40.0
 UPGRADE_CARD_BORDER     :: 3.0
