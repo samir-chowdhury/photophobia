@@ -32,6 +32,7 @@ Game :: struct {
 	exit:             rl.Rectangle,
 	enemies:          [MAX_ENEMIES]Enemy,
 	enemy_count:      int, // only the first enemy_count entries are used
+	boss:             Boss, // only used in the boss room
 
 	upgrade_stacks:      [Upgrade]int, // times each upgrade was taken this run
 	upgrade_offers:      [UPGRADE_OFFER_COUNT]Upgrade,
@@ -76,11 +77,16 @@ update_game :: proc(game: ^Game, dt: f32) {
 	case .Playing:
 		update_player(&game.player, game.stats, dt)
 		update_enemies(game, dt)
+		if is_boss_room(game) do rotate_boss_beams(&game.boss, dt)
 		update_composure(game, dt)
 		if game.state != .Playing do return
 		recharge_dash(&game.player, game.stats, is_lit(game, game.player.position), dt)
-		collect_shards(game)
-		try_exit(game)
+		if is_boss_room(game) {
+			update_wicks(game, dt)
+		} else {
+			collect_shards(game)
+			try_exit(game)
+		}
 	case .Choosing_Upgrade:
 		update_upgrade_choice(game)
 	case .Game_Over, .Run_Won:

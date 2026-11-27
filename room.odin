@@ -50,6 +50,11 @@ Shard :: struct {
 // enemies placed away from the spawn.
 // Composure is left alone so damage carries over between rooms.
 generate_room :: proc(game: ^Game) {
+	if is_boss_room(game) {
+		generate_boss_room(game)
+		return
+	}
+
 	spawn := rl.Vector2{SPAWN_X, rand.float32_range(ROOM_EDGE_MARGIN_Y, WINDOW_HEIGHT - ROOM_EDGE_MARGIN_Y)}
 	game.player = new_player(spawn, game.stats.dash_charges_max)
 

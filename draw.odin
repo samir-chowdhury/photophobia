@@ -14,6 +14,7 @@ HUD_FONT_SIZE        :: 20
 
 GAME_OVER_TEXT     :: "You saw too much"
 RUN_WON_TEXT       :: "The dark takes you in"
+RUN_WON_DETAIL     :: "The Beacon goes dark"
 TITLE_FONT_SIZE    :: 56
 DETAIL_FONT_SIZE   :: 24
 RESTART_TEXT       :: "Press R to start a new run"
@@ -77,6 +78,34 @@ ENEMY_ALERT_TEXT         :: "!"
 ENEMY_ALERT_FONT_SIZE    :: 24
 ENEMY_ALERT_GAP          :: 6 // pixels between the body and the "!"
 
+// The Beacon (boss)
+BOSS_BEAM_SEGMENTS    :: 24
+BOSS_BODY_OUTLINE     :: 6.0
+BOSS_EYE_RADIUS       :: 14.0
+BOSS_HEADER_Y         :: 20
+BOSS_HEADER_FONT_SIZE :: 28
+BOSS_PIP_SIZE         :: rl.Vector2{50, 12}
+BOSS_PIP_GAP          :: 8.0
+BOSS_PIP_TOP_GAP      :: 10
+
+WICK_FLAME_RADIUS  :: 6.0
+WICK_RING_INNER    :: WICK_RADIUS + 3
+WICK_RING_OUTER    :: WICK_RADIUS + 7
+WICK_RING_START    :: -90.0 // top of the circle, in raylib's clockwise degrees
+WICK_RING_SEGMENTS :: 32
+
+BOSS_LIGHT_CENTER_COLOR :: rl.Color{255, 250, 225, 240}
+BOSS_LIGHT_EDGE_COLOR   :: rl.Color{255, 230, 160, 40}
+BOSS_BEAM_COLOR         :: rl.Color{255, 240, 190, 110}
+BOSS_BEAM_CORE_COLOR    :: rl.Color{255, 250, 225, 90} // drawn over BOSS_BEAM_COLOR
+BOSS_BODY_COLOR         :: rl.Color{40, 34, 30, 255}
+BOSS_BODY_OUTLINE_COLOR :: rl.Color{200, 170, 110, 255}
+BOSS_EYE_COLOR          :: rl.Color{255, 252, 235, 255}
+WICK_BASE_COLOR         :: rl.Color{35, 25, 20, 255}
+WICK_FLAME_COLOR        :: rl.Color{255, 170, 60, 255}
+WICK_SNUFFED_COLOR      :: rl.Color{70, 65, 70, 255}
+WICK_RING_COLOR         :: rl.Color{170, 140, 230, 255}
+
 EXIT_LOCKED_COLOR   :: rl.Color{60, 60, 75, 255}
 EXIT_UNLOCKED_FILL  :: rl.Color{0, 0, 0, 255}
 EXIT_UNLOCKED_COLOR :: rl.Color{170, 140, 230, 255}
@@ -104,18 +133,23 @@ draw_game :: proc(game: ^Game) {
 	case .Game_Over:
 		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN))
 	case .Run_Won:
-		draw_end_screen(RUN_WON_TEXT, fmt.ctprintf("You escaped all %d rooms", ROOMS_PER_RUN))
+		draw_end_screen(RUN_WON_TEXT, RUN_WON_DETAIL)
 	}
 }
 
-// Draws everything in the room: exit, lights, shards, enemies and the player.
+// Draws everything in the room: exit, lights, shards, enemies and the player,
+// or the Beacon's arena in the boss room.
 draw_room :: proc(game: ^Game) {
-	enemies := game.enemies[:game.enemy_count]
-	draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
-	draw_light_zones(game.light_zones[:game.light_zone_count])
-	draw_enemy_lights(enemies)
-	draw_shards(game.shards[:])
-	draw_enemy_bodies(enemies)
+	if is_boss_room(game) {
+		draw_boss(game.boss)
+	} else {
+		enemies := game.enemies[:game.enemy_count]
+		draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
+		draw_light_zones(game.light_zones[:game.light_zone_count])
+		draw_enemy_lights(enemies)
+		draw_shards(game.shards[:])
+		draw_enemy_bodies(enemies)
+	}
 	player_color := is_dashing(game.player) ? PLAYER_DASH_COLOR : PLAYER_COLOR
 	rl.DrawRectangleRec(player_rectangle(game.player), player_color)
 }
@@ -172,15 +206,77 @@ draw_exit :: proc(exit: rl.Rectangle, unlocked: bool) {
 	}
 }
 
-// Draws the composure bar, the room and shard counts, and the dash pips.
+// Draws the composure bar, the room and shard counts, and the dash pips. In
+// the boss room the shard count is replaced by the boss header.
 draw_hud :: proc(game: ^Game) {
 	draw_composure_bar(game.composure, game.stats.composure_max)
-	text := fmt.ctprintf(
-		"Room %d/%d    Shards %d/%d",
-		game.room, ROOMS_PER_RUN, game.shards_collected, SHARDS_PER_ROOM,
-	)
+	text: cstring
+	if is_boss_room(game) {
+		text = fmt.ctprintf("Room %d/%d", game.room, ROOMS_PER_RUN)
+		draw_boss_header(game.boss)
+	} else {
+		text = fmt.ctprintf(
+			"Room %d/%d    Shards %d/%d",
+			game.room, ROOMS_PER_RUN, game.shards_collected, SHARDS_PER_ROOM,
+		)
+	}
 	rl.DrawText(text, HUD_TEXT_X, HUD_TEXT_Y, HUD_FONT_SIZE, TEXT_COLOR)
 	draw_dash_pips(game.player, game.stats)
+}
+
+// Draws the Beacon's arena. Order matters: lights first, then the beams over
+// them, then the wicks and the Beacon's body on top so they stay readable.
+draw_boss :: proc(boss: Boss) {
+	rl.DrawCircleGradient(BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS, BOSS_LIGHT_CENTER_COLOR, BOSS_LIGHT_EDGE_COLOR)
+	for wick in boss.wicks {
+		if !wick.snuffed do rl.DrawCircleGradient(wick.position, WICK_LIGHT_RADIUS, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR)
+	}
+
+	// Each beam is a wide faint slice with a narrower, brighter slice inside it.
+	for i in 0 ..< boss_beam_count(boss) {
+		angle := boss_beam_angle(boss, i)
+		half := f32(BOSS_BEAM_HALF_WIDTH)
+		rl.DrawCircleSector(BOSS_CENTER, BOSS_BEAM_LENGTH, angle - half, angle + half, BOSS_BEAM_SEGMENTS, BOSS_BEAM_COLOR)
+		rl.DrawCircleSector(BOSS_CENTER, BOSS_BEAM_LENGTH, angle - half / 2, angle + half / 2, BOSS_BEAM_SEGMENTS, BOSS_BEAM_CORE_COLOR)
+	}
+
+	for wick in boss.wicks do draw_wick(wick)
+
+	rl.DrawCircleV(BOSS_CENTER, BOSS_BODY_RADIUS, BOSS_BODY_OUTLINE_COLOR)
+	rl.DrawCircleV(BOSS_CENTER, BOSS_BODY_RADIUS - BOSS_BODY_OUTLINE, BOSS_BODY_COLOR)
+	rl.DrawCircleV(BOSS_CENTER, BOSS_EYE_RADIUS, BOSS_EYE_COLOR)
+}
+
+// Draws a wick as a flame on a dark base, or a cold stub once snuffed. While
+// the player stands on it, a ring fills clockwise from the top to show how
+// close it is to going out.
+draw_wick :: proc(wick: Wick) {
+	if wick.snuffed {
+		rl.DrawCircleV(wick.position, WICK_RADIUS, WICK_SNUFFED_COLOR)
+		return
+	}
+	rl.DrawCircleV(wick.position, WICK_RADIUS, WICK_BASE_COLOR)
+	rl.DrawCircleV(wick.position, WICK_FLAME_RADIUS, WICK_FLAME_COLOR)
+
+	if wick.snuff_progress > 0 {
+		end_angle := WICK_RING_START + 360 * wick.snuff_progress / WICK_SNUFF_TIME
+		rl.DrawRing(wick.position, WICK_RING_INNER, WICK_RING_OUTER, WICK_RING_START, end_angle, WICK_RING_SEGMENTS, WICK_RING_COLOR)
+	}
+}
+
+// Draws the boss's name at the top center with one pip per wick still burning,
+// which works as the boss's health bar.
+draw_boss_header :: proc(boss: Boss) {
+	draw_centered_text(BOSS_NAME, BOSS_HEADER_Y, BOSS_HEADER_FONT_SIZE)
+
+	row_width := BOSS_WICK_COUNT * BOSS_PIP_SIZE.x + (BOSS_WICK_COUNT - 1) * BOSS_PIP_GAP
+	row_x := (WINDOW_WIDTH - row_width) / 2
+	pip_y := f32(BOSS_HEADER_Y + BOSS_HEADER_FONT_SIZE + BOSS_PIP_TOP_GAP)
+	for wick, i in boss.wicks {
+		pip := rl.Rectangle{row_x + f32(i) * (BOSS_PIP_SIZE.x + BOSS_PIP_GAP), pip_y, BOSS_PIP_SIZE.x, BOSS_PIP_SIZE.y}
+		rl.DrawRectangleRec(pip, wick.snuffed ? DASH_PIP_BACK_COLOR : WICK_FLAME_COLOR)
+		rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
+	}
 }
 
 // Draws one pip per dash charge: full pips are filled, and the next pip to

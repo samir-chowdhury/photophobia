@@ -22,11 +22,13 @@ update_composure :: proc(game: ^Game, dt: f32) {
 	if game.composure <= 0 do game.state = .Game_Over
 }
 
-// Reports whether a point is in any light: a room's light zone or an enemy's
-// lantern. Like is_in_light, overlapping lights do not stack.
+// Reports whether a point is in any light: a room's light zone, an enemy's
+// lantern, or the Beacon's lights in the boss room. Like is_in_light,
+// overlapping lights do not stack.
 is_lit :: proc(game: ^Game, point: rl.Vector2) -> bool {
 	if is_in_light(point, game.light_zones[:game.light_zone_count]) do return true
-	return is_in_enemy_light(point, game.enemies[:game.enemy_count])
+	if is_in_enemy_light(point, game.enemies[:game.enemy_count]) do return true
+	return is_boss_room(game) && is_in_boss_light(game.boss, point)
 }
 
 // Reports whether a point is inside any light zone. It returns on the first
