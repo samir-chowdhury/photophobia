@@ -11,7 +11,7 @@ COMPOSURE_RECOVERY_RATE :: 12.0 // points regained per second in darkness
 // mechanic. Rates are per second, so they are multiplied by dt. The clamp keeps
 // the value in range and makes the comparison with 0 reliable.
 update_composure :: proc(game: ^Game, dt: f32) {
-	if is_in_light(game.player.position, game.light_zones[:game.light_zone_count]) {
+	if is_lit(game, game.player.position) {
 		game.composure -= COMPOSURE_DRAIN_RATE * dt
 	} else {
 		game.composure += COMPOSURE_RECOVERY_RATE * dt
@@ -19,6 +19,13 @@ update_composure :: proc(game: ^Game, dt: f32) {
 	game.composure = clamp(game.composure, 0, COMPOSURE_MAX)
 
 	if game.composure <= 0 do game.state = .Game_Over
+}
+
+// Reports whether a point is in any light: a room's light zone or an enemy's
+// lantern. Like is_in_light, overlapping lights do not stack.
+is_lit :: proc(game: ^Game, point: rl.Vector2) -> bool {
+	if is_in_light(point, game.light_zones[:game.light_zone_count]) do return true
+	return is_in_enemy_light(point, game.enemies[:game.enemy_count])
 }
 
 // Reports whether a point is inside any light zone. It returns on the first

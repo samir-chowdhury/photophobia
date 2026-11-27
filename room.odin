@@ -45,7 +45,8 @@ Shard :: struct {
 }
 
 // Builds a new random room for game.room: spawn on the left, exit on the right,
-// lights in between, and one shard inside each of SHARDS_PER_ROOM lights.
+// lights in between, one shard inside each of SHARDS_PER_ROOM lights, and
+// enemies placed away from the spawn.
 // Composure is left alone so damage carries over between rooms.
 generate_room :: proc(game: ^Game) {
 	spawn := rl.Vector2{SPAWN_X, rand.float32_range(ROOM_EDGE_MARGIN_Y, WINDOW_HEIGHT - ROOM_EDGE_MARGIN_Y)}
@@ -63,6 +64,7 @@ generate_room :: proc(game: ^Game) {
 	target_lights := LIGHTS_IN_FIRST_ROOM + (game.room - 1) * LIGHTS_ADDED_PER_ROOM
 	place_light_zones(game, target_lights, spawn, exit_center)
 	place_shards(game)
+	place_enemies(game, spawn)
 }
 
 // Places up to `target` lights by trying random spots and rejecting ones that

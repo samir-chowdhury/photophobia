@@ -30,6 +30,17 @@ LIGHT_EDGE_COLOR   :: rl.Color{255, 220, 140, 30}
 SHARD_COLOR         :: rl.Color{50, 25, 80, 255}
 SHARD_OUTLINE_COLOR :: rl.Color{170, 140, 230, 255}
 
+// Lanterns are warmer and more orange than room lights, so they read as enemies.
+ENEMY_LIGHT_CENTER_COLOR :: rl.Color{255, 170, 80, 200}
+ENEMY_LIGHT_EDGE_COLOR   :: rl.Color{255, 140, 50, 30}
+ENEMY_BODY_COLOR         :: rl.Color{35, 22, 18, 255}
+ENEMY_OUTLINE_WANDER     :: rl.Color{200, 150, 90, 255}
+ENEMY_OUTLINE_CHASE      :: rl.Color{230, 60, 50, 255}
+ENEMY_OUTLINE_THICKNESS  :: 3.0
+ENEMY_ALERT_TEXT         :: "!"
+ENEMY_ALERT_FONT_SIZE    :: 24
+ENEMY_ALERT_GAP          :: 6 // pixels between the body and the "!"
+
 EXIT_LOCKED_COLOR   :: rl.Color{60, 60, 75, 255}
 EXIT_UNLOCKED_FILL  :: rl.Color{0, 0, 0, 255}
 EXIT_UNLOCKED_COLOR :: rl.Color{170, 140, 230, 255}
@@ -40,7 +51,7 @@ BAR_BORDER_COLOR :: rl.Color{180, 180, 190, 255}
 TEXT_COLOR       :: rl.Color{245, 245, 245, 255}
 
 // Draws one frame, chosen by the game state. Later draws appear on top of
-// earlier ones, so the shards, player and HUD are drawn after the lights.
+// earlier ones, so all lights come first, then shards, bodies and the HUD.
 draw_game :: proc(game: ^Game) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
@@ -48,9 +59,12 @@ draw_game :: proc(game: ^Game) {
 	rl.ClearBackground(BACKGROUND_COLOR)
 	switch game.state {
 	case .Playing:
+		enemies := game.enemies[:game.enemy_count]
 		draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
 		draw_light_zones(game.light_zones[:game.light_zone_count])
+		draw_enemy_lights(enemies)
 		draw_shards(game.shards[:])
+		draw_enemy_bodies(enemies)
 		rl.DrawRectangleRec(player_rectangle(game.player), PLAYER_COLOR)
 		draw_hud(game)
 	case .Game_Over:
@@ -65,6 +79,31 @@ draw_game :: proc(game: ^Game) {
 draw_light_zones :: proc(zones: []Light_Zone) {
 	for zone in zones {
 		rl.DrawCircleGradient(zone.center, zone.radius, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR)
+	}
+}
+
+draw_enemy_lights :: proc(enemies: []Enemy) {
+	for enemy in enemies {
+		rl.DrawCircleGradient(enemy.position, ENEMY_LIGHT_RADIUS, ENEMY_LIGHT_CENTER_COLOR, ENEMY_LIGHT_EDGE_COLOR)
+	}
+}
+
+// Draws each enemy as a dark circle. The outline turns red and a "!" appears
+// while it is chasing, so the player knows they have been seen.
+draw_enemy_bodies :: proc(enemies: []Enemy) {
+	for enemy in enemies {
+		chasing := enemy.state == .Chase
+		outline := chasing ? ENEMY_OUTLINE_CHASE : ENEMY_OUTLINE_WANDER
+
+		rl.DrawCircleV(enemy.position, ENEMY_RADIUS, outline)
+		rl.DrawCircleV(enemy.position, ENEMY_RADIUS - ENEMY_OUTLINE_THICKNESS, ENEMY_BODY_COLOR)
+
+		if chasing {
+			text_width := rl.MeasureText(ENEMY_ALERT_TEXT, ENEMY_ALERT_FONT_SIZE)
+			x := i32(enemy.position.x) - text_width / 2
+			y := i32(enemy.position.y - ENEMY_RADIUS) - ENEMY_ALERT_GAP - ENEMY_ALERT_FONT_SIZE
+			rl.DrawText(ENEMY_ALERT_TEXT, x, y, ENEMY_ALERT_FONT_SIZE, ENEMY_OUTLINE_CHASE)
+		}
 	}
 }
 

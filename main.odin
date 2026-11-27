@@ -28,6 +28,8 @@ Game :: struct {
 	shards:           [SHARDS_PER_ROOM]Shard,
 	shards_collected: int,
 	exit:             rl.Rectangle,
+	enemies:          [MAX_ENEMIES]Enemy,
+	enemy_count:      int, // only the first enemy_count entries are used
 }
 
 // Opens the window and runs the update/draw loop. The only Game value lives
@@ -65,6 +67,7 @@ update_game :: proc(game: ^Game, dt: f32) {
 	switch game.state {
 	case .Playing:
 		update_player(&game.player, dt)
+		update_enemies(game, dt)
 		update_composure(game, dt)
 		if game.state != .Playing do return
 		collect_shards(game)
