@@ -14,13 +14,15 @@ TARGET_FPS    :: 60
 // --- Data ---
 Game_State :: enum {
 	Playing,
+	Choosing_Upgrade,
 	Game_Over,
 	Run_Won,
 }
 
 Game :: struct {
 	state:            Game_State,
-	composure:        f32, // 0 to COMPOSURE_MAX, carried from room to room
+	stats:            Run_Stats, // changed by upgrades, reset each run
+	composure:        f32,       // 0 to stats.composure_max, carried from room to room
 	player:           Player,
 	room:             int, // 1 to ROOMS_PER_RUN
 	light_zones:      [MAX_LIGHT_ZONES]Light_Zone,
@@ -30,6 +32,10 @@ Game :: struct {
 	exit:             rl.Rectangle,
 	enemies:          [MAX_ENEMIES]Enemy,
 	enemy_count:      int, // only the first enemy_count entries are used
+
+	upgrade_stacks:      [Upgrade]int, // times each upgrade was taken this run
+	upgrade_offers:      [UPGRADE_OFFER_COUNT]Upgrade,
+	upgrade_offer_count: int,
 }
 
 // Opens the window and runs the update/draw loop. The only Game value lives
@@ -50,29 +56,33 @@ main :: proc() {
 	}
 }
 
-// Starts a fresh run from room 1 with full composure.
+// Starts a fresh run from room 1 with full composure and no upgrades.
 start_run :: proc(game: ^Game) {
+	stats := default_run_stats()
 	game^ = Game {
 		state     = .Playing,
-		composure = COMPOSURE_MAX,
+		stats     = stats,
+		composure = stats.composure_max,
 		room      = 1,
 	}
 	generate_room(game)
 }
 
 // Advances the whole game by one frame. dt is the seconds since the last frame.
-// The state decides what runs: everything freezes on the end screens, and R
-// only starts a new run from there.
+// The state decides what runs: the room freezes while choosing an upgrade and
+// on the end screens, and R only starts a new run from the end screens.
 update_game :: proc(game: ^Game, dt: f32) {
 	switch game.state {
 	case .Playing:
-		update_player(&game.player, dt)
+		update_player(&game.player, game.stats, dt)
 		update_enemies(game, dt)
 		update_composure(game, dt)
 		if game.state != .Playing do return
-		recharge_dash(&game.player, is_lit(game, game.player.position), dt)
+		recharge_dash(&game.player, game.stats, is_lit(game, game.player.position), dt)
 		collect_shards(game)
 		try_exit(game)
+	case .Choosing_Upgrade:
+		update_upgrade_choice(game)
 	case .Game_Over, .Run_Won:
 		if rl.IsKeyPressed(.R) do start_run(game)
 	}

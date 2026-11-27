@@ -16,7 +16,7 @@ ENEMY_RADIUS       :: 12.0  // body size, in pixels
 ENEMY_LIGHT_RADIUS :: 85.0  // the lantern's light, which drains composure
 ENEMY_WANDER_SPEED :: 70.0  // pixels per second
 ENEMY_CHASE_SPEED  :: 180.0 // slower than PLAYER_SPEED, so the player can escape
-ENEMY_SIGHT_RANGE  :: 280.0 // how far away a lit player is noticed
+ENEMY_SIGHT_RANGE  :: 280.0 // how far away a lit player is noticed, at the start of a run
 ENEMY_LOSE_TIME    :: 1.5   // seconds the player must stay unseen to lose a chaser
 
 ENEMY_SPAWN_CLEARANCE     :: 450.0 // enemies start at least this far from the player
@@ -73,7 +73,7 @@ update_enemies :: proc(game: ^Game, dt: f32) {
 	player_lit := is_lit(game, game.player.position)
 
 	for &enemy in game.enemies[:game.enemy_count] {
-		in_range := rl.Vector2Distance(enemy.position, game.player.position) <= ENEMY_SIGHT_RANGE
+		in_range := rl.Vector2Distance(enemy.position, game.player.position) <= game.stats.enemy_sight_range
 		sees_player := player_lit && in_range
 
 		switch enemy.state {

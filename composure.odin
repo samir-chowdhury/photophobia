@@ -3,6 +3,7 @@ package main
 import rl "vendor:raylib"
 
 // --- Tunable values ---
+// Starting values; upgrades change the copies in Run_Stats.
 COMPOSURE_MAX           :: 100.0
 COMPOSURE_DRAIN_RATE    :: 25.0 // points lost per second in light
 COMPOSURE_RECOVERY_RATE :: 12.0 // points regained per second in darkness
@@ -12,11 +13,11 @@ COMPOSURE_RECOVERY_RATE :: 12.0 // points regained per second in darkness
 // the value in range and makes the comparison with 0 reliable.
 update_composure :: proc(game: ^Game, dt: f32) {
 	if is_lit(game, game.player.position) {
-		game.composure -= COMPOSURE_DRAIN_RATE * dt
+		game.composure -= game.stats.drain_rate * dt
 	} else {
-		game.composure += COMPOSURE_RECOVERY_RATE * dt
+		game.composure += game.stats.recovery_rate * dt
 	}
-	game.composure = clamp(game.composure, 0, COMPOSURE_MAX)
+	game.composure = clamp(game.composure, 0, game.stats.composure_max)
 
 	if game.composure <= 0 do game.state = .Game_Over
 }

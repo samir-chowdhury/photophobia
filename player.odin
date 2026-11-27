@@ -4,7 +4,7 @@ import rl "vendor:raylib"
 
 // --- Tunable values ---
 PLAYER_SIZE  :: 28.0  // side length of the square, in pixels
-PLAYER_SPEED :: 260.0 // pixels per second
+PLAYER_SPEED :: 260.0 // pixels per second at the start of a run (see Run_Stats)
 
 // --- Data ---
 Player :: struct {
@@ -18,15 +18,15 @@ Player :: struct {
 
 // A player at `position`, facing right, with full dash charges. Each room
 // starts with a fresh player, so charges refill between rooms.
-new_player :: proc(position: rl.Vector2) -> Player {
-	return Player{position = position, facing = {1, 0}, dash_charges = DASH_CHARGES_MAX}
+new_player :: proc(position: rl.Vector2, dash_charges: int) -> Player {
+	return Player{position = position, facing = {1, 0}, dash_charges = dash_charges}
 }
 
 // Moves the player with WASD, or along a dash started with DASH_KEY. The
 // direction is normalized so that diagonals (length 1.41 before normalizing)
 // are not faster than straight movement, and multiplying by dt makes speed
 // independent of the frame rate.
-update_player :: proc(player: ^Player, dt: f32) {
+update_player :: proc(player: ^Player, stats: Run_Stats, dt: f32) {
 	direction: rl.Vector2
 	if rl.IsKeyDown(.W) do direction.y -= 1
 	if rl.IsKeyDown(.S) do direction.y += 1
@@ -40,9 +40,9 @@ update_player :: proc(player: ^Player, dt: f32) {
 	if rl.IsKeyPressed(DASH_KEY) do try_start_dash(player, player.facing)
 
 	if is_dashing(player^) {
-		update_dash_movement(player, dt)
+		update_dash_movement(player, stats, dt)
 	} else {
-		player.position += direction * PLAYER_SPEED * dt
+		player.position += direction * stats.move_speed * dt
 	}
 
 	// Keep the whole square on screen.

@@ -14,8 +14,8 @@ collect_shards :: proc(game: ^Game) {
 	}
 }
 
-// Once every shard is collected, touching the exit moves to the next room,
-// or wins the run after the last room.
+// Once every shard is collected, touching the exit opens the upgrade choice
+// before the next room, or wins the run after the last room.
 try_exit :: proc(game: ^Game) {
 	if game.shards_collected < SHARDS_PER_ROOM do return
 	if !rl.CheckCollisionRecs(player_rectangle(game.player), game.exit) do return
@@ -24,6 +24,6 @@ try_exit :: proc(game: ^Game) {
 		game.state = .Run_Won
 		return
 	}
-	game.room += 1
-	generate_room(game)
+	roll_upgrade_offers(game)
+	game.state = .Choosing_Upgrade
 }

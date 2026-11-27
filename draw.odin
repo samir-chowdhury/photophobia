@@ -24,6 +24,22 @@ DASH_PIP_GAP    :: 8.0
 DASH_PIP_Y      :: 84.0
 DASH_PIP_BORDER :: 2.0
 
+UPGRADE_CARD_SIZE       :: rl.Vector2{300, 210}
+UPGRADE_CARD_GAP        :: 40.0
+UPGRADE_CARD_BORDER     :: 3.0
+UPGRADE_CARD_PADDING    :: 20
+UPGRADE_LINE_GAP        :: 14
+UPGRADE_TITLE_GAP       :: 40 // pixels between the title and the cards
+UPGRADE_TITLE_FONT_SIZE :: 32
+UPGRADE_KEY_FONT_SIZE   :: 24
+UPGRADE_NAME_FONT_SIZE  :: 28
+UPGRADE_TEXT_FONT_SIZE  :: 20
+
+UPGRADE_OVERLAY_COLOR     :: rl.Color{0, 0, 0, 180}
+UPGRADE_CARD_COLOR        :: rl.Color{22, 20, 34, 255}
+UPGRADE_CARD_BORDER_COLOR :: rl.Color{170, 140, 230, 255}
+UPGRADE_TAKEN_COLOR       :: rl.Color{140, 140, 160, 255}
+
 BACKGROUND_COLOR    :: rl.Color{8, 8, 14, 255}
 PLAYER_COLOR        :: rl.Color{120, 110, 160, 255}
 PLAYER_DASH_COLOR   :: rl.Color{200, 190, 240, 255} // brighter while dashing
@@ -67,20 +83,29 @@ draw_game :: proc(game: ^Game) {
 	rl.ClearBackground(BACKGROUND_COLOR)
 	switch game.state {
 	case .Playing:
-		enemies := game.enemies[:game.enemy_count]
-		draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
-		draw_light_zones(game.light_zones[:game.light_zone_count])
-		draw_enemy_lights(enemies)
-		draw_shards(game.shards[:])
-		draw_enemy_bodies(enemies)
-		player_color := is_dashing(game.player) ? PLAYER_DASH_COLOR : PLAYER_COLOR
-		rl.DrawRectangleRec(player_rectangle(game.player), player_color)
+		draw_room(game)
 		draw_hud(game)
+	case .Choosing_Upgrade:
+		// The cleared room stays visible, dimmed, behind the choices.
+		draw_room(game)
+		draw_upgrade_choice(game)
 	case .Game_Over:
 		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN))
 	case .Run_Won:
 		draw_end_screen(RUN_WON_TEXT, fmt.ctprintf("You escaped all %d rooms", ROOMS_PER_RUN))
 	}
+}
+
+// Draws everything in the room: exit, lights, shards, enemies and the player.
+draw_room :: proc(game: ^Game) {
+	enemies := game.enemies[:game.enemy_count]
+	draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
+	draw_light_zones(game.light_zones[:game.light_zone_count])
+	draw_enemy_lights(enemies)
+	draw_shards(game.shards[:])
+	draw_enemy_bodies(enemies)
+	player_color := is_dashing(game.player) ? PLAYER_DASH_COLOR : PLAYER_COLOR
+	rl.DrawRectangleRec(player_rectangle(game.player), player_color)
 }
 
 // Draws each light as a gradient from a bright center to a faint edge, which
@@ -137,19 +162,19 @@ draw_exit :: proc(exit: rl.Rectangle, unlocked: bool) {
 
 // Draws the composure bar, the room and shard counts, and the dash pips.
 draw_hud :: proc(game: ^Game) {
-	draw_composure_bar(game.composure)
+	draw_composure_bar(game.composure, game.stats.composure_max)
 	text := fmt.ctprintf(
 		"Room %d/%d    Shards %d/%d",
 		game.room, ROOMS_PER_RUN, game.shards_collected, SHARDS_PER_ROOM,
 	)
 	rl.DrawText(text, HUD_TEXT_X, HUD_TEXT_Y, HUD_FONT_SIZE, TEXT_COLOR)
-	draw_dash_pips(game.player)
+	draw_dash_pips(game.player, game.stats)
 }
 
 // Draws one pip per dash charge: full pips are filled, and the next pip to
 // come back fills from left to right as it recharges in darkness.
-draw_dash_pips :: proc(player: Player) {
-	for i in 0 ..< DASH_CHARGES_MAX {
+draw_dash_pips :: proc(player: Player, stats: Run_Stats) {
+	for i in 0 ..< stats.dash_charges_max {
 		pip := rl.Rectangle {
 			x      = COMPOSURE_BAR.x + f32(i) * (DASH_PIP_SIZE.x + DASH_PIP_GAP),
 			y      = DASH_PIP_Y,
@@ -160,7 +185,7 @@ draw_dash_pips :: proc(player: Player) {
 		if i < player.dash_charges {
 			fill_fraction = 1
 		} else if i == player.dash_charges {
-			fill_fraction = player.dash_recharge / DASH_RECHARGE_TIME
+			fill_fraction = player.dash_recharge / stats.dash_recharge_time
 		}
 		fill := pip
 		fill.width *= fill_fraction
@@ -172,14 +197,62 @@ draw_dash_pips :: proc(player: Player) {
 }
 
 // Draws the composure bar. The fill width is the fraction of composure left,
-// so the player can read their remaining safety at a glance.
-draw_composure_bar :: proc(composure: f32) {
+// so the player can read their remaining safety at a glance. The bar keeps
+// the same size when max composure goes up; only the fraction matters.
+draw_composure_bar :: proc(composure, composure_max: f32) {
 	fill := COMPOSURE_BAR
-	fill.width *= composure / COMPOSURE_MAX
+	fill.width *= composure / composure_max
 
 	rl.DrawRectangleRec(COMPOSURE_BAR, BAR_BACK_COLOR)
 	rl.DrawRectangleRec(fill, BAR_FILL_COLOR)
 	rl.DrawRectangleLinesEx(COMPOSURE_BAR, COMPOSURE_BAR_BORDER, BAR_BORDER_COLOR)
+}
+
+// Dims the room and draws one card per upgrade offer, each with the key that
+// picks it, its name, what it does and how many times it was already taken.
+draw_upgrade_choice :: proc(game: ^Game) {
+	rl.DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, UPGRADE_OVERLAY_COLOR)
+
+	count := game.upgrade_offer_count
+	row_width := f32(count) * UPGRADE_CARD_SIZE.x + f32(count - 1) * UPGRADE_CARD_GAP
+	row_x := (WINDOW_WIDTH - row_width) / 2
+	card_y := (WINDOW_HEIGHT - UPGRADE_CARD_SIZE.y) / 2
+
+	title := fmt.ctprintf("Room %d cleared. Choose an upgrade.", game.room)
+	draw_centered_text(title, i32(card_y) - UPGRADE_TITLE_GAP - UPGRADE_TITLE_FONT_SIZE, UPGRADE_TITLE_FONT_SIZE)
+
+	for i in 0 ..< count {
+		upgrade := game.upgrade_offers[i]
+		info := upgrade_info[upgrade]
+		card := rl.Rectangle {
+			x      = row_x + f32(i) * (UPGRADE_CARD_SIZE.x + UPGRADE_CARD_GAP),
+			y      = card_y,
+			width  = UPGRADE_CARD_SIZE.x,
+			height = UPGRADE_CARD_SIZE.y,
+		}
+		rl.DrawRectangleRec(card, UPGRADE_CARD_COLOR)
+		rl.DrawRectangleLinesEx(card, UPGRADE_CARD_BORDER, UPGRADE_CARD_BORDER_COLOR)
+
+		x := i32(card.x) + UPGRADE_CARD_PADDING
+		y := i32(card.y) + UPGRADE_CARD_PADDING
+		rl.DrawText(fmt.ctprintf("[%d]", i + 1), x, y, UPGRADE_KEY_FONT_SIZE, UPGRADE_CARD_BORDER_COLOR)
+		y += UPGRADE_KEY_FONT_SIZE + UPGRADE_LINE_GAP
+		rl.DrawText(info.name, x, y, UPGRADE_NAME_FONT_SIZE, TEXT_COLOR)
+		y += UPGRADE_NAME_FONT_SIZE + UPGRADE_LINE_GAP
+		rl.DrawText(info.description, x, y, UPGRADE_TEXT_FONT_SIZE, TEXT_COLOR)
+
+		stacks := game.upgrade_stacks[upgrade]
+		if stacks > 0 {
+			taken: cstring
+			if info.max_stacks == 0 {
+				taken = fmt.ctprintf("Taken %d", stacks)
+			} else {
+				taken = fmt.ctprintf("Taken %d/%d", stacks, info.max_stacks)
+			}
+			taken_y := i32(card.y + card.height) - UPGRADE_CARD_PADDING - UPGRADE_TEXT_FONT_SIZE
+			rl.DrawText(taken, x, taken_y, UPGRADE_TEXT_FONT_SIZE, UPGRADE_TAKEN_COLOR)
+		}
+	}
 }
 
 // Draws an end-of-run screen: a title, one line of detail and the restart hint.

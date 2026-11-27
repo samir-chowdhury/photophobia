@@ -1,0 +1,134 @@
+package main
+
+import "core:math/rand"
+import rl "vendor:raylib"
+
+// After clearing each room except the last, the player picks one of a few
+// random upgrades. Upgrades change the run's stats and last until the run ends.
+
+// --- Tunable values ---
+UPGRADE_OFFER_COUNT :: 3
+UPGRADE_KEYS        :: [UPGRADE_OFFER_COUNT]rl.KeyboardKey{.ONE, .TWO, .THREE}
+
+// --- Data ---
+
+// Every stat an upgrade can change. A run starts from default_run_stats, and
+// gameplay code reads these instead of the constants they start from.
+Run_Stats :: struct {
+	move_speed:         f32,
+	dash_distance:      f32,
+	dash_charges_max:   int,
+	dash_recharge_time: f32,
+	composure_max:      f32,
+	drain_rate:         f32,
+	recovery_rate:      f32,
+	enemy_sight_range:  f32,
+}
+
+Upgrade :: enum {
+	Extra_Charge,
+	Quick_Recharge,
+	Long_Dash,
+	Steady_Nerves,
+	Nights_Embrace,
+	Light_Feet,
+	Deep_Reserves,
+	Dim_Presence,
+	Calm,
+}
+
+Upgrade_Info :: struct {
+	name:        cstring,
+	description: cstring, // may contain "\n", which raylib draws as a new line
+	max_stacks:  int,     // 0 means it can be taken any number of times
+}
+
+// Read-only table, so it is shared data rather than global mutable state.
+@(rodata)
+upgrade_info := [Upgrade]Upgrade_Info {
+	.Extra_Charge   = {"Second Breath", "+1 dash charge", 2},
+	.Quick_Recharge = {"Restless", "Dash charges recover\n25% faster", 2},
+	.Long_Dash      = {"Long Stride", "Dashes go 35% further", 2},
+	.Steady_Nerves  = {"Steady Nerves", "Light drains you\n20% slower", 3},
+	.Nights_Embrace = {"Night's Embrace", "Recover composure\n40% faster in darkness", 3},
+	.Light_Feet     = {"Light Feet", "Move 12% faster", 2},
+	.Deep_Reserves  = {"Deep Reserves", "+25 max composure", 2},
+	.Dim_Presence   = {"Dim Presence", "Lantern bearers spot\nyou from 20% closer", 2},
+	.Calm           = {"Calm", "Restore composure\nto full", 0},
+}
+
+default_run_stats :: proc() -> Run_Stats {
+	return {
+		move_speed         = PLAYER_SPEED,
+		dash_distance      = DASH_DISTANCE,
+		dash_charges_max   = DASH_CHARGES_MAX,
+		dash_recharge_time = DASH_RECHARGE_TIME,
+		composure_max      = COMPOSURE_MAX,
+		drain_rate         = COMPOSURE_DRAIN_RATE,
+		recovery_rate      = COMPOSURE_RECOVERY_RATE,
+		enemy_sight_range  = ENEMY_SIGHT_RANGE,
+	}
+}
+
+// Picks up to UPGRADE_OFFER_COUNT different upgrades the player has not maxed
+// out yet. Calm has no limit, so there is always at least one offer.
+roll_upgrade_offers :: proc(game: ^Game) {
+	available: [len(Upgrade)]Upgrade
+	available_count := 0
+	for upgrade in Upgrade {
+		max_stacks := upgrade_info[upgrade].max_stacks
+		if max_stacks == 0 || game.upgrade_stacks[upgrade] < max_stacks {
+			available[available_count] = upgrade
+			available_count += 1
+		}
+	}
+	rand.shuffle(available[:available_count])
+
+	game.upgrade_offer_count = min(available_count, UPGRADE_OFFER_COUNT)
+	copy(game.upgrade_offers[:], available[:game.upgrade_offer_count])
+}
+
+// Waits for the player to press the key of one of the offers, then applies it
+// and moves on to the next room.
+update_upgrade_choice :: proc(game: ^Game) {
+	keys := UPGRADE_KEYS
+	for i in 0 ..< game.upgrade_offer_count {
+		if rl.IsKeyPressed(keys[i]) {
+			apply_upgrade(game, game.upgrade_offers[i])
+			game.room += 1
+			generate_room(game)
+			game.state = .Playing
+			return
+		}
+	}
+}
+
+// Applies one upgrade to the run. Percentages multiply, so taking an upgrade
+// twice compounds (two Light Feet is 1.12 * 1.12, about 25% faster).
+apply_upgrade :: proc(game: ^Game, upgrade: Upgrade) {
+	game.upgrade_stacks[upgrade] += 1
+	stats := &game.stats
+
+	switch upgrade {
+	case .Extra_Charge:
+		stats.dash_charges_max += 1
+	case .Quick_Recharge:
+		stats.dash_recharge_time *= 0.75
+	case .Long_Dash:
+		stats.dash_distance *= 1.35
+	case .Steady_Nerves:
+		stats.drain_rate *= 0.8
+	case .Nights_Embrace:
+		stats.recovery_rate *= 1.4
+	case .Light_Feet:
+		stats.move_speed *= 1.12
+	case .Deep_Reserves:
+		// The new capacity arrives full, so the upgrade also heals by that much.
+		stats.composure_max += 25
+		game.composure += 25
+	case .Dim_Presence:
+		stats.enemy_sight_range *= 0.8
+	case .Calm:
+		game.composure = stats.composure_max
+	}
+}
