@@ -44,6 +44,8 @@ UPGRADE_CARD_BORDER     :: 3.0
 UPGRADE_CARD_PADDING    :: 20
 UPGRADE_LINE_GAP        :: 14
 UPGRADE_TITLE_GAP       :: 40 // pixels between the title and the cards
+UPGRADE_HOW_TO_GAP      :: 28 // pixels between the cards and the line below them
+UPGRADE_HOW_TO_TEXT     :: "Press 1, 2 or 3, or click a card"
 UPGRADE_TITLE_FONT_SIZE :: 32
 UPGRADE_KEY_FONT_SIZE   :: 24
 UPGRADE_NAME_FONT_SIZE  :: 28
@@ -52,6 +54,8 @@ UPGRADE_TEXT_FONT_SIZE  :: 20
 UPGRADE_OVERLAY_COLOR     :: rl.Color{0, 0, 0, 180}
 UPGRADE_CARD_COLOR        :: rl.Color{22, 20, 34, 255}
 UPGRADE_CARD_BORDER_COLOR :: rl.Color{170, 140, 230, 255}
+UPGRADE_CARD_HOVER_COLOR  :: rl.Color{40, 34, 62, 255}
+UPGRADE_CARD_HOVER_BORDER :: rl.Color{235, 225, 255, 255}
 UPGRADE_TAKEN_COLOR       :: rl.Color{140, 140, 160, 255}
 
 BACKGROUND_COLOR    :: rl.Color{8, 8, 14, 255}
@@ -339,24 +343,23 @@ draw_upgrade_choice :: proc(game: ^Game) {
 	rl.DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, UPGRADE_OVERLAY_COLOR)
 
 	count := game.upgrade_offer_count
-	row_width := f32(count) * UPGRADE_CARD_SIZE.x + f32(count - 1) * UPGRADE_CARD_GAP
-	row_x := (WINDOW_WIDTH - row_width) / 2
-	card_y := (WINDOW_HEIGHT - UPGRADE_CARD_SIZE.y) / 2
+	card_y := upgrade_card_rect(0, count).y
 
 	title := fmt.ctprintf("Room %d cleared. Choose an upgrade.", game.room)
 	draw_centered_text(title, i32(card_y) - UPGRADE_TITLE_GAP - UPGRADE_TITLE_FONT_SIZE, UPGRADE_TITLE_FONT_SIZE)
+	how_to_y := i32(card_y + UPGRADE_CARD_SIZE.y) + UPGRADE_HOW_TO_GAP
+	draw_centered_text_color(UPGRADE_HOW_TO_TEXT, how_to_y, UPGRADE_TEXT_FONT_SIZE, UPGRADE_TAKEN_COLOR)
+
+	// The card under the mouse is highlighted, which shows it can be clicked.
+	hovered := upgrade_card_at(rl.GetMousePosition(), count)
 
 	for i in 0 ..< count {
 		upgrade := game.upgrade_offers[i]
 		info := upgrade_info[upgrade]
-		card := rl.Rectangle {
-			x      = row_x + f32(i) * (UPGRADE_CARD_SIZE.x + UPGRADE_CARD_GAP),
-			y      = card_y,
-			width  = UPGRADE_CARD_SIZE.x,
-			height = UPGRADE_CARD_SIZE.y,
-		}
-		rl.DrawRectangleRec(card, UPGRADE_CARD_COLOR)
-		rl.DrawRectangleLinesEx(card, UPGRADE_CARD_BORDER, UPGRADE_CARD_BORDER_COLOR)
+		card := upgrade_card_rect(i, count)
+		is_hovered := i == hovered
+		rl.DrawRectangleRec(card, is_hovered ? UPGRADE_CARD_HOVER_COLOR : UPGRADE_CARD_COLOR)
+		rl.DrawRectangleLinesEx(card, UPGRADE_CARD_BORDER, is_hovered ? UPGRADE_CARD_HOVER_BORDER : UPGRADE_CARD_BORDER_COLOR)
 
 		x := i32(card.x) + UPGRADE_CARD_PADDING
 		y := i32(card.y) + UPGRADE_CARD_PADDING

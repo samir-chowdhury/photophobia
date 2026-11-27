@@ -2,6 +2,7 @@ package main
 
 @(require) import "core:math"
 @(require) import "core:testing"
+@(require) import rl "vendor:raylib"
 
 when ODIN_TEST {
 	@(test)
@@ -46,6 +47,39 @@ when ODIN_TEST {
 
 		apply_upgrade(&game, .Calm)
 		testing.expect_value(t, game.composure, game.stats.composure_max)
+	}
+
+	@(test)
+	test_upgrade_cards_are_clickable :: proc(t: ^testing.T) {
+		count := UPGRADE_OFFER_COUNT
+		for i in 0 ..< count {
+			card := upgrade_card_rect(i, count)
+			testing.expect(t, card.x >= 0 && card.x + card.width <= WINDOW_WIDTH, "card off screen")
+			center := rl.Vector2{card.x + card.width / 2, card.y + card.height / 2}
+			testing.expect_value(t, upgrade_card_at(center, count), i)
+		}
+		// The gap between cards and the space around them pick nothing.
+		first := upgrade_card_rect(0, count)
+		gap := rl.Vector2{first.x + first.width + UPGRADE_CARD_GAP / 2, first.y + first.height / 2}
+		testing.expect_value(t, upgrade_card_at(gap, count), -1)
+		testing.expect_value(t, upgrade_card_at({10, 10}, count), -1)
+
+		// The row stays centered with fewer cards (when most upgrades are maxed).
+		single := upgrade_card_rect(0, 1)
+		testing.expect_value(t, single.x + single.width / 2, f32(WINDOW_WIDTH / 2))
+	}
+
+	@(test)
+	test_choosing_an_upgrade_starts_next_room :: proc(t: ^testing.T) {
+		game := test_game_in_room(1)
+		game.state = .Choosing_Upgrade
+		game.upgrade_offers = {.Extra_Charge, .Light_Feet, .Calm}
+		game.upgrade_offer_count = 3
+		choose_upgrade(&game, 0)
+		testing.expect_value(t, game.state, Game_State.Playing)
+		testing.expect_value(t, game.room, 2)
+		testing.expect_value(t, game.upgrade_stacks[.Extra_Charge], 1)
+		testing.expect(t, .Upgrade_Chosen in game.events, "no upgrade event")
 	}
 
 	@(test)

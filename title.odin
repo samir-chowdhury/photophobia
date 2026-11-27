@@ -16,7 +16,7 @@ TITLE_RULE_GOAL  :: "Collect the shards hidden in the light to open the exit. Su
 TITLE_CONTROLS :: [?][2]cstring {
 	{"WASD", "Move"},
 	{"Space", "Dash"},
-	{"1  2  3", "Choose an upgrade"},
+	{"1  2  3", "Choose an upgrade (or click it)"},
 	{"P", "Pause"},
 	{"Esc", "Quit"},
 }

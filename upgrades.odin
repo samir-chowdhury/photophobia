@@ -94,14 +94,44 @@ update_upgrade_choice :: proc(game: ^Game) {
 	keys := UPGRADE_KEYS
 	for i in 0 ..< game.upgrade_offer_count {
 		if rl.IsKeyPressed(keys[i]) {
-			apply_upgrade(game, game.upgrade_offers[i])
-			game.events += {.Upgrade_Chosen}
-			game.room += 1
-			generate_room(game)
-			game.state = .Playing
+			choose_upgrade(game, i)
 			return
 		}
 	}
+	if rl.IsMouseButtonPressed(.LEFT) {
+		card := upgrade_card_at(rl.GetMousePosition(), game.upgrade_offer_count)
+		if card >= 0 do choose_upgrade(game, card)
+	}
+}
+
+// Takes offer number `i`, then moves on to the next room.
+choose_upgrade :: proc(game: ^Game, i: int) {
+	apply_upgrade(game, game.upgrade_offers[i])
+	game.events += {.Upgrade_Chosen}
+	game.room += 1
+	generate_room(game)
+	game.state = .Playing
+}
+
+// Where card number `i` of `count` sits on screen: a centered row. Both
+// drawing and mouse clicks use this, so they always agree.
+upgrade_card_rect :: proc(i, count: int) -> rl.Rectangle {
+	row_width := f32(count) * UPGRADE_CARD_SIZE.x + f32(count - 1) * UPGRADE_CARD_GAP
+	return {
+		x      = (WINDOW_WIDTH - row_width) / 2 + f32(i) * (UPGRADE_CARD_SIZE.x + UPGRADE_CARD_GAP),
+		y      = (WINDOW_HEIGHT - UPGRADE_CARD_SIZE.y) / 2,
+		width  = UPGRADE_CARD_SIZE.x,
+		height = UPGRADE_CARD_SIZE.y,
+	}
+}
+
+// The number of the card under `point`, or -1 when it is between or outside
+// the cards.
+upgrade_card_at :: proc(point: rl.Vector2, count: int) -> int {
+	for i in 0 ..< count {
+		if rl.CheckCollisionPointRec(point, upgrade_card_rect(i, count)) do return i
+	}
+	return -1
 }
 
 // Applies one upgrade to the run. Percentages multiply, so taking an upgrade

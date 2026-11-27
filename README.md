@@ -18,7 +18,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | --- | --- |
 | WASD | Move |
 | Space | Dash |
-| 1, 2, 3 | Choose an upgrade |
+| 1, 2, 3 or click | Choose an upgrade |
 | P | Pause (the game also pauses when its window loses focus) |
 | R | Start a new run (end screens) |
 | T | Return to the title (pause and end screens) |
