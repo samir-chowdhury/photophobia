@@ -23,6 +23,7 @@ Run_Stats :: struct {
 	drain_rate:         f32,
 	recovery_rate:      f32,
 	enemy_sight_range:  f32,
+	lifesteal:          f32, // composure restored per shade struck down
 }
 
 Upgrade :: enum {
@@ -34,6 +35,7 @@ Upgrade :: enum {
 	Light_Feet,
 	Deep_Reserves,
 	Dim_Presence,
+	Devour,
 	Calm,
 }
 
@@ -54,6 +56,7 @@ upgrade_info := [Upgrade]Upgrade_Info {
 	.Light_Feet     = {"Light Feet", "Move 12% faster", 2},
 	.Deep_Reserves  = {"Deep Reserves", "+25 max composure", 2},
 	.Dim_Presence   = {"Dim Presence", "Lantern bearers spot\nyou from 20% closer", 2},
+	.Devour         = {"Devour", "Striking down a shade\nrestores 50% more", 2},
 	.Calm           = {"Calm", "Restore composure\nto full", 0},
 }
 
@@ -67,6 +70,7 @@ default_run_stats :: proc() -> Run_Stats {
 		drain_rate         = COMPOSURE_DRAIN_RATE,
 		recovery_rate      = COMPOSURE_RECOVERY_RATE,
 		enemy_sight_range  = ENEMY_SIGHT_RANGE,
+		lifesteal          = SHADE_LIFESTEAL,
 	}
 }
 
@@ -159,6 +163,8 @@ apply_upgrade :: proc(game: ^Game, upgrade: Upgrade) {
 		game.composure += 25
 	case .Dim_Presence:
 		stats.enemy_sight_range *= 0.8
+	case .Devour:
+		stats.lifesteal *= 1.5
 	case .Calm:
 		game.composure = stats.composure_max
 	}

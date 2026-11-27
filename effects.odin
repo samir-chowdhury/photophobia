@@ -36,6 +36,22 @@ WICK_RING_RADIUS :: 80.0 // how far the ring spreads before it is gone
 WICK_RING_LIFE   :: 0.5
 WICK_RING_WIDTH  :: 3.0
 
+// A struck-down shade bursts into violet sparks, and a ring closes in on the
+// player to show the composure it gave back.
+SHADE_SPARK_COUNT  :: 18
+SHADE_SPARK_SPEED  :: [2]f32{70, 200}
+SHADE_SPARK_LIFE   :: 0.6
+SHADE_SPARK_SIZE   :: 3.5
+SHADE_SPARK_COLOR  :: rl.Color{150, 110, 220, 255}
+HEAL_RING_RADIUS   :: 60.0 // where the ring starts before closing in
+HEAL_RING_LIFE     :: 0.4
+HEAL_RING_COLOR    :: rl.Color{170, 140, 230, 255}
+
+// Being touched by a shade flashes red at the screen edges, like the light glow.
+HURT_FLASH_TIME  :: 0.4 // seconds the flash takes to fade
+HURT_FLASH_ALPHA :: 110.0 // 0..255 at the start of the flash
+HURT_COLOR       :: rl.Color{200, 30, 50, 255}
+
 SPARK_DRAG :: 3.0 // sparks lose this fraction of their speed per second
 
 ROOM_FADE_TIME      :: 0.5 // seconds of fading in from black
@@ -43,9 +59,10 @@ GAME_OVER_FADE_TIME :: 0.8 // seconds of fading out of the white flash
 
 // --- Data ---
 Particle_Kind :: enum {
-	Spark, // a dot that flies outwards and slows down
-	Ghost, // a fading copy of the player's square
-	Ring,  // a circle that spreads outwards
+	Spark,        // a dot that flies outwards and slows down
+	Ghost,        // a fading copy of the player's square
+	Ring,         // a circle that spreads outwards
+	Closing_Ring, // a circle that shrinks inwards, following the player
 }
 
 Particle :: struct {
@@ -62,16 +79,19 @@ Effects :: struct {
 	particles:      [MAX_PARTICLES]Particle,
 	particle_count: int,
 	glow:           f32, // 0..1, eased towards the target each frame
+	hurt:           f32, // 0..1, the red flash after the player is touched
 
 	fade:       f32, // 1 is fully covered, 0 is clear
 	fade_time:  f32, // seconds the current fade takes
 	fade_color: rl.Color,
 
 	// What the game looked like last frame, to notice changes.
-	last_state:       Game_State,
-	last_room:        int,
-	last_shards_done: [SHARDS_PER_ROOM]bool,
-	last_wicks_done:  [BOSS_WICK_COUNT]bool,
+	last_state:        Game_State,
+	last_room:         int,
+	last_shards_done:  [SHARDS_PER_ROOM]bool,
+	last_wicks_done:   [BOSS_WICK_COUNT]bool,
+	last_shades_alive: [MAX_SHADES]bool,
+	player_position:   rl.Vector2, // for rings that follow the player
 }
 
 // Compares the game with last frame and starts the matching effects, then
@@ -114,6 +134,9 @@ update_effects :: proc(effects: ^Effects, game: ^Game, dt: f32) {
 	}
 	effects.glow += (target - effects.glow) * min(1, GLOW_FADE_RATE * dt)
 
+	if .Player_Hurt in game.events do effects.hurt = 1
+	effects.hurt = max(0, effects.hurt - dt / HURT_FLASH_TIME)
+
 	if effects.fade > 0 do effects.fade = max(0, effects.fade - dt / effects.fade_time)
 }
 
@@ -137,7 +160,9 @@ detect_changes :: proc(effects: ^Effects, game: ^Game) {
 	if room_changed || from_a_screen {
 		for &done, i in effects.last_shards_done do done = game.shards[i].collected
 		for &done, i in effects.last_wicks_done do done = game.boss.wicks[i].snuffed
+		for &alive, i in effects.last_shades_alive do alive = is_shade_alive(game.shades[i])
 	}
+	effects.player_position = game.player.position
 
 	for shard, i in game.shards {
 		if shard.collected && !effects.last_shards_done[i] {
@@ -158,6 +183,21 @@ detect_changes :: proc(effects: ^Effects, game: ^Game) {
 			})
 		}
 		effects.last_wicks_done[i] = wick.snuffed
+	}
+
+	for shade, i in game.shades {
+		alive := is_shade_alive(shade)
+		if !alive && effects.last_shades_alive[i] {
+			burst(effects, shade.position, SHADE_SPARK_COUNT, SHADE_SPARK_SPEED, SHADE_SPARK_LIFE, SHADE_SPARK_SIZE, SHADE_SPARK_COLOR)
+			spawn_particle(effects, Particle {
+				kind     = .Closing_Ring,
+				life     = HEAL_RING_LIFE,
+				max_life = HEAL_RING_LIFE,
+				size     = HEAL_RING_RADIUS,
+				color    = HEAL_RING_COLOR,
+			})
+		}
+		effects.last_shades_alive[i] = alive
 	}
 
 	effects.last_state = game.state
@@ -206,16 +246,26 @@ draw_particles :: proc(effects: ^Effects) {
 		case .Ring:
 			radius := p.size * (1 - left)
 			rl.DrawRing(p.position, max(0, radius - WICK_RING_WIDTH), radius, 0, 360, 48, rl.Fade(p.color, left))
+		case .Closing_Ring:
+			radius := PLAYER_SIZE / 2 + (p.size - PLAYER_SIZE / 2) * left
+			rl.DrawRing(effects.player_position, radius - WICK_RING_WIDTH, radius, 0, 360, 48, rl.Fade(p.color, left))
 		}
 	}
 }
 
-// Draws the light glow as four gradients fading inwards from the screen edges.
+// Draws the light glow and the red hurt flash at the screen edges.
 draw_glow :: proc(effects: ^Effects) {
-	if effects.glow < 0.01 do return
-	edge := GLOW_COLOR
-	edge.a = u8(GLOW_MAX_ALPHA * effects.glow)
-	clear := GLOW_COLOR
+	draw_edge_glow(GLOW_COLOR, GLOW_MAX_ALPHA * effects.glow)
+	draw_edge_glow(HURT_COLOR, HURT_FLASH_ALPHA * effects.hurt)
+}
+
+// Draws four gradients fading inwards from the screen edges. `alpha` is
+// 0..255 at the very edge.
+draw_edge_glow :: proc(color: rl.Color, alpha: f32) {
+	if alpha < 1 do return
+	edge := color
+	edge.a = u8(alpha)
+	clear := color
 	clear.a = 0
 	size: i32 = GLOW_SIZE
 

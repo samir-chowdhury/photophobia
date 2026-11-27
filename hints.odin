@@ -10,10 +10,10 @@ import rl "vendor:raylib"
 
 // --- Tunable values ---
 HINT_MOVE_DISTANCE :: 60.0 // pixels moved before the movement hint is done
-HINT_TIMED_SECONDS :: 4.0  // how long the light and spotted hints stay up
+HINT_TIMED_SECONDS :: 4.0  // how long the light, spotted and shade hints stay up
 HINT_FADE_RATE     :: 4.0  // fade speed, in full fades per second
 
-// The widest hint is about 573 px at this size, which keeps it clear of the
+// The widest hint is about 579 px at this size, which keeps it clear of the
 // HUD area in the top-left corner (it must stay under 2 * (640 - 340) = 600 px).
 HINT_Y             :: 24
 HINT_FONT_SIZE     :: 22
@@ -28,6 +28,7 @@ Hint :: enum {
 	Shards,
 	Light,
 	Spotted,
+	Shade,
 	Exit,
 }
 
@@ -39,7 +40,7 @@ Hint_Status :: enum {
 
 // When several hints are active, the earliest in this list is shown. Urgent,
 // short-lived hints come first so they are not hidden behind standing ones.
-HINT_PRIORITY :: [?]Hint{.Spotted, .Light, .Exit, .Shards, .Move}
+HINT_PRIORITY :: [?]Hint{.Spotted, .Shade, .Light, .Exit, .Shards, .Move}
 
 Hints :: struct {
 	status:        [Hint]Hint_Status,
@@ -99,7 +100,8 @@ update_hint_statuses :: proc(hints: ^Hints, game: ^Game, dt: f32) {
 
 	if s[.Light] == .Waiting && is_lit(game, game.player.position) do start_timed_hint(hints, .Light)
 	if s[.Spotted] == .Waiting && .Enemy_Spotted in game.events do start_timed_hint(hints, .Spotted)
-	for hint in ([2]Hint{.Light, .Spotted}) {
+	if s[.Shade] == .Waiting && any_shade_hunting(game) do start_timed_hint(hints, .Shade)
+	for hint in ([3]Hint{.Light, .Spotted, .Shade}) {
 		if s[hint] != .Active do continue
 		hints.time_left[hint] -= dt
 		if hints.time_left[hint] <= 0 do s[hint] = .Done
@@ -122,6 +124,7 @@ hint_text :: proc(hint: Hint) -> cstring {
 	case .Shards:  return fmt.ctprintf("Collect the %d shards hidden in the light", SHARDS_PER_ROOM)
 	case .Light:   return "Light drains your composure. Darkness restores it."
 	case .Spotted: return "Spotted! Hide in darkness, or dash away with Space"
+	case .Shade:   return "A shade! Strike it with J or click to steal composure"
 	case .Exit:    return "The exit is open. Head for the door on the right."
 	}
 	return ""

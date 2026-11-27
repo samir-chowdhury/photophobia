@@ -47,7 +47,7 @@ Shard :: struct {
 
 // Builds a new random room for game.room: spawn on the left, exit on the right,
 // lights in between, one shard inside each of SHARDS_PER_ROOM lights, and
-// enemies placed away from the spawn.
+// lantern bearers and shades placed away from the spawn.
 // Composure is left alone so damage carries over between rooms.
 generate_room :: proc(game: ^Game) {
 	if is_boss_room(game) {
@@ -71,6 +71,7 @@ generate_room :: proc(game: ^Game) {
 	place_light_zones(game, target_lights, spawn, exit_center)
 	place_shards(game)
 	place_enemies(game, spawn)
+	place_shades(game, spawn, shades_for_room(game.room))
 }
 
 // Places up to `target` lights by trying random spots and rejecting ones that

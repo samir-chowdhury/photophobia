@@ -14,6 +14,11 @@ Player :: struct {
 	dash_time_left: f32, // above 0 while dashing
 	dash_charges:   int,
 	dash_recharge:  f32, // seconds of darkness towards the next charge
+
+	attack_direction: rl.Vector2, // aim of the current or last swing
+	attack_time_left: f32, // above 0 while the swing animation plays
+	attack_cooldown:  f32, // above 0 until the next swing is allowed
+	hurt_time:        f32, // above 0 for a moment after a shade touches the player
 }
 
 // A player at `position`, facing right, with full dash charges. Each room
@@ -34,6 +39,8 @@ update_player :: proc(player: ^Player, stats: Run_Stats, dt: f32) -> (started_da
 	if rl.IsKeyDown(.D) do direction.x += 1
 
 	// Vector2Normalize returns a zero vector when no key is held.
+	player.hurt_time = max(0, player.hurt_time - dt)
+
 	direction = rl.Vector2Normalize(direction)
 	if direction != {} do player.facing = direction
 

@@ -65,6 +65,7 @@ generate_boss_room :: proc(game: ^Game) {
 	for position, i in positions {
 		game.boss.wicks[i] = Wick{position = position}
 	}
+	place_shades(game, BOSS_SPAWN, shades_for_room(game.room))
 }
 
 boss_beam_count :: proc(boss: Boss) -> int {

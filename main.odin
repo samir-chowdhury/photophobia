@@ -32,6 +32,10 @@ Game_Event :: enum {
 	Shard_Collected,
 	Exit_Unlocked,
 	Enemy_Spotted,
+	Attack,
+	Shade_Hit,
+	Shade_Killed,
+	Player_Hurt,
 	Wick_Snuffed,
 	Upgrade_Chosen,
 	Game_Over,
@@ -52,6 +56,8 @@ Game :: struct {
 	exit:             rl.Rectangle,
 	enemies:          [MAX_ENEMIES]Enemy,
 	enemy_count:      int, // only the first enemy_count entries are used
+	shades:           [MAX_SHADES]Shade,
+	shade_count:      int, // only the first shade_count entries are used, including struck-down ones
 	boss:             Boss, // only used in the boss room
 
 	upgrade_stacks:      [Upgrade]int, // times each upgrade was taken this run
@@ -124,7 +130,9 @@ update_game :: proc(game: ^Game, dt: f32) {
 			}
 		}
 		if update_player(&game.player, game.stats, dt) do game.events += {.Dash}
+		update_attack(game, dt)
 		update_enemies(game, dt)
+		update_shades(game, dt)
 		if is_boss_room(game) do rotate_boss_beams(&game.boss, dt)
 		update_composure(game, dt)
 		if game.state != .Playing do return

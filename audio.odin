@@ -80,6 +80,28 @@ event_tones := [Game_Event][]Tone {
 		{.Square, 440, 880, 0, 0.09, 0.15, 0.002},
 		{.Square, 440, 880, 0.1, 0.09, 0.15, 0.002},
 	},
+	// A short, airy swish.
+	.Attack = {
+		{.Noise, 0, 0, 0, 0.09, 0.18, 0.01},
+		{.Sine, 900, 500, 0, 0.08, 0.1, 0.005},
+	},
+	// A dull thud.
+	.Shade_Hit = {
+		{.Sine, 180, 90, 0, 0.12, 0.4, 0.002},
+		{.Noise, 0, 0, 0, 0.05, 0.2, 0.002},
+	},
+	// A falling wail as the shade fades, then a soft rising note for the
+	// composure it gives back.
+	.Shade_Killed = {
+		{.Triangle, 440, 150, 0, 0.3, 0.3, 0.005},
+		{.Noise, 0, 0, 0, 0.2, 0.15, 0.01},
+		{.Sine, 660, 990, 0.15, 0.25, 0.22, 0.01},
+	},
+	// A harsh, low buzz.
+	.Player_Hurt = {
+		{.Square, 150, 100, 0, 0.18, 0.2, 0.002},
+		{.Noise, 0, 0, 0, 0.1, 0.2, 0.002},
+	},
 	// A hiss and a falling tone, like blowing out a candle.
 	.Wick_Snuffed = {
 		{.Noise, 0, 0, 0, 0.35, 0.3, 0.01},
