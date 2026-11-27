@@ -101,7 +101,7 @@ start_run :: proc(game: ^Game) {
 // Advances the whole game by one frame. dt is the seconds since the last frame.
 // The state decides what runs: the title screen waits for a start key, the
 // room freezes while paused, while choosing an upgrade and on the end screens,
-// and R only starts a new run from the end screens.
+// and the end screens wait for R (new run) or T (title).
 update_game :: proc(game: ^Game, dt: f32) {
 	game.events = {}
 	switch game.state {
@@ -138,6 +138,10 @@ update_game :: proc(game: ^Game, dt: f32) {
 	case .Choosing_Upgrade:
 		update_upgrade_choice(game)
 	case .Game_Over, .Run_Won:
-		if rl.IsKeyPressed(.R) do start_run(game)
+		if rl.IsKeyPressed(.R) {
+			start_run(game)
+		} else if rl.IsKeyPressed(.T) {
+			game^ = Game{} // the zero Game_State is .Title
+		}
 	}
 }

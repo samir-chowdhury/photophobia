@@ -1,5 +1,6 @@
 package main
 
+import "core:fmt"
 import "core:math"
 import rl "vendor:raylib"
 
@@ -9,10 +10,9 @@ import rl "vendor:raylib"
 // --- Tunable values ---
 TITLE_TEXT    :: "PHOTOPHOBIA"
 TITLE_TAGLINE :: "A place where light causes pain, and darkness brings solace."
-TITLE_RULES   :: [?]cstring {
-	"Light drains your composure. Darkness restores it.",
-	"Collect the shards hidden in the light to open the exit. Survive five rooms.",
-}
+TITLE_RULE_LIGHT :: "Light drains your composure. Darkness restores it."
+// %d is filled in with ROOMS_PER_RUN, so the text follows the constant.
+TITLE_RULE_GOAL  :: "Collect the shards hidden in the light to open the exit. Survive %d rooms."
 TITLE_CONTROLS :: [?][2]cstring {
 	{"WASD", "Move"},
 	{"Space", "Dash"},
@@ -72,7 +72,7 @@ draw_title_screen :: proc(time: f64) {
 	draw_centered_text_color(TITLE_TAGLINE, y, TITLE_TAGLINE_SIZE, TITLE_DIM_TEXT_COLOR)
 
 	y += TITLE_TAGLINE_SIZE + TITLE_RULES_GAP
-	rules := TITLE_RULES
+	rules := [2]cstring{TITLE_RULE_LIGHT, fmt.ctprintf(TITLE_RULE_GOAL, ROOMS_PER_RUN)}
 	for line in rules {
 		draw_centered_text(line, y, TITLE_RULES_SIZE)
 		y += TITLE_RULES_SIZE + TITLE_LINE_GAP

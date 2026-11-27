@@ -18,6 +18,7 @@ RUN_WON_DETAIL     :: "The Beacon goes dark"
 TITLE_FONT_SIZE    :: 56
 DETAIL_FONT_SIZE   :: 24
 RESTART_TEXT       :: "Press R to start a new run"
+TO_TITLE_TEXT      :: "Press T to return to the title"
 END_SCREEN_LINE_GAP :: 24 // pixels between lines of text
 
 DASH_PIP_SIZE   :: rl.Vector2{40, 10}
@@ -378,16 +379,18 @@ draw_upgrade_choice :: proc(game: ^Game) {
 	}
 }
 
-// Draws an end-of-run screen: a title, one line of detail and the restart hint.
+// Draws an end-of-run screen: a title, one line of detail and the two hints.
 draw_end_screen :: proc(title, detail: cstring) {
-	block_height: i32 = TITLE_FONT_SIZE + 2 * (END_SCREEN_LINE_GAP + DETAIL_FONT_SIZE)
+	block_height: i32 = TITLE_FONT_SIZE + 3 * (END_SCREEN_LINE_GAP + DETAIL_FONT_SIZE)
 	title_y := (WINDOW_HEIGHT - block_height) / 2
 	detail_y := title_y + TITLE_FONT_SIZE + END_SCREEN_LINE_GAP
-	hint_y := detail_y + DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
+	restart_y := detail_y + DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
+	to_title_y := restart_y + DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
 
 	draw_centered_text(title, title_y, TITLE_FONT_SIZE)
 	draw_centered_text(detail, detail_y, DETAIL_FONT_SIZE)
-	draw_centered_text(RESTART_TEXT, hint_y, DETAIL_FONT_SIZE)
+	draw_centered_text(RESTART_TEXT, restart_y, DETAIL_FONT_SIZE)
+	draw_centered_text(TO_TITLE_TEXT, to_title_y, DETAIL_FONT_SIZE)
 }
 
 // Draws one horizontally centered line. raylib draws text from its left edge,
