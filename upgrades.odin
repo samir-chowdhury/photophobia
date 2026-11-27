@@ -95,6 +95,7 @@ update_upgrade_choice :: proc(game: ^Game) {
 	for i in 0 ..< game.upgrade_offer_count {
 		if rl.IsKeyPressed(keys[i]) {
 			apply_upgrade(game, game.upgrade_offers[i])
+			game.events += {.Upgrade_Chosen}
 			game.room += 1
 			generate_room(game)
 			game.state = .Playing

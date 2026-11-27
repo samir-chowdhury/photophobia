@@ -1,0 +1,234 @@
+package main
+
+import "core:math"
+import "core:math/rand"
+import rl "vendor:raylib"
+
+// All sound is generated in code; the game has no audio files. Each game event
+// has a short sound built from a few "tones" when the game starts. The drain
+// hum is generated continuously while the game runs, so it can fade in and out
+// smoothly as the player enters and leaves the light.
+//
+// To replace a generated sound with a recorded one later, change only the
+// matching entry in load_audio, for example to rl.LoadSound("assets/dash.wav").
+
+// --- Tunable values ---
+SAMPLE_RATE   :: 44100
+MASTER_VOLUME :: 0.8
+
+HUM_VOLUME        :: 0.35 // loudness of the drain hum at full strength
+HUM_FADE_RATE     :: 4.0  // how fast the hum follows the light, per second
+// Laptop speakers barely play anything below about 100 Hz, so the hum stays
+// above that rather than being a deep rumble only headphones would carry.
+HUM_LOW_FREQ      :: 110.0 // Hz, an A
+HUM_HIGH_FREQ     :: 165.0 // Hz, a fifth above, which makes the drone feel uneasy
+HUM_NOISE_SMOOTH  :: 0.02 // 0..1, lower makes the hum's hiss darker and softer
+HUM_BUFFER_FRAMES :: 2048 // about 46 ms of audio per refill
+
+// --- Data ---
+Waveform :: enum {
+	Sine,
+	Triangle,
+	Square,
+	Noise,
+}
+
+// One sound layer. A tone can slide in pitch from start_freq to end_freq, and
+// it fades in over `attack` seconds, then fades out until `duration` ends.
+// Noise ignores the frequencies.
+Tone :: struct {
+	waveform:   Waveform,
+	start_freq: f32, // Hz
+	end_freq:   f32, // Hz
+	delay:      f32, // seconds after the sound starts
+	duration:   f32, // seconds, not counting the delay
+	volume:     f32, // 0..1
+	attack:     f32, // seconds
+}
+
+Audio :: struct {
+	ready:      bool,
+	sounds:     [Game_Event]rl.Sound,
+	hum:        rl.AudioStream,
+	hum_volume: f32, // current loudness, eased towards the target each frame
+	hum_phases: [2]f32, // where each hum sine wave is in its cycle, 0..1
+	hum_noise:  f32,    // last smoothed noise value, so the hiss continues between buffers
+	hum_buffer: [HUM_BUFFER_FRAMES]i16,
+}
+
+// The tones that make up each event's sound.
+@(rodata)
+event_tones := [Game_Event][]Tone {
+	// A falling whoosh.
+	.Dash = {
+		{.Noise, 0, 0, 0, 0.16, 0.25, 0.005},
+		{.Sine, 600, 200, 0, 0.15, 0.25, 0.005},
+	},
+	// Two bell-like notes.
+	.Shard_Collected = {
+		{.Sine, 880, 880, 0, 0.25, 0.3, 0.003},
+		{.Sine, 1320, 1320, 0.07, 0.3, 0.25, 0.003},
+	},
+	// A rising major chord, one note at a time.
+	.Exit_Unlocked = {
+		{.Triangle, 523, 523, 0, 0.25, 0.3, 0.005},
+		{.Triangle, 659, 659, 0.08, 0.25, 0.3, 0.005},
+		{.Triangle, 784, 784, 0.16, 0.35, 0.3, 0.005},
+	},
+	// Two sharp rising blips, like the "!" above the enemy.
+	.Enemy_Spotted = {
+		{.Square, 440, 880, 0, 0.09, 0.15, 0.002},
+		{.Square, 440, 880, 0.1, 0.09, 0.15, 0.002},
+	},
+	// A hiss and a falling tone, like blowing out a candle.
+	.Wick_Snuffed = {
+		{.Noise, 0, 0, 0, 0.35, 0.3, 0.01},
+		{.Sine, 220, 110, 0, 0.4, 0.3, 0.005},
+	},
+	// A bright upward slide.
+	.Upgrade_Chosen = {
+		{.Sine, 660, 990, 0, 0.2, 0.3, 0.005},
+		{.Triangle, 990, 990, 0.1, 0.3, 0.25, 0.005},
+	},
+	// A long, low fall.
+	.Game_Over = {
+		{.Triangle, 330, 110, 0, 1.0, 0.35, 0.01},
+		{.Sine, 165, 55, 0, 1.2, 0.35, 0.01},
+	},
+	// A four-note rising chord.
+	.Run_Won = {
+		{.Triangle, 523, 523, 0, 0.5, 0.25, 0.005},
+		{.Triangle, 659, 659, 0.12, 0.5, 0.25, 0.005},
+		{.Triangle, 784, 784, 0.24, 0.5, 0.25, 0.005},
+		{.Triangle, 1047, 1047, 0.36, 0.7, 0.25, 0.005},
+	},
+}
+
+// Opens the audio device and builds every sound. If there is no audio device,
+// the game still runs, silently.
+load_audio :: proc(audio: ^Audio) {
+	rl.InitAudioDevice()
+	audio.ready = rl.IsAudioDeviceReady()
+	if !audio.ready do return
+	rl.SetMasterVolume(MASTER_VOLUME)
+
+	for tones, event in event_tones {
+		audio.sounds[event] = load_generated_sound(tones)
+	}
+
+	rl.SetAudioStreamBufferSizeDefault(HUM_BUFFER_FRAMES)
+	audio.hum = rl.LoadAudioStream(SAMPLE_RATE, 16, 1)
+	rl.PlayAudioStream(audio.hum)
+}
+
+unload_audio :: proc(audio: ^Audio) {
+	if audio.ready {
+		for sound in audio.sounds do rl.UnloadSound(sound)
+		rl.UnloadAudioStream(audio.hum)
+	}
+	rl.CloseAudioDevice()
+}
+
+// Plays the sounds for this frame's events and keeps the drain hum fed.
+update_audio :: proc(audio: ^Audio, game: ^Game, dt: f32) {
+	if !audio.ready do return
+
+	for event in game.events do rl.PlaySound(audio.sounds[event])
+
+	target: f32 = 0
+	if game.state == .Playing && is_lit(game, game.player.position) do target = HUM_VOLUME
+	// Easing towards the target avoids clicks when the hum starts or stops.
+	audio.hum_volume += (target - audio.hum_volume) * min(1, HUM_FADE_RATE * dt)
+
+	for rl.IsAudioStreamProcessed(audio.hum) {
+		fill_hum_buffer(audio)
+		rl.UpdateAudioStream(audio.hum, &audio.hum_buffer, HUM_BUFFER_FRAMES)
+	}
+}
+
+// Writes the next stretch of the hum: two low sine waves and a soft hiss. The
+// phases and noise carry over between buffers, so there is no seam.
+fill_hum_buffer :: proc(audio: ^Audio) {
+	freqs := [2]f32{HUM_LOW_FREQ, HUM_HIGH_FREQ}
+	for &sample in audio.hum_buffer {
+		value: f32 = 0
+		for &phase, i in audio.hum_phases {
+			value += 0.4 * math.sin(2 * math.PI * phase)
+			phase = math.mod(phase + freqs[i] / SAMPLE_RATE, 1)
+		}
+		audio.hum_noise += (rand.float32_range(-1, 1) - audio.hum_noise) * HUM_NOISE_SMOOTH
+		value += audio.hum_noise
+		sample = to_pcm16(value * audio.hum_volume)
+	}
+}
+
+// Builds a raylib Sound from tones. raylib copies the samples into its own
+// buffer, so the temporary ones are freed straight away.
+load_generated_sound :: proc(tones: []Tone) -> rl.Sound {
+	samples := synthesize(tones, context.temp_allocator)
+	pcm := make([]i16, len(samples), context.temp_allocator)
+	for value, i in samples do pcm[i] = to_pcm16(value)
+
+	wave := rl.Wave {
+		frameCount = u32(len(pcm)),
+		sampleRate = SAMPLE_RATE,
+		sampleSize = 16,
+		channels   = 1,
+		data       = raw_data(pcm),
+	}
+	sound := rl.LoadSoundFromWave(wave)
+	free_all(context.temp_allocator)
+	return sound
+}
+
+// Mixes tones into samples from -1 to 1. Kept separate from raylib so it can
+// be tested without an audio device.
+synthesize :: proc(tones: []Tone, allocator := context.allocator) -> []f32 {
+	length: f32 = 0
+	for tone in tones do length = max(length, tone.delay + tone.duration)
+	samples := make([]f32, int(length * SAMPLE_RATE) + 1, allocator)
+
+	for tone in tones {
+		first := int(tone.delay * SAMPLE_RATE)
+		count := int(tone.duration * SAMPLE_RATE)
+		phase: f32 = 0
+		lowpass: f32 = 0
+		for n in 0 ..< count {
+			t := f32(n) / SAMPLE_RATE
+			progress := f32(n) / f32(count)
+
+			// Sliding exponentially sounds like an even slide to the ear.
+			freq := tone.start_freq * math.pow(tone.end_freq / max(tone.start_freq, 1), progress)
+			phase = math.mod(phase + freq / SAMPLE_RATE, 1)
+
+			value: f32
+			switch tone.waveform {
+			case .Sine:
+				value = math.sin(2 * math.PI * phase)
+			case .Triangle:
+				value = 4 * abs(phase - 0.5) - 1
+			case .Square:
+				value = phase < 0.5 ? 1 : -1
+			case .Noise:
+				// Light smoothing takes the harsh edge off white noise.
+				lowpass += (rand.float32_range(-1, 1) - lowpass) * 0.5
+				value = lowpass
+			}
+			samples[first + n] += value * tone.volume * envelope(t, progress, tone.attack)
+		}
+	}
+	for &value in samples do value = clamp(value, -1, 1)
+	return samples
+}
+
+// Loudness over a tone's life: a quick fade in, then a curved fade out that
+// reaches zero exactly at the end, so the tone never stops with a click.
+envelope :: proc(t, progress, attack: f32) -> f32 {
+	fade_in := attack > 0 ? min(1, t / attack) : 1
+	fade_out := (1 - progress) * (1 - progress)
+	return fade_in * fade_out
+}
+
+to_pcm16 :: proc(value: f32) -> i16 {
+	return i16(clamp(value, -1, 1) * 32767)
+}

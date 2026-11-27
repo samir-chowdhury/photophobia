@@ -17,13 +17,14 @@ DASH_RECHARGE_TIME :: 1.5   // seconds in darkness to regain one charge
 DASH_KEY           :: rl.KeyboardKey.SPACE
 
 // Starts a dash in `direction` (already normalized) if a charge is available
-// and no dash is running.
-try_start_dash :: proc(player: ^Player, direction: rl.Vector2) {
-	if player.dash_time_left > 0 || player.dash_charges <= 0 do return
+// and no dash is running. Returns whether a dash started.
+try_start_dash :: proc(player: ^Player, direction: rl.Vector2) -> bool {
+	if player.dash_time_left > 0 || player.dash_charges <= 0 do return false
 
 	player.dash_charges -= 1
 	player.dash_time_left = DASH_DURATION
 	player.dash_direction = direction
+	return true
 }
 
 is_dashing :: proc(player: Player) -> bool {

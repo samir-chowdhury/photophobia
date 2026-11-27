@@ -132,7 +132,11 @@ update_wicks :: proc(game: ^Game, dt: f32) {
 		if wick.snuff_progress >= WICK_SNUFF_TIME {
 			wick.snuffed = true
 			game.boss.wicks_snuffed += 1
+			game.events += {.Wick_Snuffed}
 		}
 	}
-	if game.boss.wicks_snuffed >= BOSS_WICK_COUNT do game.state = .Run_Won
+	if game.boss.wicks_snuffed >= BOSS_WICK_COUNT {
+		game.state = .Run_Won
+		game.events += {.Run_Won}
+	}
 }

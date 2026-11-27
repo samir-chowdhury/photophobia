@@ -10,6 +10,8 @@ collect_shards :: proc(game: ^Game) {
 		if rl.CheckCollisionCircleRec(shard.position, SHARD_RADIUS, player_rect) {
 			shard.collected = true
 			game.shards_collected += 1
+			game.events += {.Shard_Collected}
+			if game.shards_collected == SHARDS_PER_ROOM do game.events += {.Exit_Unlocked}
 		}
 	}
 }
@@ -22,6 +24,7 @@ try_exit :: proc(game: ^Game) {
 
 	if game.room >= ROOMS_PER_RUN {
 		game.state = .Run_Won
+		game.events += {.Run_Won}
 		return
 	}
 	roll_upgrade_offers(game)

@@ -19,7 +19,10 @@ update_composure :: proc(game: ^Game, dt: f32) {
 	}
 	game.composure = clamp(game.composure, 0, game.stats.composure_max)
 
-	if game.composure <= 0 do game.state = .Game_Over
+	if game.composure <= 0 {
+		game.state = .Game_Over
+		game.events += {.Game_Over}
+	}
 }
 
 // Reports whether a point is in any light: a room's light zone, an enemy's

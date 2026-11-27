@@ -23,8 +23,22 @@ Game_State :: enum {
 	Run_Won,
 }
 
+// Things that happened during a frame, recorded by the game logic so the audio
+// can react without the logic knowing about sound.
+Game_Event :: enum {
+	Dash,
+	Shard_Collected,
+	Exit_Unlocked,
+	Enemy_Spotted,
+	Wick_Snuffed,
+	Upgrade_Chosen,
+	Game_Over,
+	Run_Won,
+}
+
 Game :: struct {
 	state:            Game_State,
+	events:           bit_set[Game_Event], // cleared at the start of every update
 	stats:            Run_Stats, // changed by upgrades, reset each run
 	composure:        f32,       // 0 to stats.composure_max, carried from room to room
 	player:           Player,
@@ -50,11 +64,17 @@ main :: proc() {
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(TARGET_FPS)
 
+	audio: Audio
+	load_audio(&audio)
+	defer unload_audio(&audio)
+
 	game: Game
 	start_run(&game)
 
 	for !rl.WindowShouldClose() {
-		update_game(&game, rl.GetFrameTime())
+		dt := rl.GetFrameTime()
+		update_game(&game, dt)
+		update_audio(&audio, &game, dt)
 		draw_game(&game)
 		// HUD strings are built with the temp allocator, so it is cleared once per frame.
 		free_all(context.temp_allocator)
@@ -77,6 +97,7 @@ start_run :: proc(game: ^Game) {
 // The state decides what runs: the room freezes while choosing an upgrade and
 // on the end screens, and R only starts a new run from the end screens.
 update_game :: proc(game: ^Game, dt: f32) {
+	game.events = {}
 	switch game.state {
 	case .Playing:
 		// `when` is decided at compile time, so with DEBUG_KEYS off this code
@@ -88,7 +109,7 @@ update_game :: proc(game: ^Game, dt: f32) {
 				return
 			}
 		}
-		update_player(&game.player, game.stats, dt)
+		if update_player(&game.player, game.stats, dt) do game.events += {.Dash}
 		update_enemies(game, dt)
 		if is_boss_room(game) do rotate_boss_beams(&game.boss, dt)
 		update_composure(game, dt)

@@ -81,6 +81,7 @@ update_enemies :: proc(game: ^Game, dt: f32) {
 			if sees_player {
 				enemy.state = .Chase
 				enemy.unseen_time = 0
+				game.events += {.Enemy_Spotted}
 				break
 			}
 			if rl.Vector2Distance(enemy.position, enemy.wander_target) <= ENEMY_TARGET_REACHED {
