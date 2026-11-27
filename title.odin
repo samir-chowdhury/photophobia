@@ -17,6 +17,7 @@ TITLE_CONTROLS :: [?][2]cstring {
 	{"WASD", "Move"},
 	{"Space", "Dash"},
 	{"1  2  3", "Choose an upgrade"},
+	{"P", "Pause"},
 	{"Esc", "Quit"},
 }
 TITLE_PROMPT     :: "Press Enter to begin"

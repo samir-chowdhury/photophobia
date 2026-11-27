@@ -128,6 +128,8 @@ draw_game :: proc(game: ^Game) {
 	case .Playing:
 		draw_room(game)
 		draw_hud(game)
+	case .Paused:
+		draw_pause_screen(game)
 	case .Choosing_Upgrade:
 		// The cleared room stays visible, dimmed, behind the choices.
 		draw_room(game)

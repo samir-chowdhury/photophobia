@@ -19,6 +19,7 @@ DEBUG_BOSS_KEY :: rl.KeyboardKey.B // jump straight to the boss room
 Game_State :: enum {
 	Title,
 	Playing,
+	Paused,
 	Choosing_Upgrade,
 	Game_Over,
 	Run_Won,
@@ -96,14 +97,18 @@ start_run :: proc(game: ^Game) {
 
 // Advances the whole game by one frame. dt is the seconds since the last frame.
 // The state decides what runs: the title screen waits for a start key, the
-// room freezes while choosing an upgrade and on the end screens, and R only
-// starts a new run from the end screens.
+// room freezes while paused, while choosing an upgrade and on the end screens,
+// and R only starts a new run from the end screens.
 update_game :: proc(game: ^Game, dt: f32) {
 	game.events = {}
 	switch game.state {
 	case .Title:
 		update_title(game)
 	case .Playing:
+		if should_pause() {
+			game.state = .Paused
+			return
+		}
 		// `when` is decided at compile time, so with DEBUG_KEYS off this code
 		// is not in the game at all. Stats and composure are kept as they are.
 		when DEBUG_KEYS {
@@ -125,6 +130,8 @@ update_game :: proc(game: ^Game, dt: f32) {
 			collect_shards(game)
 			try_exit(game)
 		}
+	case .Paused:
+		update_pause(game)
 	case .Choosing_Upgrade:
 		update_upgrade_choice(game)
 	case .Game_Over, .Run_Won:
