@@ -11,6 +11,10 @@ WINDOW_HEIGHT :: 720
 WINDOW_TITLE  :: "Photophobia"
 TARGET_FPS    :: 60
 
+// Testing shortcuts. Set DEBUG_KEYS to false to remove them from the build.
+DEBUG_KEYS     :: true
+DEBUG_BOSS_KEY :: rl.KeyboardKey.B // jump straight to the boss room
+
 // --- Data ---
 Game_State :: enum {
 	Playing,
@@ -75,6 +79,15 @@ start_run :: proc(game: ^Game) {
 update_game :: proc(game: ^Game, dt: f32) {
 	switch game.state {
 	case .Playing:
+		// `when` is decided at compile time, so with DEBUG_KEYS off this code
+		// is not in the game at all. Stats and composure are kept as they are.
+		when DEBUG_KEYS {
+			if rl.IsKeyPressed(DEBUG_BOSS_KEY) && !is_boss_room(game) {
+				game.room = BOSS_ROOM
+				generate_room(game)
+				return
+			}
+		}
 		update_player(&game.player, game.stats, dt)
 		update_enemies(game, dt)
 		if is_boss_room(game) do rotate_boss_beams(&game.boss, dt)
