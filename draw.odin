@@ -82,6 +82,7 @@ ENEMY_ALERT_GAP          :: 6 // pixels between the body and the "!"
 BOSS_BEAM_SEGMENTS    :: 24
 BOSS_BODY_OUTLINE     :: 6.0
 BOSS_EYE_RADIUS       :: 14.0
+BOSS_EYE_MIN_RADIUS   :: 5.0 // with every wick snuffed
 BOSS_HEADER_Y         :: 20
 BOSS_HEADER_FONT_SIZE :: 28
 BOSS_PIP_SIZE         :: rl.Vector2{50, 12}
@@ -101,6 +102,7 @@ BOSS_BEAM_CORE_COLOR    :: rl.Color{255, 250, 225, 90} // drawn over BOSS_BEAM_C
 BOSS_BODY_COLOR         :: rl.Color{40, 34, 30, 255}
 BOSS_BODY_OUTLINE_COLOR :: rl.Color{200, 170, 110, 255}
 BOSS_EYE_COLOR          :: rl.Color{255, 252, 235, 255}
+BOSS_EYE_DIM_COLOR      :: rl.Color{90, 75, 60, 255}
 WICK_BASE_COLOR         :: rl.Color{35, 25, 20, 255}
 WICK_FLAME_COLOR        :: rl.Color{255, 170, 60, 255}
 WICK_SNUFFED_COLOR      :: rl.Color{70, 65, 70, 255}
@@ -116,8 +118,9 @@ BAR_BORDER_COLOR :: rl.Color{180, 180, 190, 255}
 TEXT_COLOR       :: rl.Color{245, 245, 245, 255}
 
 // Draws one frame, chosen by the game state. Later draws appear on top of
-// earlier ones, so all lights come first, then shards, bodies and the HUD.
-draw_game :: proc(game: ^Game) {
+// earlier ones, so all lights come first, then shards, bodies, particles, the
+// light glow and the HUD, with any fade covering everything.
+draw_game :: proc(game: ^Game, effects: ^Effects) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
 
@@ -127,18 +130,22 @@ draw_game :: proc(game: ^Game) {
 		draw_title_screen(rl.GetTime())
 	case .Playing:
 		draw_room(game)
+		draw_particles(effects)
+		draw_glow(effects)
 		draw_hud(game)
 	case .Paused:
 		draw_pause_screen(game)
 	case .Choosing_Upgrade:
 		// The cleared room stays visible, dimmed, behind the choices.
 		draw_room(game)
+		draw_particles(effects)
 		draw_upgrade_choice(game)
 	case .Game_Over:
 		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN))
 	case .Run_Won:
 		draw_end_screen(RUN_WON_TEXT, RUN_WON_DETAIL)
 	}
+	draw_fade(effects)
 }
 
 // Draws everything in the room: exit, lights, shards, enemies and the player,
@@ -248,7 +255,11 @@ draw_boss :: proc(boss: Boss) {
 
 	rl.DrawCircleV(BOSS_CENTER, BOSS_BODY_RADIUS, BOSS_BODY_OUTLINE_COLOR)
 	rl.DrawCircleV(BOSS_CENTER, BOSS_BODY_RADIUS - BOSS_BODY_OUTLINE, BOSS_BODY_COLOR)
-	rl.DrawCircleV(BOSS_CENTER, BOSS_EYE_RADIUS, BOSS_EYE_COLOR)
+	// The eye shrinks and dims as wicks go out, so the boss looks weaker.
+	burning := f32(BOSS_WICK_COUNT - boss.wicks_snuffed) / BOSS_WICK_COUNT
+	eye_radius := BOSS_EYE_MIN_RADIUS + (BOSS_EYE_RADIUS - BOSS_EYE_MIN_RADIUS) * burning
+	eye_color := rl.ColorLerp(BOSS_EYE_DIM_COLOR, BOSS_EYE_COLOR, burning)
+	rl.DrawCircleV(BOSS_CENTER, eye_radius, eye_color)
 }
 
 // Draws a wick as a flame on a dark base, or a cold stub once snuffed. While

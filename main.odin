@@ -73,11 +73,14 @@ main :: proc() {
 	// The zero value of Game_State is .Title, so the game opens on the title screen.
 	game: Game
 
+	effects: Effects
+
 	for !rl.WindowShouldClose() {
 		dt := rl.GetFrameTime()
 		update_game(&game, dt)
 		update_audio(&audio, &game, dt)
-		draw_game(&game)
+		update_effects(&effects, &game, dt)
+		draw_game(&game, &effects)
 		// HUD strings are built with the temp allocator, so it is cleared once per frame.
 		free_all(context.temp_allocator)
 	}
