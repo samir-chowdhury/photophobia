@@ -123,6 +123,8 @@ draw_game :: proc(game: ^Game) {
 
 	rl.ClearBackground(BACKGROUND_COLOR)
 	switch game.state {
+	case .Title:
+		draw_title_screen(rl.GetTime())
 	case .Playing:
 		draw_room(game)
 		draw_hud(game)
@@ -378,6 +380,10 @@ draw_end_screen :: proc(title, detail: cstring) {
 // Draws one horizontally centered line. raylib draws text from its left edge,
 // so the width is measured first to find where the line should start.
 draw_centered_text :: proc(text: cstring, y, font_size: i32) {
+	draw_centered_text_color(text, y, font_size, TEXT_COLOR)
+}
+
+draw_centered_text_color :: proc(text: cstring, y, font_size: i32, color: rl.Color) {
 	x := (WINDOW_WIDTH - rl.MeasureText(text, font_size)) / 2
-	rl.DrawText(text, x, y, font_size, TEXT_COLOR)
+	rl.DrawText(text, x, y, font_size, color)
 }

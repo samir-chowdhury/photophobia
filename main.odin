@@ -17,6 +17,7 @@ DEBUG_BOSS_KEY :: rl.KeyboardKey.B // jump straight to the boss room
 
 // --- Data ---
 Game_State :: enum {
+	Title,
 	Playing,
 	Choosing_Upgrade,
 	Game_Over,
@@ -68,8 +69,8 @@ main :: proc() {
 	load_audio(&audio)
 	defer unload_audio(&audio)
 
+	// The zero value of Game_State is .Title, so the game opens on the title screen.
 	game: Game
-	start_run(&game)
 
 	for !rl.WindowShouldClose() {
 		dt := rl.GetFrameTime()
@@ -94,11 +95,14 @@ start_run :: proc(game: ^Game) {
 }
 
 // Advances the whole game by one frame. dt is the seconds since the last frame.
-// The state decides what runs: the room freezes while choosing an upgrade and
-// on the end screens, and R only starts a new run from the end screens.
+// The state decides what runs: the title screen waits for a start key, the
+// room freezes while choosing an upgrade and on the end screens, and R only
+// starts a new run from the end screens.
 update_game :: proc(game: ^Game, dt: f32) {
 	game.events = {}
 	switch game.state {
+	case .Title:
+		update_title(game)
 	case .Playing:
 		// `when` is decided at compile time, so with DEBUG_KEYS off this code
 		// is not in the game at all. Stats and composure are kept as they are.

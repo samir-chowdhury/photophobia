@@ -1,0 +1,95 @@
+package main
+
+import "core:math"
+import rl "vendor:raylib"
+
+// The screen the game opens on: the name, how to play, and the controls.
+// Enter or Space starts a run. Esc quits (raylib's default exit key).
+
+// --- Tunable values ---
+TITLE_TEXT    :: "PHOTOPHOBIA"
+TITLE_TAGLINE :: "A place where light causes pain, and darkness brings solace."
+TITLE_RULES   :: [?]cstring {
+	"Light drains your composure. Darkness restores it.",
+	"Collect the shards hidden in the light to open the exit. Survive five rooms.",
+}
+TITLE_CONTROLS :: [?][2]cstring {
+	{"WASD", "Move"},
+	{"Space", "Dash"},
+	{"1  2  3", "Choose an upgrade"},
+	{"Esc", "Quit"},
+}
+TITLE_PROMPT     :: "Press Enter to begin"
+TITLE_START_KEYS :: [?]rl.KeyboardKey{.ENTER, .SPACE}
+
+TITLE_Y               :: 120
+TITLE_NAME_SIZE       :: 80
+TITLE_TAGLINE_GAP     :: 24
+TITLE_TAGLINE_SIZE    :: 24
+TITLE_RULES_GAP       :: 48
+TITLE_RULES_SIZE      :: 20
+TITLE_LINE_GAP        :: 10
+TITLE_CONTROLS_GAP    :: 40
+TITLE_CONTROLS_SIZE   :: 22
+TITLE_COLUMN_GAP      :: 24 // pixels between a key and what it does
+TITLE_PROMPT_Y        :: 620
+TITLE_PROMPT_SIZE     :: 28
+
+// The light behind the title grows and shrinks slowly, like breathing.
+TITLE_LIGHT_CENTER     :: rl.Vector2{WINDOW_WIDTH / 2, TITLE_Y + TITLE_NAME_SIZE / 2}
+TITLE_LIGHT_RADIUS     :: 260.0
+TITLE_LIGHT_BREATH     :: 30.0 // pixels the radius grows and shrinks by
+TITLE_LIGHT_PERIOD     :: 6.0  // seconds per breath
+TITLE_PROMPT_PULSE     :: 2.0  // seconds per fade of the start prompt
+
+TITLE_LIGHT_CENTER_COLOR :: rl.Color{255, 244, 200, 70}
+TITLE_LIGHT_EDGE_COLOR   :: rl.Color{255, 220, 140, 0}
+TITLE_KEY_COLOR          :: rl.Color{170, 140, 230, 255}
+TITLE_DIM_TEXT_COLOR     :: rl.Color{170, 170, 185, 255}
+
+// Starts a run when a start key is pressed.
+update_title :: proc(game: ^Game) {
+	keys := TITLE_START_KEYS
+	for key in keys {
+		if rl.IsKeyPressed(key) {
+			start_run(game)
+			return
+		}
+	}
+}
+
+// Draws the title screen. `time` is seconds since the game started and drives
+// the breathing light and the fading prompt.
+draw_title_screen :: proc(time: f64) {
+	breath := f32(math.sin(2 * math.PI * time / TITLE_LIGHT_PERIOD))
+	radius := TITLE_LIGHT_RADIUS + TITLE_LIGHT_BREATH * breath
+	rl.DrawCircleGradient(TITLE_LIGHT_CENTER, radius, TITLE_LIGHT_CENTER_COLOR, TITLE_LIGHT_EDGE_COLOR)
+
+	y: i32 = TITLE_Y
+	draw_centered_text(TITLE_TEXT, y, TITLE_NAME_SIZE)
+	y += TITLE_NAME_SIZE + TITLE_TAGLINE_GAP
+	draw_centered_text_color(TITLE_TAGLINE, y, TITLE_TAGLINE_SIZE, TITLE_DIM_TEXT_COLOR)
+
+	y += TITLE_TAGLINE_SIZE + TITLE_RULES_GAP
+	rules := TITLE_RULES
+	for line in rules {
+		draw_centered_text(line, y, TITLE_RULES_SIZE)
+		y += TITLE_RULES_SIZE + TITLE_LINE_GAP
+	}
+
+	// Two columns meeting at the screen's center: keys right-aligned on the
+	// left, what they do left-aligned on the right.
+	y += TITLE_CONTROLS_GAP - TITLE_LINE_GAP
+	center_x: i32 = WINDOW_WIDTH / 2
+	controls := TITLE_CONTROLS
+	for control in controls {
+		key_width := rl.MeasureText(control[0], TITLE_CONTROLS_SIZE)
+		rl.DrawText(control[0], center_x - TITLE_COLUMN_GAP / 2 - key_width, y, TITLE_CONTROLS_SIZE, TITLE_KEY_COLOR)
+		rl.DrawText(control[1], center_x + TITLE_COLUMN_GAP / 2, y, TITLE_CONTROLS_SIZE, TEXT_COLOR)
+		y += TITLE_CONTROLS_SIZE + TITLE_LINE_GAP
+	}
+
+	// The prompt fades between half and full brightness so the eye finds it.
+	pulse := f32(0.75 + 0.25 * math.sin(2 * math.PI * time / TITLE_PROMPT_PULSE))
+	draw_centered_text_color(TITLE_PROMPT, TITLE_PROMPT_Y, TITLE_PROMPT_SIZE, rl.Fade(TEXT_COLOR, pulse))
+}
