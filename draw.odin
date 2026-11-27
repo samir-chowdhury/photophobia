@@ -19,8 +19,16 @@ DETAIL_FONT_SIZE   :: 24
 RESTART_TEXT       :: "Press R to start a new run"
 END_SCREEN_LINE_GAP :: 24 // pixels between lines of text
 
-BACKGROUND_COLOR :: rl.Color{8, 8, 14, 255}
-PLAYER_COLOR     :: rl.Color{120, 110, 160, 255}
+DASH_PIP_SIZE   :: rl.Vector2{40, 10}
+DASH_PIP_GAP    :: 8.0
+DASH_PIP_Y      :: 84.0
+DASH_PIP_BORDER :: 2.0
+
+BACKGROUND_COLOR    :: rl.Color{8, 8, 14, 255}
+PLAYER_COLOR        :: rl.Color{120, 110, 160, 255}
+PLAYER_DASH_COLOR   :: rl.Color{200, 190, 240, 255} // brighter while dashing
+DASH_PIP_FILL_COLOR :: rl.Color{170, 140, 230, 255}
+DASH_PIP_BACK_COLOR :: rl.Color{30, 30, 40, 255}
 
 // The edge color keeps some alpha so the player can see where a zone ends.
 LIGHT_CENTER_COLOR :: rl.Color{255, 244, 200, 230}
@@ -65,7 +73,8 @@ draw_game :: proc(game: ^Game) {
 		draw_enemy_lights(enemies)
 		draw_shards(game.shards[:])
 		draw_enemy_bodies(enemies)
-		rl.DrawRectangleRec(player_rectangle(game.player), PLAYER_COLOR)
+		player_color := is_dashing(game.player) ? PLAYER_DASH_COLOR : PLAYER_COLOR
+		rl.DrawRectangleRec(player_rectangle(game.player), player_color)
 		draw_hud(game)
 	case .Game_Over:
 		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN))
@@ -126,7 +135,7 @@ draw_exit :: proc(exit: rl.Rectangle, unlocked: bool) {
 	}
 }
 
-// Draws the composure bar with the room and shard counts under it.
+// Draws the composure bar, the room and shard counts, and the dash pips.
 draw_hud :: proc(game: ^Game) {
 	draw_composure_bar(game.composure)
 	text := fmt.ctprintf(
@@ -134,6 +143,32 @@ draw_hud :: proc(game: ^Game) {
 		game.room, ROOMS_PER_RUN, game.shards_collected, SHARDS_PER_ROOM,
 	)
 	rl.DrawText(text, HUD_TEXT_X, HUD_TEXT_Y, HUD_FONT_SIZE, TEXT_COLOR)
+	draw_dash_pips(game.player)
+}
+
+// Draws one pip per dash charge: full pips are filled, and the next pip to
+// come back fills from left to right as it recharges in darkness.
+draw_dash_pips :: proc(player: Player) {
+	for i in 0 ..< DASH_CHARGES_MAX {
+		pip := rl.Rectangle {
+			x      = COMPOSURE_BAR.x + f32(i) * (DASH_PIP_SIZE.x + DASH_PIP_GAP),
+			y      = DASH_PIP_Y,
+			width  = DASH_PIP_SIZE.x,
+			height = DASH_PIP_SIZE.y,
+		}
+		fill_fraction: f32
+		if i < player.dash_charges {
+			fill_fraction = 1
+		} else if i == player.dash_charges {
+			fill_fraction = player.dash_recharge / DASH_RECHARGE_TIME
+		}
+		fill := pip
+		fill.width *= fill_fraction
+
+		rl.DrawRectangleRec(pip, DASH_PIP_BACK_COLOR)
+		rl.DrawRectangleRec(fill, DASH_PIP_FILL_COLOR)
+		rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
+	}
 }
 
 // Draws the composure bar. The fill width is the fraction of composure left,

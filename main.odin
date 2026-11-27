@@ -70,6 +70,7 @@ update_game :: proc(game: ^Game, dt: f32) {
 		update_enemies(game, dt)
 		update_composure(game, dt)
 		if game.state != .Playing do return
+		recharge_dash(&game.player, is_lit(game, game.player.position), dt)
 		collect_shards(game)
 		try_exit(game)
 	case .Game_Over, .Run_Won:

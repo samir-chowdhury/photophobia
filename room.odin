@@ -50,7 +50,7 @@ Shard :: struct {
 // Composure is left alone so damage carries over between rooms.
 generate_room :: proc(game: ^Game) {
 	spawn := rl.Vector2{SPAWN_X, rand.float32_range(ROOM_EDGE_MARGIN_Y, WINDOW_HEIGHT - ROOM_EDGE_MARGIN_Y)}
-	game.player = Player{position = spawn}
+	game.player = new_player(spawn)
 
 	exit_y := rand.float32_range(ROOM_EDGE_MARGIN_Y, WINDOW_HEIGHT - ROOM_EDGE_MARGIN_Y)
 	game.exit = rl.Rectangle {

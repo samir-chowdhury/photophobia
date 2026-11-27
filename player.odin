@@ -8,12 +8,24 @@ PLAYER_SPEED :: 260.0 // pixels per second
 
 // --- Data ---
 Player :: struct {
-	position: rl.Vector2, // center of the square
+	position:       rl.Vector2, // center of the square
+	facing:         rl.Vector2, // last direction moved, used to aim a dash from standing still
+	dash_direction: rl.Vector2,
+	dash_time_left: f32, // above 0 while dashing
+	dash_charges:   int,
+	dash_recharge:  f32, // seconds of darkness towards the next charge
 }
 
-// Moves the player with WASD. The direction is normalized so that diagonals
-// (length 1.41 before normalizing) are not faster than straight movement, and
-// multiplying by dt makes speed independent of the frame rate.
+// A player at `position`, facing right, with full dash charges. Each room
+// starts with a fresh player, so charges refill between rooms.
+new_player :: proc(position: rl.Vector2) -> Player {
+	return Player{position = position, facing = {1, 0}, dash_charges = DASH_CHARGES_MAX}
+}
+
+// Moves the player with WASD, or along a dash started with DASH_KEY. The
+// direction is normalized so that diagonals (length 1.41 before normalizing)
+// are not faster than straight movement, and multiplying by dt makes speed
+// independent of the frame rate.
 update_player :: proc(player: ^Player, dt: f32) {
 	direction: rl.Vector2
 	if rl.IsKeyDown(.W) do direction.y -= 1
@@ -23,7 +35,15 @@ update_player :: proc(player: ^Player, dt: f32) {
 
 	// Vector2Normalize returns a zero vector when no key is held.
 	direction = rl.Vector2Normalize(direction)
-	player.position += direction * PLAYER_SPEED * dt
+	if direction != {} do player.facing = direction
+
+	if rl.IsKeyPressed(DASH_KEY) do try_start_dash(player, player.facing)
+
+	if is_dashing(player^) {
+		update_dash_movement(player, dt)
+	} else {
+		player.position += direction * PLAYER_SPEED * dt
+	}
 
 	// Keep the whole square on screen.
 	half_size :: PLAYER_SIZE / 2
