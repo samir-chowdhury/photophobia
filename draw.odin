@@ -142,6 +142,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 	case .Playing:
 		draw_room(game, effects)
 		draw_glow(effects)
+		draw_indicators(game)
 		draw_finisher_bars(game.finisher)
 		draw_hud(game)
 		draw_hint(hints)
