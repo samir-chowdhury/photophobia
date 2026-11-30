@@ -1,5 +1,6 @@
 package main
 
+@(require) import "core:math"
 @(require) import "core:testing"
 @(require) import rl "vendor:raylib"
 
@@ -78,6 +79,36 @@ when ODIN_TEST {
 			testing.expect_value(t, open_passages, 11 * 6 - 1)
 			testing.expect(t, rect_hits_wall(&maze, {-4, 300, 2, 2}), "no left outer wall")
 		}
+	}
+
+	// Walls block light: a point behind the wall is dark, the same distance
+	// away through the gap is lit, and lanterns follow the same rule.
+	@(test)
+	test_walls_block_light :: proc(t: ^testing.T) {
+		maze := test_wall_floor()
+		lights := []Light_Zone{{center = {200, 100}, radius = 300}}
+		testing.expect(t, is_in_light({250, 300}, lights, &maze), "same side should be lit")
+		testing.expect(t, !is_in_light({400, 100}, lights, &maze), "lit through the wall")
+		testing.expect(t, is_in_light({400, 100}, lights), "with no maze nothing blocks the light")
+
+		below := []Light_Zone{{center = {200, 400}, radius = 300}}
+		testing.expect(t, is_in_light({450, 400}, below, &maze), "the gap should let light through")
+
+		enemies := []Enemy{{position = {300, 100}}}
+		testing.expect(t, is_in_enemy_light({310, 100}, enemies, &maze), "next to the lantern should be lit")
+		testing.expect(t, !is_in_enemy_light({360, 100}, enemies, &maze), "lantern lit through the wall")
+	}
+
+	// The rays that shape a light stop at the first wall.
+	@(test)
+	test_light_rays_stop_at_walls :: proc(t: ^testing.T) {
+		maze := test_wall_floor()
+		walls := maze.walls[:maze.wall_count]
+		testing.expect_value(t, cast_ray({200, 100}, {1, 0}, 500, walls), f32(128))
+		testing.expect_value(t, cast_ray({200, 400}, {1, 0}, 200, walls), f32(200)) // through the gap, full length
+		shape := light_shape(&maze, {200, 100}, 300)
+		testing.expect_value(t, shape_reach_at(&shape, 0), f32(128))
+		testing.expect(t, shape_reach_at(&shape, math.PI / 2) > 200, "the way down should be open")
 	}
 
 	@(test)

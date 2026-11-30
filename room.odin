@@ -13,20 +13,22 @@ LIGHTS_ADDED_PER_ROOM  :: 1
 MAX_LIGHT_ZONES        :: LIGHTS_IN_FIRST_ROOM + (ROOMS_PER_RUN - 1) * LIGHTS_ADDED_PER_ROOM
 
 // Room generation. Each light sits in the middle of a 2x2 chamber.
-LIGHT_RADIUS_MIN         :: 100.0
-LIGHT_RADIUS_MAX         :: 150.0
+LIGHT_RADIUS_MIN         :: 75.0
+LIGHT_RADIUS_MAX         :: 110.0
 LIGHT_MIN_SPACING        :: 0.8   // centers stay this fraction of (r1 + r2) apart
 LIGHT_PLACEMENT_ATTEMPTS :: 300
 SAFE_RADIUS              :: 110.0 // no light reaches within this distance of the spawn or exit
 
 SHARD_RADIUS      :: 10.0
-SHARD_SCATTER     :: 50.0 // shards sit up to this far from their chamber's center on each axis
+SHARD_SCATTER     :: 35.0 // shards sit up to this far from their chamber's center on each axis
 SHARD_PLACEMENT_ATTEMPTS :: 30
 
 EXIT_SIZE   :: rl.Vector2{36, 72}
 EXIT_MARGIN :: 6.0 // gap between the exit and the maze's right wall
 
 #assert(LIGHTS_IN_FIRST_ROOM >= SHARDS_PER_ROOM)
+// A shard scattered to a corner of its square still lands inside the smallest light.
+#assert(SHARD_SCATTER * 1.415 + SHARD_RADIUS < LIGHT_RADIUS_MIN)
 
 // --- Data ---
 Light_Zone :: struct {

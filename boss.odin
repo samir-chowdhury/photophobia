@@ -47,7 +47,7 @@ BOSS_WICK_POSITIONS    :: [BOSS_WICK_COUNT]rl.Vector2{{280, 280}, {1400, 280}, {
 // Degrees per second, indexed by how many wicks have been snuffed so far.
 BOSS_BEAM_SPEEDS       :: [BOSS_WICK_COUNT]f32{40, 55, 60, 75}
 WICK_RADIUS            :: 14.0
-WICK_LIGHT_RADIUS      :: 90.0 // each lit wick sits in its own pool of light
+WICK_LIGHT_RADIUS      :: 70.0 // each lit wick sits in its own pool of light
 WICK_SNUFF_TIME        :: 1.0  // seconds of standing on a wick to put it out
 
 // --- Data ---

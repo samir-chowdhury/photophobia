@@ -130,10 +130,11 @@ update_enemies :: proc(game: ^Game, dt: f32) {
 	}
 }
 
-// Reports whether a point is inside any enemy's lantern light.
-is_in_enemy_light :: proc(point: rl.Vector2, enemies: []Enemy) -> bool {
+// Reports whether a point is inside any enemy's lantern light, which walls
+// block like any other light.
+is_in_enemy_light :: proc(point: rl.Vector2, enemies: []Enemy, maze: ^Maze = nil) -> bool {
 	for enemy in enemies {
-		if rl.CheckCollisionPointCircle(point, enemy.position, ENEMY_LIGHT_RADIUS) do return true
+		if is_lit_by(point, enemy.position, ENEMY_LIGHT_RADIUS, maze) do return true
 	}
 	return false
 }

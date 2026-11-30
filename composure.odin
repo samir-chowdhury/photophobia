@@ -29,16 +29,25 @@ update_composure :: proc(game: ^Game, dt: f32) {
 // lantern, or the Beacon's lights in the boss room. Like is_in_light,
 // overlapping lights do not stack.
 is_lit :: proc(game: ^Game, point: rl.Vector2) -> bool {
-	if is_in_light(point, game.light_zones[:game.light_zone_count]) do return true
-	if is_in_enemy_light(point, game.enemies[:game.enemy_count]) do return true
+	if is_in_light(point, game.light_zones[:game.light_zone_count], &game.maze) do return true
+	if is_in_enemy_light(point, game.enemies[:game.enemy_count], &game.maze) do return true
 	return is_boss_room(game) && is_in_boss_light(game.boss, point)
 }
 
-// Reports whether a point is inside any light zone. It returns on the first
-// hit, so overlapping zones would not drain composure twice as fast.
-is_in_light :: proc(point: rl.Vector2, zones: []Light_Zone) -> bool {
+// Reports whether a point is inside any light zone. Walls of `maze` block
+// light, so the point must also be in plain sight of the light's center; a
+// nil maze has no walls. It returns on the first hit, so overlapping zones
+// would not drain composure twice as fast.
+is_in_light :: proc(point: rl.Vector2, zones: []Light_Zone, maze: ^Maze = nil) -> bool {
 	for zone in zones {
-		if rl.CheckCollisionPointCircle(point, zone.center, zone.radius) do return true
+		if is_lit_by(point, zone.center, zone.radius, maze) do return true
 	}
 	return false
+}
+
+// Reports whether a light at `center` reaches `point`: close enough, with no
+// wall in the way. The cheap distance check comes first.
+is_lit_by :: proc(point, center: rl.Vector2, radius: f32, maze: ^Maze) -> bool {
+	if !rl.CheckCollisionPointCircle(point, center, radius) do return false
+	return maze == nil || has_line_of_sight(maze, center, point)
 }

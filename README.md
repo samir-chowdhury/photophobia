@@ -5,7 +5,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 
 ## How to play
 
-- **Composure** is your health. It drains while you stand in any light and recovers in darkness. When it runs out, the run ends.
+- **Composure** is your health. It drains while you stand in any light and recovers in darkness. When it runs out, the run ends. Walls block light, so a wall between you and a light keeps you in darkness.
 - **Mazes:** every room is a randomly carved maze of narrow corridors, with a few loops so you can double back around danger. The first room fits on one screen. Each room after it adds more corridors, and the camera follows you.
 - **Shards:** each room hides 3 shards, each inside a pool of light in an open chamber. Collect them all to open the exit on the right edge of the maze, placed as far along the corridors from the start as possible.
 - **Lantern bearers** guard posts in the maze, patrolling back and forth along a short route with their own light. Rooms 1 to 4 have 1, 2, 3 and 4 of them. If they can see you standing in light, with no wall in the way, they chase you through the corridors. Stay out of sight in darkness for a moment to lose them. They cannot be fought.
@@ -57,6 +57,7 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `boss.odin` | The Beacon |
 | `draw.odin` | Drawing for rooms, HUD and menus |
 | `sprites.odin` | Character art (player, shades, lantern bearers, the Beacon), drawn from curves in code |
+| `lights.odin` | Animated drawing for lights, blocked by walls: breathing glow, lantern flicker, edge ring and drifting dust |
 | `effects.odin` | Light glow, particles and fades |
 | `audio.odin` | Background music, and sound effects generated in code |
 | `audio_background.mp3` | The background music, loaded from the folder the game is started from |

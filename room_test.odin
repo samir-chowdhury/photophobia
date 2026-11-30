@@ -21,7 +21,7 @@ when ODIN_TEST {
 				testing.expect(t, !rl.CheckCollisionPointRec(game.player.position, HIDDEN_BY_HUD), "spawn behind the HUD")
 
 				exit_center := rl.Vector2{game.exit.x + game.exit.width / 2, game.exit.y + game.exit.height / 2}
-				testing.expect(t, !is_in_light(exit_center, lights), "exit is lit")
+				testing.expect(t, !is_in_light(exit_center, lights, maze), "exit is lit")
 				testing.expect(t, !rect_hits_wall(maze, game.exit), "exit is inside a wall")
 
 				// Every cell can be walked to, so every shard and the exit can be reached.
@@ -34,7 +34,7 @@ when ODIN_TEST {
 				for shard in game.shards {
 					p := shard.position
 					testing.expect(t, p.x > 0 && p.x < size.x && p.y > 0 && p.y < size.y, "shard outside the maze")
-					testing.expect(t, is_in_light(p, lights), "shard in darkness")
+					testing.expect(t, is_in_light(p, lights, maze), "shard in darkness")
 					testing.expect(t, !rect_hits_wall(maze, box_around(p, SHARD_RADIUS)), "shard inside a wall")
 					testing.expect(t, !rl.CheckCollisionCircleRec(p, SHARD_RADIUS, HIDDEN_BY_HUD), "shard behind the HUD")
 				}

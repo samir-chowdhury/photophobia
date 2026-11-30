@@ -166,15 +166,15 @@ draw_room :: proc(game: ^Game, effects: ^Effects = nil) {
 	size := maze_world_size(game.maze)
 	rl.DrawRectangleRec({0, 0, size.x, size.y}, FLOOR_COLOR)
 	if is_boss_room(game) {
-		draw_boss_lights(game.boss)
+		draw_boss_lights(game.boss, &game.maze)
 		draw_outside(size)
 		draw_walls(&game.maze)
 		draw_boss(game.boss, game.player.position)
 	} else {
 		enemies := game.enemies[:game.enemy_count]
 		draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
-		draw_light_zones(game.light_zones[:game.light_zone_count])
-		draw_enemy_lights(enemies)
+		draw_light_zones(game.light_zones[:game.light_zone_count], &game.maze)
+		draw_enemy_lights(enemies, &game.maze)
 		draw_outside(size)
 		draw_walls(&game.maze)
 		draw_shards(game.shards[:])
@@ -229,17 +229,19 @@ draw_shades :: proc(shades: []Shade, player_position: rl.Vector2) {
 	}
 }
 
-// Draws each light as a gradient from a bright center to a faint edge, which
-// looks soft while still showing exactly where the light reaches.
-draw_light_zones :: proc(zones: []Light_Zone) {
-	for zone in zones {
-		rl.DrawCircleGradient(zone.center, zone.radius, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR)
+// Draws each light as a breathing glow from a bright center to a faint edge,
+// stopped by walls, with a thin ring showing exactly where the light reaches
+// (see lights.odin).
+draw_light_zones :: proc(zones: []Light_Zone, maze: ^Maze) {
+	for zone, i in zones {
+		draw_glowing_light(maze, zone.center, zone.radius, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR, f32(i) * 1.7)
 	}
 }
 
-draw_enemy_lights :: proc(enemies: []Enemy) {
-	for enemy in enemies {
-		rl.DrawCircleGradient(enemy.position, ENEMY_LIGHT_RADIUS, ENEMY_LIGHT_CENTER_COLOR, ENEMY_LIGHT_EDGE_COLOR)
+// Lanterns flicker like flames instead of breathing.
+draw_enemy_lights :: proc(enemies: []Enemy, maze: ^Maze) {
+	for enemy, i in enemies {
+		draw_glowing_light(maze, enemy.position, ENEMY_LIGHT_RADIUS, ENEMY_LIGHT_CENTER_COLOR, ENEMY_LIGHT_EDGE_COLOR, f32(i) * 2.9 + 11, .Flicker)
 	}
 }
 
@@ -301,8 +303,8 @@ draw_hud :: proc(game: ^Game) {
 // Draws the Beacon's lights. Order matters: the core light and beams first,
 // then the pillars' shadows painted back over the beams in the floor color,
 // then the pools around the wicks, which pillars do not block.
-draw_boss_lights :: proc(boss: Boss) {
-	rl.DrawCircleGradient(BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS, BOSS_LIGHT_CENTER_COLOR, BOSS_LIGHT_EDGE_COLOR)
+draw_boss_lights :: proc(boss: Boss, maze: ^Maze) {
+	draw_glowing_light(maze, BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS, BOSS_LIGHT_CENTER_COLOR, BOSS_LIGHT_EDGE_COLOR, 0)
 
 	// Each beam is a wide faint slice with a narrower, brighter slice inside it.
 	for i in 0 ..< boss_beam_count(boss) {
@@ -321,8 +323,8 @@ draw_boss_lights :: proc(boss: Boss) {
 		draw_triangle(left, far_right, far_left, FLOOR_COLOR)
 	}
 
-	for wick in boss.wicks {
-		if !wick.snuffed do rl.DrawCircleGradient(wick.position, WICK_LIGHT_RADIUS, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR)
+	for wick, i in boss.wicks {
+		if !wick.snuffed do draw_glowing_light(maze, wick.position, WICK_LIGHT_RADIUS, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR, f32(i) * 2.3 + 5, .Flicker)
 	}
 }
 
