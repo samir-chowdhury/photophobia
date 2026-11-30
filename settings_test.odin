@@ -77,4 +77,21 @@ when ODIN_TEST {
 		testing.expect(t, second.y + second.height <= third.y, "rows overlap")
 		testing.expect(t, third.y + third.height <= WINDOW_HEIGHT, "row off screen")
 	}
+
+	// Settings written to the file read back the same, and a missing, partial
+	// or broken file falls back to the defaults for whatever it lacks.
+	@(test)
+	test_settings_file_text :: proc(t: ^testing.T) {
+		chosen := Saved_Settings{fullscreen = true, resolution = .QHD_1440, music_on = false}
+		text := settings_to_text(chosen)
+		testing.expect_value(t, parse_settings(text[:len(text) - 1]), chosen) // without the terminating zero
+		testing.expect_value(t, parse_settings(text), chosen)
+
+		testing.expect_value(t, parse_settings(""), DEFAULT_SETTINGS)
+		testing.expect_value(t, parse_settings("nonsense\n=\nresolution=123x45\n"), DEFAULT_SETTINGS)
+		partial := parse_settings("  music = false \r\n")
+		testing.expect(t, !partial.music_on, "music=false was not read")
+		testing.expect_value(t, partial.resolution, START_RESOLUTION)
+		testing.expect(t, !partial.fullscreen, "fullscreen should default to off")
+	}
 }

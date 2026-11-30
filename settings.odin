@@ -1,6 +1,7 @@
 package main
 
 import "core:fmt"
+import "core:strings"
 import rl "vendor:raylib"
 import rlgl "vendor:raylib/rlgl"
 
@@ -18,6 +19,9 @@ import rlgl "vendor:raylib/rlgl"
 //   window keeps its size either way: the picture is scaled to fit it, or
 //   to fit the monitor in fullscreen.
 //
+// The choices are saved to SETTINGS_FILE whenever one changes, and read back
+// when the game starts, so they carry over between launches.
+//
 // All the game's code still thinks in WINDOW_WIDTH x WINDOW_HEIGHT units. It
 // draws into an off-screen canvas of the chosen resolution with everything
 // scaled up to match, and the canvas is then fitted to the real window, with
@@ -25,7 +29,8 @@ import rlgl "vendor:raylib/rlgl"
 // so every screen keeps working in its usual coordinates.
 
 // --- Tunable values ---
-START_RESOLUTION        :: Resolution.FHD_1080 // every launch starts here, whatever was chosen last time
+START_RESOLUTION        :: Resolution.FHD_1080 // used until the player picks another, which is then saved
+SETTINGS_FILE           :: "settings.cfg"     // next to the game, in the folder it is started from
 SETTINGS_KEY            :: rl.KeyboardKey.S
 SETTINGS_BACK_KEY       :: rl.KeyboardKey.ESCAPE
 FULLSCREEN_KEY          :: rl.KeyboardKey.F
@@ -102,7 +107,10 @@ update_settings :: proc(game: ^Game, display: ^Display, audio: ^Audio) {
 		close_settings(game)
 		return
 	}
-	if rl.IsKeyPressed(FULLSCREEN_KEY) do toggle_fullscreen()
+	if rl.IsKeyPressed(FULLSCREEN_KEY) {
+		change_setting(display, audio, .Fullscreen, 1)
+		save_settings(display, audio)
+	}
 
 	up_keys, down_keys := SETTINGS_UP_KEYS, SETTINGS_DOWN_KEYS
 	change_keys, backward_keys := SETTINGS_CHANGE_KEYS, SETTINGS_BACKWARD_KEYS
@@ -112,6 +120,7 @@ update_settings :: proc(game: ^Game, display: ^Display, audio: ^Audio) {
 	hovered, on_row := settings_option_at(rl.GetMousePosition())
 	if on_row && rl.GetMouseDelta() != {} do game.settings_selection = hovered
 
+	changed := true
 	if any_key_pressed(change_keys[:]) {
 		change_setting(display, audio, game.settings_selection, 1)
 	} else if any_key_pressed(backward_keys[:]) {
@@ -119,7 +128,10 @@ update_settings :: proc(game: ^Game, display: ^Display, audio: ^Audio) {
 	} else if on_row && rl.IsMouseButtonPressed(.LEFT) {
 		game.settings_selection = hovered
 		change_setting(display, audio, hovered, 1)
+	} else {
+		changed = false
 	}
+	if changed do save_settings(display, audio)
 }
 
 // Moves the highlight by `step` options, wrapping round at either end.
@@ -195,6 +207,82 @@ draw_settings_screen :: proc(game: ^Game, display: ^Display, audio: ^Audio) {
 		value_x := i32(row.x + row.width) - SETTINGS_ROW_PADDING - rl.MeasureText(value, SETTINGS_TEXT_SIZE)
 		rl.DrawText(value, value_x, text_y, SETTINGS_TEXT_SIZE, TITLE_KEY_COLOR)
 	}
+}
+
+// --- Saving ---
+
+// The settings as they are written to SETTINGS_FILE.
+Saved_Settings :: struct {
+	fullscreen: bool,
+	resolution: Resolution,
+	music_on:   bool,
+}
+
+DEFAULT_SETTINGS :: Saved_Settings{fullscreen = false, resolution = START_RESOLUTION, music_on = true}
+
+// Writes the current settings to SETTINGS_FILE. If it cannot be written, the
+// game carries on; the settings just will not be remembered.
+save_settings :: proc(display: ^Display, audio: ^Audio) {
+	current := Saved_Settings {
+		fullscreen = rl.IsWindowFullscreen(),
+		resolution = display.resolution,
+		music_on   = !audio.music_muted,
+	}
+	text := settings_to_text(current)
+	rl.SaveFileText(SETTINGS_FILE, raw_data(text))
+}
+
+// Reads SETTINGS_FILE, or gives the defaults if there is none yet.
+load_settings :: proc() -> Saved_Settings {
+	if !rl.FileExists(SETTINGS_FILE) do return DEFAULT_SETTINGS
+	data := rl.LoadFileText(SETTINGS_FILE)
+	if data == nil do return DEFAULT_SETTINGS
+	defer rl.UnloadFileText(data)
+	return parse_settings(string(cstring(data)))
+}
+
+// Puts the loaded settings into effect when the game starts. Muted music
+// starts silent instead of fading out from full.
+apply_settings :: proc(display: ^Display, audio: ^Audio, settings: Saved_Settings) {
+	set_resolution(display, settings.resolution)
+	audio.music_muted = !settings.music_on
+	if audio.music_muted && audio.has_music {
+		audio.music_volume = 0
+		rl.SetMusicVolume(audio.music, 0)
+	}
+	if settings.fullscreen != rl.IsWindowFullscreen() do toggle_fullscreen()
+}
+
+// One "name=value" line per setting, with a terminating zero so raylib can
+// write it as a C string. Built with the temp allocator.
+settings_to_text :: proc(settings: Saved_Settings) -> string {
+	size := resolution_sizes[settings.resolution]
+	return fmt.tprintf(
+		"fullscreen=%v\nresolution=%dx%d\nmusic=%v\n\x00",
+		settings.fullscreen, size.x, size.y, settings.music_on,
+	)
+}
+
+// Reads the lines written by settings_to_text. Anything missing, unknown or
+// misspelled keeps its default, so an old or hand-edited file never breaks
+// the game.
+parse_settings :: proc(text: string) -> Saved_Settings {
+	settings := DEFAULT_SETTINGS
+	rest := text
+	for line in strings.split_lines_iterator(&rest) {
+		name, _, value := strings.partition(strings.trim_space(line), "=")
+		switch strings.trim_space(name) {
+		case "fullscreen":
+			settings.fullscreen = strings.trim_space(value) == "true"
+		case "music":
+			settings.music_on = strings.trim_space(value) != "false"
+		case "resolution":
+			for size, resolution in resolution_sizes {
+				if strings.trim_space(value) == fmt.tprintf("%dx%d", size.x, size.y) do settings.resolution = resolution
+			}
+		}
+	}
+	return settings
 }
 
 // --- Window ---

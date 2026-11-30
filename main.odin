@@ -96,6 +96,7 @@ main :: proc() {
 	audio: Audio
 	load_audio(&audio)
 	defer unload_audio(&audio)
+	apply_settings(&display, &audio, load_settings())
 
 	// The zero value of Game_State is .Title, so the game opens on the title screen.
 	game: Game
@@ -105,7 +106,10 @@ main :: proc() {
 
 	for !rl.WindowShouldClose() && !game.quit_requested {
 		dt := rl.GetFrameTime()
-		if rl.IsKeyPressed(FULLSCREEN_ANYWHERE_KEY) do toggle_fullscreen()
+		if rl.IsKeyPressed(FULLSCREEN_ANYWHERE_KEY) {
+			toggle_fullscreen()
+			save_settings(&display, &audio)
+		}
 		update_game(&game, &display, &audio, dt)
 		update_audio(&audio, &game, dt)
 		// Particles slow down with the game during the finisher.
