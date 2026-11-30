@@ -27,7 +27,7 @@ update_attack :: proc(game: ^Game, dt: f32) {
 	if rl.IsKeyPressed(ATTACK_KEY) {
 		aim = player.facing
 	} else if rl.IsMouseButtonPressed(.LEFT) {
-		aim = rl.GetMousePosition() - player.position
+		aim = rl.GetScreenToWorld2D(rl.GetMousePosition(), room_camera(game)) - player.position
 	} else {
 		return
 	}
@@ -60,6 +60,7 @@ strike_shades :: proc(game: ^Game) {
 	player := &game.player
 	for &shade in game.shades[:game.shade_count] {
 		if !is_shade_alive(shade) || !is_in_swing(player^, shade.position, SHADE_RADIUS) do continue
+		if !has_line_of_sight(&game.maze, player.position, shade.position) do continue // no striking through walls
 
 		shade.health -= ATTACK_DAMAGE
 		shade.flash_time = SHADE_FLASH_TIME

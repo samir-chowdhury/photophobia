@@ -7,15 +7,16 @@ when ODIN_TEST {
 	// One enemy and no room lights, so only its own lantern can light the player.
 	test_one_enemy :: proc(game: ^Game, enemy_pos, player_pos: rl.Vector2, state := Enemy_State.Wander) {
 		start_run(game)
+		test_open_floor(game)
 		game.light_zone_count = 0
 		game.player.position = player_pos
 		game.enemy_count = 1
-		game.enemies[0] = Enemy{position = enemy_pos, state = state, wander_target = enemy_pos}
+		game.enemies[0] = Enemy{position = enemy_pos, state = state, wander_target = enemy_pos, patrol = {enemy_pos, enemy_pos}}
 	}
 
 	@(test)
 	test_enemy_counts_and_spawn_distance :: proc(t: ^testing.T) {
-		expected := [BOSS_ROOM - 1]int{1, 1, 2, 2}
+		expected := [BOSS_ROOM - 1]int{1, 2, 3, 4}
 		for room in 1 ..< BOSS_ROOM {
 			for _ in 0 ..< 200 {
 				game := test_game_in_room(room)
@@ -70,15 +71,5 @@ when ODIN_TEST {
 		}
 		testing.expect(t, !is_lit(&game, game.player.position), "still in the lantern light")
 		testing.expect_value(t, game.enemies[0].state, Enemy_State.Wander)
-	}
-
-	@(test)
-	test_move_towards_does_not_overshoot :: proc(t: ^testing.T) {
-		p := rl.Vector2{0, 0}
-		move_towards(&p, {3, 4}, 10)
-		testing.expect_value(t, p, rl.Vector2{3, 4})
-		p = {0, 0}
-		move_towards(&p, {30, 40}, 5)
-		testing.expect_value(t, p, rl.Vector2{3, 4})
 	}
 }

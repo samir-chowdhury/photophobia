@@ -58,7 +58,11 @@ UPGRADE_CARD_HOVER_COLOR  :: rl.Color{40, 34, 62, 255}
 UPGRADE_CARD_HOVER_BORDER :: rl.Color{235, 225, 255, 255}
 UPGRADE_TAKEN_COLOR       :: rl.Color{140, 140, 160, 255}
 
-BACKGROUND_COLOR    :: rl.Color{8, 8, 14, 255}
+BACKGROUND_COLOR    :: rl.Color{8, 8, 14, 255} // outside the maze
+FLOOR_COLOR         :: rl.Color{14, 13, 22, 255}
+WALL_EDGE_COLOR     :: rl.Color{18, 16, 30, 255}
+WALL_TOP_COLOR      :: rl.Color{46, 42, 70, 255}
+WALL_BEVEL          :: 3.0 // pixels of darker edge around each wall's top
 DASH_PIP_FILL_COLOR :: rl.Color{170, 140, 230, 255}
 DASH_PIP_BACK_COLOR :: rl.Color{30, 30, 40, 255}
 
@@ -133,8 +137,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints) {
 	case .Title:
 		draw_title_screen(rl.GetTime())
 	case .Playing:
-		draw_room(game)
-		draw_particles(effects)
+		draw_room(game, effects)
 		draw_glow(effects)
 		draw_hud(game)
 		draw_hint(hints)
@@ -142,8 +145,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints) {
 		draw_pause_screen(game)
 	case .Choosing_Upgrade:
 		// The cleared room stays visible, dimmed, behind the choices.
-		draw_room(game)
-		draw_particles(effects)
+		draw_room(game, effects)
 		draw_upgrade_choice(game)
 	case .Game_Over:
 		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN))
@@ -153,21 +155,55 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints) {
 	draw_fade(effects)
 }
 
-// Draws everything in the room: exit, lights, shards, enemies, shades and the player,
-// or the Beacon's arena in the boss room.
-draw_room :: proc(game: ^Game) {
+// Draws everything in the room through the camera: floor, exit, lights,
+// walls, shards, enemies, shades, the player and any particles, or the
+// Beacon's arena in the boss room. Walls go over the lights so the corridors
+// stay readable, and under everyone moving.
+draw_room :: proc(game: ^Game, effects: ^Effects = nil) {
+	rl.BeginMode2D(room_camera(game))
+	defer rl.EndMode2D()
+
+	size := maze_world_size(game.maze)
+	rl.DrawRectangleRec({0, 0, size.x, size.y}, FLOOR_COLOR)
 	if is_boss_room(game) {
+		draw_boss_lights(game.boss)
+		draw_outside(size)
+		draw_walls(&game.maze)
 		draw_boss(game.boss, game.player.position)
 	} else {
 		enemies := game.enemies[:game.enemy_count]
 		draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
 		draw_light_zones(game.light_zones[:game.light_zone_count])
 		draw_enemy_lights(enemies)
+		draw_outside(size)
+		draw_walls(&game.maze)
 		draw_shards(game.shards[:])
 		draw_enemy_bodies(enemies, game.player.position)
 	}
 	draw_shades(game.shades[:game.shade_count], game.player.position)
 	draw_player(game.player, is_lit(game, game.player.position))
+	if effects != nil do draw_particles(effects)
+}
+
+// Covers everything outside the maze, where lights and beam shadows would
+// otherwise spill past the outer walls.
+draw_outside :: proc(size: rl.Vector2) {
+	far :: 4000.0
+	rl.DrawRectangleRec({-far, -far, size.x + 2 * far, far}, BACKGROUND_COLOR)
+	rl.DrawRectangleRec({-far, size.y, size.x + 2 * far, far}, BACKGROUND_COLOR)
+	rl.DrawRectangleRec({-far, 0, far, size.y}, BACKGROUND_COLOR)
+	rl.DrawRectangleRec({size.x, 0, far, size.y}, BACKGROUND_COLOR)
+}
+
+// Draws every wall as a dark block with a lighter top. All the edges go down
+// first and all the tops after, so where walls meet they join into one shape.
+draw_walls :: proc(maze: ^Maze) {
+	walls := maze.walls[:maze.wall_count]
+	for wall in walls do rl.DrawRectangleRec(wall, WALL_EDGE_COLOR)
+	for wall in walls {
+		top := rl.Rectangle{wall.x + WALL_BEVEL, wall.y + WALL_BEVEL, wall.width - 2 * WALL_BEVEL, wall.height - 2 * WALL_BEVEL}
+		rl.DrawRectangleRec(top, WALL_TOP_COLOR)
+	}
 }
 
 // Draws the player, blinking while they cannot be hurt again, with the blade
@@ -262,13 +298,11 @@ draw_hud :: proc(game: ^Game) {
 	draw_dash_pips(game.player, game.stats)
 }
 
-// Draws the Beacon's arena. Order matters: lights first, then the beams over
-// them, then the wicks and the Beacon's body on top so they stay readable.
-draw_boss :: proc(boss: Boss, player_position: rl.Vector2) {
+// Draws the Beacon's lights. Order matters: the core light and beams first,
+// then the pillars' shadows painted back over the beams in the floor color,
+// then the pools around the wicks, which pillars do not block.
+draw_boss_lights :: proc(boss: Boss) {
 	rl.DrawCircleGradient(BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS, BOSS_LIGHT_CENTER_COLOR, BOSS_LIGHT_EDGE_COLOR)
-	for wick in boss.wicks {
-		if !wick.snuffed do rl.DrawCircleGradient(wick.position, WICK_LIGHT_RADIUS, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR)
-	}
 
 	// Each beam is a wide faint slice with a narrower, brighter slice inside it.
 	for i in 0 ..< boss_beam_count(boss) {
@@ -278,6 +312,22 @@ draw_boss :: proc(boss: Boss, player_position: rl.Vector2) {
 		rl.DrawCircleSector(BOSS_CENTER, BOSS_BEAM_LENGTH, angle - half / 2, angle + half / 2, BOSS_BEAM_SEGMENTS, BOSS_BEAM_CORE_COLOR)
 	}
 
+	// A shadow runs from the pillar's two outer corners straight away from the Beacon.
+	for pillar in BOSS_PILLARS {
+		left, right := pillar_shadow_corners(pillar)
+		far_left := left + rl.Vector2Normalize(left - BOSS_CENTER) * BOSS_BEAM_LENGTH
+		far_right := right + rl.Vector2Normalize(right - BOSS_CENTER) * BOSS_BEAM_LENGTH
+		draw_triangle(left, right, far_right, FLOOR_COLOR)
+		draw_triangle(left, far_right, far_left, FLOOR_COLOR)
+	}
+
+	for wick in boss.wicks {
+		if !wick.snuffed do rl.DrawCircleGradient(wick.position, WICK_LIGHT_RADIUS, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR)
+	}
+}
+
+// Draws the wicks and the Beacon's body, on top of the lights and pillars.
+draw_boss :: proc(boss: Boss, player_position: rl.Vector2) {
 	for wick in boss.wicks do draw_wick(wick)
 	draw_beacon_figure(boss, player_position)
 }

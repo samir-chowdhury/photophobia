@@ -7,6 +7,7 @@ when ODIN_TEST {
 	// One shade, no lights and no lantern bearers, with the player facing right.
 	test_one_shade :: proc(game: ^Game, shade_pos, player_pos: rl.Vector2) {
 		start_run(game)
+		test_open_floor(game)
 		game.light_zone_count = 0
 		game.enemy_count = 0
 		game.player.position = player_pos

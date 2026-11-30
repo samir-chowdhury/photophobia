@@ -28,11 +28,12 @@ new_player :: proc(position: rl.Vector2, dash_charges: int) -> Player {
 	return Player{position = position, facing = {1, 0}, dash_charges = dash_charges}
 }
 
-// Moves the player with WASD, or along a dash started with DASH_KEY. The
-// direction is normalized so that diagonals (length 1.41 before normalizing)
-// are not faster than straight movement, and multiplying by dt makes speed
-// independent of the frame rate. Returns true on the frame a dash starts.
-update_player :: proc(player: ^Player, stats: Run_Stats, dt: f32) -> (started_dash: bool) {
+// Moves the player with WASD, or along a dash started with DASH_KEY, sliding
+// along the maze's walls. The direction is normalized so that diagonals
+// (length 1.41 before normalizing) are not faster than straight movement, and
+// multiplying by dt makes speed independent of the frame rate. Returns true
+// on the frame a dash starts.
+update_player :: proc(player: ^Player, stats: Run_Stats, maze: ^Maze, dt: f32) -> (started_dash: bool) {
 	direction: rl.Vector2
 	if rl.IsKeyDown(.W) do direction.y -= 1
 	if rl.IsKeyDown(.S) do direction.y += 1
@@ -49,15 +50,10 @@ update_player :: proc(player: ^Player, stats: Run_Stats, dt: f32) -> (started_da
 	if rl.IsKeyPressed(DASH_KEY) do started_dash = try_start_dash(player, player.facing)
 
 	if is_dashing(player^) {
-		update_dash_movement(player, stats, dt)
+		update_dash_movement(player, stats, dt, maze)
 	} else {
-		player.position += direction * stats.move_speed * dt
+		move_box(maze, &player.position, direction * stats.move_speed * dt, PLAYER_SIZE / 2)
 	}
-
-	// Keep the whole square on screen.
-	half_size :: PLAYER_SIZE / 2
-	player.position.x = clamp(player.position.x, half_size, WINDOW_WIDTH - half_size)
-	player.position.y = clamp(player.position.y, half_size, WINDOW_HEIGHT - half_size)
 	return
 }
 

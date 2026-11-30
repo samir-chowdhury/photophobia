@@ -3,77 +3,100 @@ package main
 import "core:math/rand"
 import rl "vendor:raylib"
 
-// Lantern bearers wander the room carrying their own light. If they see the
-// player standing in any light, they chase until the player hides in darkness.
-// They cannot be fought yet, only avoided.
+// Lantern bearers guard posts in the maze, walking back and forth along a
+// patrol route and carrying their own light. If they see the player standing
+// in any light, with no wall in the way, they chase them through the maze
+// until the player has been out of sight in darkness for a while, then go
+// back to their route. They cannot be fought, only avoided.
 
 // --- Tunable values ---
 ENEMIES_IN_FIRST_ROOM   :: 1
-ROOMS_PER_EXTRA_ENEMY   :: 2 // one more enemy every this many rooms (1, 1, 2, 2, 3)
-MAX_ENEMIES             :: ENEMIES_IN_FIRST_ROOM + (ROOMS_PER_RUN - 1) / ROOMS_PER_EXTRA_ENEMY
+ROOMS_PER_EXTRA_ENEMY   :: 1 // rooms 1 to 4 have 1, 2, 3 and 4, as the mazes grow
+MAX_ENEMIES             :: ENEMIES_IN_FIRST_ROOM + (ROOMS_PER_RUN - 2) / ROOMS_PER_EXTRA_ENEMY
 
 ENEMY_LIGHT_RADIUS :: 85.0  // the lantern's light, which drains composure
-ENEMY_WANDER_SPEED :: 70.0  // pixels per second
+ENEMY_WANDER_SPEED :: 70.0  // pixels per second, while patrolling
 ENEMY_CHASE_SPEED  :: 180.0 // slower than PLAYER_SPEED, so the player can escape
 ENEMY_SIGHT_RANGE  :: 280.0 // how far away a lit player is noticed, at the start of a run
 ENEMY_LOSE_TIME    :: 1.5   // seconds the player must stay unseen to lose a chaser
+ENEMY_HALF_SIZE    :: 12.0  // half the width of the square that bumps into walls
 
 ENEMY_SPAWN_CLEARANCE     :: 450.0 // enemies start at least this far from the player
-ENEMY_PLACEMENT_ATTEMPTS  :: 100
-ENEMY_TARGET_REACHED      :: 8.0   // distance at which a wander target counts as reached
-ENEMY_WANDER_MARGIN       :: 40.0  // wander targets stay this far from the window edge
+ENEMY_MIN_CELLS_AWAY      :: 4     // and at least this many cells' walk away
+ENEMY_PATROL_CELLS        :: [2]int{3, 6} // how many cells' walk the far end of a patrol is
+ENEMY_PLACEMENT_ATTEMPTS  :: 200
+ENEMY_TARGET_REACHED      :: 8.0   // distance at which a patrol point counts as reached
 
 #assert(ENEMY_CHASE_SPEED < PLAYER_SPEED)
 
 // --- Data ---
 Enemy_State :: enum {
-	Wander,
+	Wander, // patrolling its route
 	Chase,
 }
 
 Enemy :: struct {
 	position:      rl.Vector2,
 	state:         Enemy_State,
-	wander_target: rl.Vector2,
+	wander_target: rl.Vector2, // the point it is walking towards, which it also looks at
+	patrol:        [2]rl.Vector2, // the two ends of its route
+	patrol_leg:    int, // which end it is heading for
 	unseen_time:   f32, // seconds since a chasing enemy last saw the player
 }
 
-// Places this room's enemies at random spots far enough from the spawn that
-// the player is never caught the moment a room starts.
+// Posts this room's enemies at cells far enough from the spawn that the
+// player is never caught the moment a room starts. Each one patrols between
+// its post and another cell a few steps away.
 place_enemies :: proc(game: ^Game, spawn: rl.Vector2) {
+	maze := &game.maze
 	target := ENEMIES_IN_FIRST_ROOM + (game.room - 1) / ROOMS_PER_EXTRA_ENEMY
+	from_spawn := maze_distances(maze, cell_of(maze, spawn))
+	patrol_cells := ENEMY_PATROL_CELLS
 	game.enemy_count = 0
-	for _ in 0 ..< ENEMY_PLACEMENT_ATTEMPTS {
-		if game.enemy_count >= target do break
 
-		position := random_wander_point()
+	for _ in 0 ..< ENEMY_PLACEMENT_ATTEMPTS {
+		if game.enemy_count >= min(target, MAX_ENEMIES) do break
+
+		post := random_cell(maze)
+		position := cell_center(post)
 		if rl.Vector2Distance(position, spawn) < ENEMY_SPAWN_CLEARANCE do continue
+		if from_spawn[post.y][post.x] < ENEMY_MIN_CELLS_AWAY do continue
+
+		// The far end: a random cell the right number of steps away.
+		from_post := maze_distances(maze, post)
+		far := post
+		seen := 0
+		for r in 0 ..< maze.rows {
+			for c in 0 ..< maze.cols {
+				d := from_post[r][c]
+				if d < patrol_cells[0] || d > patrol_cells[1] do continue
+				seen += 1
+				if rand.int_max(seen) == 0 do far = {c, r} // each cell ends up equally likely
+			}
+		}
 
 		game.enemies[game.enemy_count] = Enemy {
 			position      = position,
 			state         = .Wander,
-			wander_target = random_wander_point(),
+			wander_target = position,
+			patrol        = {position, cell_center(far)},
+			patrol_leg    = 1,
 		}
 		game.enemy_count += 1
 	}
 }
 
-random_wander_point :: proc() -> rl.Vector2 {
-	return {
-		rand.float32_range(ENEMY_WANDER_MARGIN, WINDOW_WIDTH - ENEMY_WANDER_MARGIN),
-		rand.float32_range(ENEMY_WANDER_MARGIN, WINDOW_HEIGHT - ENEMY_WANDER_MARGIN),
-	}
-}
-
-// Runs each enemy's two-state behavior. A wandering enemy walks to random
-// points and starts chasing when it sees the player. A chasing enemy walks
-// straight at the player and gives up after ENEMY_LOSE_TIME without seeing them.
+// Runs each enemy's two-state behavior. A patrolling enemy walks its route
+// and starts chasing when it sees the player. A chasing enemy follows the
+// shortest way to the player and gives up after ENEMY_LOSE_TIME without
+// seeing them.
 update_enemies :: proc(game: ^Game, dt: f32) {
+	maze := &game.maze
 	player_lit := is_lit(game, game.player.position)
 
 	for &enemy in game.enemies[:game.enemy_count] {
 		in_range := rl.Vector2Distance(enemy.position, game.player.position) <= game.stats.enemy_sight_range
-		sees_player := player_lit && in_range
+		sees_player := player_lit && in_range && has_line_of_sight(maze, enemy.position, game.player.position)
 
 		switch enemy.state {
 		case .Wander:
@@ -83,10 +106,13 @@ update_enemies :: proc(game: ^Game, dt: f32) {
 				game.events += {.Enemy_Spotted}
 				break
 			}
-			if rl.Vector2Distance(enemy.position, enemy.wander_target) <= ENEMY_TARGET_REACHED {
-				enemy.wander_target = random_wander_point()
+			goal := enemy.patrol[enemy.patrol_leg]
+			if rl.Vector2Distance(enemy.position, goal) <= ENEMY_TARGET_REACHED {
+				enemy.patrol_leg = 1 - enemy.patrol_leg
+				goal = enemy.patrol[enemy.patrol_leg]
 			}
-			move_towards(&enemy.position, enemy.wander_target, ENEMY_WANDER_SPEED * dt)
+			enemy.wander_target = next_waypoint(maze, enemy.position, goal, ENEMY_HALF_SIZE)
+			move_through_maze(maze, &enemy.position, enemy.wander_target, ENEMY_WANDER_SPEED * dt, ENEMY_HALF_SIZE)
 
 		case .Chase:
 			if sees_player {
@@ -96,24 +122,12 @@ update_enemies :: proc(game: ^Game, dt: f32) {
 			}
 			if enemy.unseen_time >= ENEMY_LOSE_TIME {
 				enemy.state = .Wander
-				enemy.wander_target = random_wander_point()
 				break
 			}
-			move_towards(&enemy.position, game.player.position, ENEMY_CHASE_SPEED * dt)
+			waypoint := next_waypoint(maze, enemy.position, game.player.position, ENEMY_HALF_SIZE)
+			move_through_maze(maze, &enemy.position, waypoint, ENEMY_CHASE_SPEED * dt, ENEMY_HALF_SIZE)
 		}
 	}
-}
-
-// Moves a point up to `step` pixels towards a target without overshooting it,
-// which would make the enemy jitter back and forth around the target.
-move_towards :: proc(position: ^rl.Vector2, target: rl.Vector2, step: f32) {
-	offset := target - position^
-	distance := rl.Vector2Length(offset)
-	if distance <= step {
-		position^ = target
-		return
-	}
-	position^ += offset / distance * step
 }
 
 // Reports whether a point is inside any enemy's lantern light.

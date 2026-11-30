@@ -23,6 +23,13 @@ when ODIN_TEST {
 		return game
 	}
 
+	// Swaps the room's maze for an open floor with only the outer walls, big
+	// enough for every position the tests use, so walls never get in the way.
+	test_open_floor :: proc(game: ^Game) {
+		open_maze(&game.maze, 12, 7)
+		build_walls(&game.maze)
+	}
+
 	@(test)
 	test_helpers_build_a_room :: proc(t: ^testing.T) {
 		game := test_game_in_room(2)

@@ -9,25 +9,41 @@ import rl "vendor:raylib"
 // for a moment. Every wick snuffed makes the beams turn faster, and after
 // BOSS_SECOND_BEAM_AFTER wicks a second beam appears opposite the first.
 // Snuffing the last wick wins the run.
+//
+// The arena is bigger than the window, so the camera follows the player, and
+// pillars stand around it. A pillar blocks the beams, leaving a shadow behind
+// it to hide in as a beam sweeps past.
 
 // --- Tunable values ---
 BOSS_ROOM   :: ROOMS_PER_RUN
 BOSS_NAME   :: "THE BEACON"
-BOSS_CENTER :: rl.Vector2{WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2}
-BOSS_SPAWN  :: rl.Vector2{SPAWN_X, WINDOW_HEIGHT / 2}
+BOSS_ARENA_COLS :: 15 // in maze cells
+BOSS_ARENA_ROWS :: 9
+BOSS_CENTER :: rl.Vector2{BOSS_ARENA_COLS * MAZE_CELL / 2, BOSS_ARENA_ROWS * MAZE_CELL / 2}
+BOSS_SPAWN  :: rl.Vector2{MAZE_CELL / 2, BOSS_ARENA_ROWS * MAZE_CELL / 2}
+
+// Pillars sit on the corners between cells or along the lines between them,
+// so they never cover a cell's center. The slabs left and right of the
+// Beacon shade the spawn and its mirror image.
+@(rodata)
+BOSS_PILLARS := [MAX_PILLARS]rl.Rectangle {
+	{532, 308, 56, 56}, {1092, 308, 56, 56}, {532, 644, 56, 56}, {1092, 644, 56, 56}, // around the Beacon
+	{320, 400, 32, 208}, {1328, 400, 32, 208}, // left and right slabs
+	{736, 208, 208, 32}, {736, 768, 208, 32}, // top and bottom slabs
+}
 
 BOSS_BODY_RADIUS       :: 40.0
 BOSS_CORE_LIGHT_RADIUS :: 120.0 // light around the Beacon itself
 
 // Beam angles are in degrees, measured the way raylib draws them: 0 points
 // right and angles grow clockwise on screen (because screen y points down).
-BOSS_BEAM_LENGTH        :: 760.0 // reaches every corner from the center
+BOSS_BEAM_LENGTH        :: 1000.0 // reaches every corner of the arena from the center
 BOSS_BEAM_HALF_WIDTH    :: 14.0  // degrees either side of the beam's center line
 BOSS_BEAM_START_ANGLE   :: 0.0   // pointing right, away from the spawn on the left
 BOSS_SECOND_BEAM_AFTER  :: 2     // wicks snuffed before the second beam appears
 
 BOSS_WICK_COUNT        :: 4
-BOSS_WICK_POSITIONS    :: [BOSS_WICK_COUNT]rl.Vector2{{220, 200}, {1060, 200}, {220, 520}, {1060, 520}}
+BOSS_WICK_POSITIONS    :: [BOSS_WICK_COUNT]rl.Vector2{{280, 280}, {1400, 280}, {280, 728}, {1400, 728}} // cell centers
 // Degrees per second, indexed by how many wicks have been snuffed so far.
 BOSS_BEAM_SPEEDS       :: [BOSS_WICK_COUNT]f32{40, 55, 60, 75}
 WICK_RADIUS            :: 14.0
@@ -51,9 +67,12 @@ is_boss_room :: proc(game: ^Game) -> bool {
 	return game.room == BOSS_ROOM
 }
 
-// Sets up the arena. It has no regular lights, shards, enemies or exit; the
-// Beacon's own lights are checked separately by is_in_boss_light.
+// Sets up the arena: an open floor with pillars. It has no regular lights,
+// shards, enemies or exit; the Beacon's own lights are checked separately by
+// is_in_boss_light.
 generate_boss_room :: proc(game: ^Game) {
+	open_maze(&game.maze, BOSS_ARENA_COLS, BOSS_ARENA_ROWS)
+	build_walls(&game.maze, BOSS_PILLARS[:])
 	game.player = new_player(BOSS_SPAWN, game.stats.dash_charges_max)
 	game.light_zone_count = 0
 	game.enemy_count = 0
@@ -86,16 +105,50 @@ rotate_boss_beams :: proc(boss: ^Boss, dt: f32) {
 }
 
 // Reports whether a point is in any of the Beacon's lights: its core, the pool
-// around each wick still burning, or a beam.
+// around each wick still burning, or a beam that no pillar is blocking.
 is_in_boss_light :: proc(boss: Boss, point: rl.Vector2) -> bool {
 	if rl.CheckCollisionPointCircle(point, BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS) do return true
 	for wick in boss.wicks {
 		if !wick.snuffed && rl.CheckCollisionPointCircle(point, wick.position, WICK_LIGHT_RADIUS) do return true
 	}
 	for i in 0 ..< boss_beam_count(boss) {
-		if is_in_beam(point, boss_beam_angle(boss, i)) do return true
+		if is_in_beam(point, boss_beam_angle(boss, i)) && !is_behind_pillar(point) do return true
 	}
 	return false
+}
+
+// Reports whether a pillar stands between the Beacon and a point.
+is_behind_pillar :: proc(point: rl.Vector2) -> bool {
+	for pillar in BOSS_PILLARS {
+		if segment_hits_rect(BOSS_CENTER, point, pillar) do return true
+	}
+	return false
+}
+
+// The two corners of a pillar at the edges of its shadow: the ones furthest
+// round either way, as seen from the Beacon.
+pillar_shadow_corners :: proc(pillar: rl.Rectangle) -> (left, right: rl.Vector2) {
+	middle := direction_angle(rl.Vector2{pillar.x + pillar.width / 2, pillar.y + pillar.height / 2} - BOSS_CENTER)
+	corners := [4]rl.Vector2 {
+		{pillar.x, pillar.y},
+		{pillar.x + pillar.width, pillar.y},
+		{pillar.x, pillar.y + pillar.height},
+		{pillar.x + pillar.width, pillar.y + pillar.height},
+	}
+	low, high: f32 = 360, -360
+	for corner in corners {
+		// Measured from the pillar's own direction, so no angle wraps round.
+		turn := angle_difference(direction_angle(corner - BOSS_CENTER), middle)
+		if turn < low {
+			low = turn
+			left = corner
+		}
+		if turn > high {
+			high = turn
+			right = corner
+		}
+	}
+	return
 }
 
 // A beam is a slice of a circle around the Beacon. A point is inside it when it

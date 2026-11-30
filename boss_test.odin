@@ -22,7 +22,9 @@ when ODIN_TEST {
 		testing.expect_value(t, angle_difference(5, 355), f32(10))
 		testing.expect_value(t, angle_difference(355, 5), f32(-10))
 
-		corners := [4]rl.Vector2{{0, 0}, {WINDOW_WIDTH, 0}, {0, WINDOW_HEIGHT}, {WINDOW_WIDTH, WINDOW_HEIGHT}}
+		w := f32(BOSS_ARENA_COLS * MAZE_CELL)
+		h := f32(BOSS_ARENA_ROWS * MAZE_CELL)
+		corners := [4]rl.Vector2{{0, 0}, {w, 0}, {0, h}, {w, h}}
 		for c in corners do testing.expect(t, rl.Vector2Distance(c, BOSS_CENTER) <= BOSS_BEAM_LENGTH, "corner out of reach")
 	}
 
@@ -50,8 +52,24 @@ when ODIN_TEST {
 		testing.expect_value(t, game.light_zone_count, 0)
 		testing.expect(t, !is_lit(&game, game.player.position), "spawn is lit")
 		for w in game.boss.wicks {
-			testing.expect(t, !rl.CheckCollisionCircleRec(w.position, WICK_RADIUS, HUD_AREA), "wick behind the HUD")
+			testing.expect(t, !rl.CheckCollisionCircleRec(w.position, WICK_RADIUS, HIDDEN_BY_HUD), "wick behind the HUD")
+			testing.expect(t, !rect_hits_wall(&game.maze, box_around(w.position, WICK_RADIUS)), "wick inside a pillar")
 		}
+	}
+
+	// A pillar casts a shadow: the far side is dark while a beam points at it,
+	// and the near side is lit. The spawn is shaded by the slab beside it.
+	@(test)
+	test_pillars_block_beams :: proc(t: ^testing.T) {
+		pillar := BOSS_PILLARS[4] // the slab left of the Beacon
+		middle := rl.Vector2{pillar.x + pillar.width / 2, pillar.y + pillar.height / 2}
+		boss := Boss{beam_angle = direction_angle(middle - BOSS_CENTER)}
+		near := BOSS_CENTER + (middle - BOSS_CENTER) * 0.7
+		far := BOSS_CENTER + (middle - BOSS_CENTER) * 1.3
+		testing.expect(t, is_in_boss_light(boss, near), "in front of the pillar should be lit")
+		testing.expect(t, !is_in_boss_light(boss, far), "behind the pillar should be shaded")
+		boss.beam_angle = 180
+		testing.expect(t, !is_in_boss_light(boss, BOSS_SPAWN), "the spawn should be shaded")
 	}
 
 	@(test)

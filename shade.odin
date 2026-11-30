@@ -2,8 +2,9 @@ package main
 
 import rl "vendor:raylib"
 
-// Shades live in the darkness. They hunt the player through the dark but can
-// never step into light, so light is the one place they cannot follow. Unlike
+// Shades live in the darkness. They hunt the player through the maze once
+// they can see them, but can never step into light, so light is the one
+// place they cannot follow. Unlike
 // lantern bearers they can be fought: striking one down restores composure
 // (see attack.odin).
 
@@ -28,7 +29,7 @@ SHADE_FLASH_TIME      :: 0.12  // seconds a struck shade flashes white
 
 PLAYER_HURT_TIME :: 1.0 // seconds the player cannot be touched again after a hit
 
-SHADE_SPAWN_CLEARANCE    :: 400.0
+SHADE_SPAWN_CLEARANCE    :: 400.0 // shades start at least this far from the player
 SHADE_PLACEMENT_ATTEMPTS :: 200
 
 #assert(SHADE_HUNT_SPEED < PLAYER_SPEED)
@@ -56,14 +57,14 @@ place_shades :: proc(game: ^Game, spawn: rl.Vector2, count: int) {
 	for _ in 0 ..< SHADE_PLACEMENT_ATTEMPTS {
 		if game.shade_count >= count do break
 
-		position := random_wander_point()
+		position := cell_center(random_cell(&game.maze))
 		if rl.Vector2Distance(position, spawn) < SHADE_SPAWN_CLEARANCE do continue
-		if is_lit(game, position) do continue
+		if is_lit(game, position) || rect_hits_wall(&game.maze, box_around(position, SHADE_RADIUS)) do continue
 
 		game.shades[game.shade_count] = Shade {
 			position      = position,
 			health        = SHADE_HEALTH,
-			wander_target = random_wander_point(),
+			wander_target = cell_center(random_cell(&game.maze)),
 		}
 		game.shade_count += 1
 	}
@@ -75,7 +76,7 @@ shades_for_room :: proc(room: int) -> int {
 }
 
 // Moves each shade: knocked back if it was just struck, otherwise hunting the
-// player when close or wandering when not. A shade that touches the player
+// player when close and in sight, or wandering the maze when not. A shade that touches the player
 // costs them composure, then backs off.
 update_shades :: proc(game: ^Game, dt: f32) {
 	player := &game.player
@@ -93,18 +94,21 @@ update_shades :: proc(game: ^Game, dt: f32) {
 			continue
 		}
 
-		shade.hunting = rl.Vector2Distance(shade.position, player.position) <= SHADE_SENSE_RANGE
+		close := rl.Vector2Distance(shade.position, player.position) <= SHADE_SENSE_RANGE
+		shade.hunting = close && has_line_of_sight(&game.maze, shade.position, player.position)
 		if shade.hunting {
-			direction := rl.Vector2Normalize(player.position - shade.position)
+			waypoint := next_waypoint(&game.maze, shade.position, player.position, SHADE_RADIUS)
+			direction := rl.Vector2Normalize(waypoint - shade.position)
 			move_shade(game, &shade, direction * SHADE_HUNT_SPEED * dt)
 		} else {
 			if rl.Vector2Distance(shade.position, shade.wander_target) <= ENEMY_TARGET_REACHED {
-				shade.wander_target = random_wander_point()
+				shade.wander_target = cell_center(random_cell(&game.maze))
 			}
-			direction := rl.Vector2Normalize(shade.wander_target - shade.position)
+			waypoint := next_waypoint(&game.maze, shade.position, shade.wander_target, SHADE_RADIUS)
+			direction := rl.Vector2Normalize(waypoint - shade.position)
 			// A target behind a light can never be reached, so pick another.
 			if !move_shade(game, &shade, direction * SHADE_WANDER_SPEED * dt) {
-				shade.wander_target = random_wander_point()
+				shade.wander_target = cell_center(random_cell(&game.maze))
 			}
 		}
 
@@ -119,18 +123,17 @@ update_shades :: proc(game: ^Game, dt: f32) {
 	}
 }
 
-// Moves a shade by `step`, unless that would take it into light. If the
-// straight step is blocked, it tries moving along just one axis, so a hunting
-// shade slides around the edge of a light instead of stopping dead. Returns
-// false if the shade could not move at all.
+// Moves a shade by `step`, sliding along walls, unless that would take it
+// into light. If the straight step is blocked, it tries moving along just one
+// axis, so a hunting shade slides around the edge of a light instead of
+// stopping dead. Returns false if the shade could not move at all.
 move_shade :: proc(game: ^Game, shade: ^Shade, step: rl.Vector2) -> bool {
 	candidates := [3]rl.Vector2{step, {step.x, 0}, {0, step.y}}
 	for candidate in candidates {
 		if candidate == {} do continue
-		next := shade.position + candidate
-		next.x = clamp(next.x, SHADE_RADIUS, WINDOW_WIDTH - SHADE_RADIUS)
-		next.y = clamp(next.y, SHADE_RADIUS, WINDOW_HEIGHT - SHADE_RADIUS)
-		if !is_lit(game, next) {
+		next := shade.position
+		move_box(&game.maze, &next, candidate, SHADE_RADIUS)
+		if next != shade.position && !is_lit(game, next) {
 			shade.position = next
 			return true
 		}

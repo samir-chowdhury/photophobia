@@ -32,11 +32,12 @@ is_dashing :: proc(player: Player) -> bool {
 }
 
 // Moves the player along the dash for this frame. Steering is locked during a
-// dash so it always covers the same, predictable distance.
-update_dash_movement :: proc(player: ^Player, stats: Run_Stats, dt: f32) {
+// dash so it always covers the same, predictable distance, unless a wall of
+// `maze` stops it early. A nil maze has no walls.
+update_dash_movement :: proc(player: ^Player, stats: Run_Stats, dt: f32, maze: ^Maze = nil) {
 	step := min(dt, player.dash_time_left)
 	speed := stats.dash_distance / DASH_DURATION
-	player.position += player.dash_direction * speed * step
+	move_box(maze, &player.position, player.dash_direction * speed * step, PLAYER_SIZE / 2)
 	player.dash_time_left -= dt
 }
 

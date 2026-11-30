@@ -49,6 +49,7 @@ Game :: struct {
 	composure:        f32,       // 0 to stats.composure_max, carried from room to room
 	player:           Player,
 	room:             int, // 1 to ROOMS_PER_RUN
+	maze:             Maze, // the walls of the current room, or the pillars of the boss arena
 	light_zones:      [MAX_LIGHT_ZONES]Light_Zone,
 	light_zone_count: int, // only the first light_zone_count entries are used
 	shards:           [SHARDS_PER_ROOM]Shard,
@@ -129,7 +130,7 @@ update_game :: proc(game: ^Game, dt: f32) {
 				return
 			}
 		}
-		if update_player(&game.player, game.stats, dt) do game.events += {.Dash}
+		if update_player(&game.player, game.stats, &game.maze, dt) do game.events += {.Dash}
 		update_attack(game, dt)
 		update_enemies(game, dt)
 		update_shades(game, dt)

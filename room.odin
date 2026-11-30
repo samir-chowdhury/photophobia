@@ -1,6 +1,5 @@
 package main
 
-import "core:math"
 import "core:math/rand"
 import rl "vendor:raylib"
 
@@ -13,24 +12,19 @@ LIGHTS_IN_FIRST_ROOM   :: 3 // must be at least SHARDS_PER_ROOM, one shard per l
 LIGHTS_ADDED_PER_ROOM  :: 1
 MAX_LIGHT_ZONES        :: LIGHTS_IN_FIRST_ROOM + (ROOMS_PER_RUN - 1) * LIGHTS_ADDED_PER_ROOM
 
-// Room generation
-LIGHT_RADIUS_MIN         :: 110.0
-LIGHT_RADIUS_MAX         :: 170.0
-LIGHT_CENTER_MARGIN      :: 60.0  // keeps light centers this far from the window edge
-LIGHT_MIN_SPACING        :: 0.6   // centers stay this fraction of (r1 + r2) apart
-LIGHT_PLACEMENT_ATTEMPTS :: 100
+// Room generation. Each light sits in the middle of a 2x2 chamber.
+LIGHT_RADIUS_MIN         :: 100.0
+LIGHT_RADIUS_MAX         :: 150.0
+LIGHT_MIN_SPACING        :: 0.8   // centers stay this fraction of (r1 + r2) apart
+LIGHT_PLACEMENT_ATTEMPTS :: 300
 SAFE_RADIUS              :: 110.0 // no light reaches within this distance of the spawn or exit
-SPAWN_X                  :: 70.0
-ROOM_EDGE_MARGIN_Y       :: 120.0 // spawn and exit are placed this far from the top and bottom
 
-SHARD_RADIUS        :: 10.0
-SHARD_DEPTH_MIN     :: 0.3  // shards sit between these fractions of their light's radius
-SHARD_DEPTH_MAX     :: 0.75
-SHARD_SCREEN_MARGIN :: 30.0
-SHARD_PLACEMENT_ATTEMPTS :: 30 // random tries to find a spot not behind the HUD
+SHARD_RADIUS      :: 10.0
+SHARD_SCATTER     :: 50.0 // shards sit up to this far from their chamber's center on each axis
+SHARD_PLACEMENT_ATTEMPTS :: 30
 
-EXIT_SIZE   :: rl.Vector2{40, 90}
-EXIT_MARGIN :: 24.0 // gap between the exit and the right edge of the window
+EXIT_SIZE   :: rl.Vector2{36, 72}
+EXIT_MARGIN :: 6.0 // gap between the exit and the maze's right wall
 
 #assert(LIGHTS_IN_FIRST_ROOM >= SHARDS_PER_ROOM)
 
@@ -45,51 +39,68 @@ Shard :: struct {
 	collected: bool,
 }
 
-// Builds a new random room for game.room: spawn on the left, exit on the right,
-// lights in between, one shard inside each of SHARDS_PER_ROOM lights, and
-// lantern bearers and shades placed away from the spawn.
-// Composure is left alone so damage carries over between rooms.
+// Builds a new random maze room for game.room: spawn on the left edge, exit
+// on the right edge as far along the maze as possible, lights in chambers in
+// between, one shard inside each of SHARDS_PER_ROOM lights, and lantern
+// bearers and shades placed away from the spawn. Each room is bigger than the
+// last. Composure is left alone so damage carries over between rooms.
 generate_room :: proc(game: ^Game) {
 	if is_boss_room(game) {
 		generate_boss_room(game)
 		return
 	}
+	maze := &game.maze
+	cols, rows := maze_size_for_room(game.room)
+	carve_maze(maze, cols, rows)
 
-	spawn := rl.Vector2{SPAWN_X, rand.float32_range(ROOM_EDGE_MARGIN_Y, WINDOW_HEIGHT - ROOM_EDGE_MARGIN_Y)}
+	// The top row is skipped because the HUD covers its left end.
+	spawn_cell := Cell{0, 1 + rand.int_max(rows - 1)}
+	spawn := cell_center(spawn_cell)
 	game.player = new_player(spawn, game.stats.dash_charges_max)
 
-	exit_y := rand.float32_range(ROOM_EDGE_MARGIN_Y, WINDOW_HEIGHT - ROOM_EDGE_MARGIN_Y)
+	// The exit goes in the right-hand cell that takes longest to walk to.
+	distances := maze_distances(maze, spawn_cell)
+	exit_cell := Cell{cols - 1, 0}
+	for r in 0 ..< rows {
+		if distances[r][cols - 1] > distances[exit_cell.y][cols - 1] do exit_cell.y = r
+	}
+	exit_center := cell_center(exit_cell)
 	game.exit = rl.Rectangle {
-		x      = WINDOW_WIDTH - EXIT_MARGIN - EXIT_SIZE.x,
-		y      = exit_y - EXIT_SIZE.y / 2,
+		x      = f32(cols) * MAZE_CELL - WALL_THICKNESS / 2 - EXIT_MARGIN - EXIT_SIZE.x,
+		y      = exit_center.y - EXIT_SIZE.y / 2,
 		width  = EXIT_SIZE.x,
 		height = EXIT_SIZE.y,
 	}
-	exit_center := rl.Vector2{game.exit.x + game.exit.width / 2, exit_y}
 
 	target_lights := LIGHTS_IN_FIRST_ROOM + (game.room - 1) * LIGHTS_ADDED_PER_ROOM
 	place_light_zones(game, target_lights, spawn, exit_center)
+	add_loops(maze, MAZE_LOOP_CHANCE)
+	build_walls(maze)
+
 	place_shards(game)
 	place_enemies(game, spawn)
 	place_shades(game, spawn, shades_for_room(game.room))
 }
 
-// Places up to `target` lights by trying random spots and rejecting ones that
-// would cover the spawn or exit, or sit on top of another light. If a room is
-// too crowded to fit them all, it simply ends up with fewer lights.
+// Places up to `target` lights, each in the middle of a new 2x2 chamber, by
+// trying random chambers and rejecting ones whose light would cover the spawn
+// or exit, or sit too close to another light. If a room is too crowded to fit
+// them all, it simply ends up with fewer lights.
 place_light_zones :: proc(game: ^Game, target: int, spawn, exit_center: rl.Vector2) {
+	maze := &game.maze
 	game.light_zone_count = 0
 	for _ in 0 ..< LIGHT_PLACEMENT_ATTEMPTS {
 		if game.light_zone_count >= target do break
 
+		// The chamber's top-left cell, keeping the chamber off the first and last columns.
+		corner := Cell{1 + rand.int_max(maze.cols - 3), rand.int_max(maze.rows - 1)}
 		candidate := Light_Zone {
-			center = {
-				rand.float32_range(LIGHT_CENTER_MARGIN, WINDOW_WIDTH - LIGHT_CENTER_MARGIN),
-				rand.float32_range(LIGHT_CENTER_MARGIN, WINDOW_HEIGHT - LIGHT_CENTER_MARGIN),
-			},
+			center = {f32(corner.x + 1) * MAZE_CELL, f32(corner.y + 1) * MAZE_CELL},
 			radius = rand.float32_range(LIGHT_RADIUS_MIN, LIGHT_RADIUS_MAX),
 		}
+		if rl.CheckCollisionPointRec(candidate.center, HIDDEN_BY_HUD) do continue
 		if is_light_placement_valid(candidate, game.light_zones[:game.light_zone_count], spawn, exit_center) {
+			open_chamber(maze, corner)
 			game.light_zones[game.light_zone_count] = candidate
 			game.light_zone_count += 1
 		}
@@ -115,29 +126,19 @@ place_shards :: proc(game: ^Game) {
 	rand.shuffle(lights)
 
 	for &shard, i in game.shards {
-		position := rl.Vector2{WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2}
+		position := cell_center({0, 0})
 		if len(lights) > 0 do position = random_shard_position(lights[i % len(lights)])
 		shard = Shard{position = position}
 	}
 }
 
-// Picks a random spot inside `light` that is on screen and not behind the HUD.
-// If every try lands behind the HUD (a light tucked into that corner), the last
-// try is pushed down to just below the HUD, which may leave it outside the light.
+// Picks a random spot near the middle of a light's chamber, which is open
+// floor, avoiding the corner of the maze the HUD can cover.
 random_shard_position :: proc(light: Light_Zone) -> rl.Vector2 {
-	position: rl.Vector2
+	position := light.center
 	for _ in 0 ..< SHARD_PLACEMENT_ATTEMPTS {
-		angle := rand.float32_range(0, 2 * math.PI)
-		depth := rand.float32_range(SHARD_DEPTH_MIN, SHARD_DEPTH_MAX) * light.radius
-		position = light.center + rl.Vector2{math.cos(angle), math.sin(angle)} * depth
-
-		// A light near the window edge could otherwise put its shard off screen.
-		position.x = clamp(position.x, SHARD_SCREEN_MARGIN, WINDOW_WIDTH - SHARD_SCREEN_MARGIN)
-		position.y = clamp(position.y, SHARD_SCREEN_MARGIN, WINDOW_HEIGHT - SHARD_SCREEN_MARGIN)
-
-		if !rl.CheckCollisionCircleRec(position, SHARD_RADIUS, HUD_AREA) do return position
+		position = light.center + {rand.float32_range(-SHARD_SCATTER, SHARD_SCATTER), rand.float32_range(-SHARD_SCATTER, SHARD_SCATTER)}
+		if !rl.CheckCollisionCircleRec(position, SHARD_RADIUS, HIDDEN_BY_HUD) do return position
 	}
-	// +1 because a circle exactly touching the rectangle still counts as overlapping.
-	position.y = HUD_AREA.y + HUD_AREA.height + SHARD_RADIUS + 1
-	return position
+	return light.center
 }
