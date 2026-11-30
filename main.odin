@@ -42,6 +42,7 @@ Game_Event :: enum {
 	Attack,
 	Shade_Hit,
 	Shade_Killed,
+	Moth_Killed,
 	Last_Shade_Killed, // the last living shade in the room, which starts the slow-motion finisher
 	Player_Hurt,
 	Wick_Snuffed,
@@ -73,6 +74,8 @@ Game :: struct {
 	enemy_count:      int, // only the first enemy_count entries are used
 	shades:           [MAX_SHADES]Shade,
 	shade_count:      int, // only the first shade_count entries are used, including struck-down ones
+	moths:            [MAX_MOTHS]Moth,
+	moth_count:       int, // only the first moth_count entries are used, including swatted ones
 	boss:             Boss, // only used in the boss room
 	finisher:         Finisher, // the slow-motion moment after the last shade falls
 
@@ -171,6 +174,7 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 		update_attack(game, game_dt)
 		update_enemies(game, game_dt)
 		update_shades(game, game_dt)
+		update_moths(game, game_dt)
 		if is_boss_room(game) do rotate_boss_beams(&game.boss, game_dt)
 		update_composure(game, game_dt)
 		if game.state != .Playing do return

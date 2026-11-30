@@ -86,6 +86,18 @@ BEACON_PUPIL_COLOR   :: rl.Color{42, 32, 24, 255}
 BEACON_HUSK_COLOR    :: rl.Color{70, 60, 55, 255} // the burst Beacon's cracked shell
 BEACON_HUSK_CRACKS   :: 7
 
+// Moths
+MOTH_BEAT            :: 18.0 // wing beats, in radians per second
+MOTH_DIVE_BEAT       :: 32.0
+MOTH_ART_SCALE       :: 1.4
+MOTH_WING_COLOR      :: rl.Color{122, 100, 78, 255}
+MOTH_HIND_WING_COLOR :: rl.Color{96, 78, 62, 255}
+MOTH_WING_SPOT_COLOR :: rl.Color{214, 196, 160, 255}
+MOTH_BODY_COLOR      :: rl.Color{70, 56, 44, 255}
+MOTH_OUTLINE_COLOR   :: rl.Color{28, 20, 16, 255}
+MOTH_EYE_COLOR       :: rl.Color{235, 220, 190, 255}
+MOTH_EYE_DIVE_COLOR  :: rl.Color{240, 70, 60, 255}
+
 // --- Shapes, in design units ---
 Curve :: [4]rl.Vector2 // a cubic Bezier curve: start, two control points, end
 
@@ -318,6 +330,36 @@ draw_bearer_figure :: proc(enemy: Enemy, target: rl.Vector2, outline: rl.Color, 
 // Draws the Beacon as an old lighthouse lamp: a ring of dashes turning with
 // the beam, a heavy body and an eye whose pupil follows the player. The eye
 // shrinks and dims as wicks go out, so the boss looks weaker.
+// Draws a moth: a dusky body with two pairs of wings beating fast, faster
+// still while it dives, and eyes that turn red when it does. Moths live in
+// bright light, so like the shards they are dark with a darker outline to
+// stand out against it. It bobs a little as it flies.
+draw_moth_figure :: proc(moth: Moth, index: int) {
+	t := seconds() + f32(index) * 0.37
+	s := f32(MOTH_ART_SCALE)
+	beat_speed: f32 = moth.diving ? MOTH_DIVE_BEAT : MOTH_BEAT
+	beat := 0.35 + 0.65 * abs(math.sin(t * beat_speed)) // how open the wings are
+	center := moth.position + {0, math.sin(t * 5) * 1.5}
+
+	for side in ([2]f32{-1, 1}) {
+		fore := center + rl.Vector2{side * 7 * beat, -2} * s
+		hind := center + rl.Vector2{side * 5 * beat, 4} * s
+		fill_ellipse(fore, rl.Vector2{7 * beat + 1, 6.5} * s, side * -25, MOTH_OUTLINE_COLOR)
+		fill_ellipse(hind, rl.Vector2{5 * beat + 1, 5} * s, side * 30, MOTH_OUTLINE_COLOR)
+	}
+	for side in ([2]f32{-1, 1}) {
+		fill_ellipse(center + rl.Vector2{side * 7 * beat, -2} * s, rl.Vector2{7 * beat, 5.5} * s, side * -25, MOTH_WING_COLOR)
+		fill_ellipse(center + rl.Vector2{side * 5 * beat, 4} * s, rl.Vector2{5 * beat, 4} * s, side * 30, MOTH_HIND_WING_COLOR)
+		rl.DrawCircleV(center + rl.Vector2{side * 8 * beat, -3} * s, 1.3 * s, MOTH_WING_SPOT_COLOR) // an eyespot on each wing
+		rl.DrawLineEx(center + rl.Vector2{side * 1, -5} * s, center + rl.Vector2{side * 4, -11} * s, 1.2, MOTH_OUTLINE_COLOR)
+	}
+	fill_ellipse(center, rl.Vector2{2.8, 6.5} * s, 0, MOTH_OUTLINE_COLOR)
+	fill_ellipse(center, rl.Vector2{2, 5.5} * s, 0, MOTH_BODY_COLOR)
+	eye_color: rl.Color = moth.diving ? MOTH_EYE_DIVE_COLOR : MOTH_EYE_COLOR
+	rl.DrawCircleV(center + rl.Vector2{-1.4, -3.8} * s, 1.2 * s, eye_color)
+	rl.DrawCircleV(center + rl.Vector2{1.4, -3.8} * s, 1.2 * s, eye_color)
+}
+
 // What is left of the Beacon after it bursts: a dark shell with cracks
 // running out from where the eye was.
 draw_beacon_husk :: proc() {

@@ -119,6 +119,11 @@ event_tones := [Game_Event][]Tone {
 		{.Noise, 0, 0, 0, 0.5, 0.2, 0.004},
 		{.Triangle, 330, 495, 0.2, 0.8, 0.18, 0.05},
 	},
+	// A dry flutter and a soft pop as a moth is swatted.
+	.Moth_Killed = {
+		{.Noise, 0, 0, 0, 0.1, 0.25, 0.002},
+		{.Sine, 1300, 500, 0, 0.12, 0.2, 0.002},
+	},
 	// A harsh, low buzz.
 	.Player_Hurt = {
 		{.Square, 150, 100, 0, 0.18, 0.2, 0.002},

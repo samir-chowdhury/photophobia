@@ -195,6 +195,7 @@ draw_room :: proc(game: ^Game, effects: ^Effects = nil) {
 		draw_enemy_bodies(enemies, game.player.position)
 	}
 	draw_shades(game.shades[:game.shade_count], game.player.position)
+	draw_moths(game.moths[:game.moth_count])
 	draw_player(game.player, is_lit(game, game.player.position))
 	if effects != nil do draw_particles(effects)
 }
@@ -240,6 +241,12 @@ draw_shades :: proc(shades: []Shade, player_position: rl.Vector2) {
 		if !is_shade_alive(shade) do continue
 		target := shade.hunting ? player_position : shade.wander_target
 		draw_shade_figure(shade, target, i)
+	}
+}
+
+draw_moths :: proc(moths: []Moth) {
+	for moth, i in moths {
+		if moth.alive do draw_moth_figure(moth, i)
 	}
 }
 

@@ -83,6 +83,7 @@ generate_room :: proc(game: ^Game) {
 	place_shards(game)
 	place_enemies(game, spawn)
 	place_shades(game, spawn, shades_for_room(game.room))
+	place_moths(game, moths_for_room(game.room))
 }
 
 // Places up to `target` lights, each in the middle of a new 2x2 chamber, by

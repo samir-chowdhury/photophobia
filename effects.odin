@@ -58,6 +58,11 @@ BOSS_SHATTER_RING    :: 520.0 // how far the rings spread
 BOSS_SHATTER_FLASH   :: 0.9   // seconds the white flash takes to fade
 BOSS_SHATTER_COLOR   :: rl.Color{255, 245, 215, 255}
 
+MOTH_DUST_COUNT :: 12 // pale dust when a moth is swatted
+MOTH_DUST_SPEED :: [2]f32{40, 140}
+MOTH_DUST_LIFE  :: 0.5
+MOTH_DUST_SIZE  :: 2.5
+
 HURT_FLASH_TIME  :: 0.4 // seconds the flash takes to fade
 HURT_FLASH_ALPHA :: 110.0 // 0..255 at the start of the flash
 HURT_COLOR       :: rl.Color{200, 30, 50, 255}
@@ -101,6 +106,7 @@ Effects :: struct {
 	last_shards_done:  [SHARDS_PER_ROOM]bool,
 	last_wicks_done:   [BOSS_WICK_COUNT]bool,
 	last_shades_alive: [MAX_SHADES]bool,
+	last_moths_alive:  [MAX_MOTHS]bool,
 	player_position:   rl.Vector2, // for rings that follow the player
 }
 
@@ -182,6 +188,7 @@ detect_changes :: proc(effects: ^Effects, game: ^Game) {
 		for &done, i in effects.last_shards_done do done = game.shards[i].collected
 		for &done, i in effects.last_wicks_done do done = game.boss.wicks[i].snuffed
 		for &alive, i in effects.last_shades_alive do alive = is_shade_alive(game.shades[i])
+		for &alive, i in effects.last_moths_alive do alive = game.moths[i].alive
 	}
 	effects.player_position = game.player.position
 
@@ -219,6 +226,12 @@ detect_changes :: proc(effects: ^Effects, game: ^Game) {
 			})
 		}
 		effects.last_shades_alive[i] = alive
+	}
+	for moth, i in game.moths {
+		if !moth.alive && effects.last_moths_alive[i] {
+			burst(effects, moth.position, MOTH_DUST_COUNT, MOTH_DUST_SPEED, MOTH_DUST_LIFE, MOTH_DUST_SIZE, MOTH_WING_SPOT_COLOR)
+		}
+		effects.last_moths_alive[i] = moth.alive
 	}
 
 	effects.last_state = game.state
