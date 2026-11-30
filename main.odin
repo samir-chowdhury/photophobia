@@ -79,6 +79,10 @@ Game :: struct {
 	boss:             Boss, // only used in the boss room
 	finisher:         Finisher, // the slow-motion moment after the last shade falls
 
+	progress:         Progress, // across all runs; kept when a run starts or the game returns to the title
+	progress_changed: bool,     // set when progress changes, so main can save it
+	newly_unlocked:   bit_set[Upgrade], // upgrades this run unlocked, shown on the end screen
+
 	upgrade_stacks:      [Upgrade]int, // times each upgrade was taken this run
 	upgrade_offers:      [UPGRADE_OFFER_COUNT]Upgrade,
 	upgrade_offer_count: int,
@@ -105,6 +109,7 @@ main :: proc() {
 
 	// The zero value of Game_State is .Title, so the game opens on the title screen.
 	game: Game
+	game.progress = load_progress()
 
 	effects: Effects
 	hints: Hints
@@ -116,6 +121,10 @@ main :: proc() {
 			save_settings(&display, &audio)
 		}
 		update_game(&game, &display, &audio, dt)
+		if game.progress_changed {
+			save_progress(game.progress)
+			game.progress_changed = false
+		}
 		update_audio(&audio, &game, dt)
 		// Particles slow down with the game during the finisher.
 		update_effects(&effects, &game, dt * game_time_scale(&game))
@@ -134,8 +143,15 @@ start_run :: proc(game: ^Game) {
 		stats     = stats,
 		composure = stats.composure_max,
 		room      = 1,
+		progress  = game.progress,
 	}
 	generate_room(game)
+}
+
+// Goes back to the title screen, abandoning any run but keeping the progress
+// made across runs. The zero Game_State is .Title.
+return_to_title :: proc(game: ^Game) {
+	game^ = Game{progress = game.progress}
 }
 
 // Advances the whole game by one frame. dt is the real seconds since the last
@@ -195,7 +211,7 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 		if rl.IsKeyPressed(.R) {
 			start_run(game)
 		} else if rl.IsKeyPressed(.T) {
-			game^ = Game{} // the zero Game_State is .Title
+			return_to_title(game)
 		}
 	}
 }

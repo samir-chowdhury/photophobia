@@ -12,8 +12,9 @@ COMPOSURE_RECOVERY_RATE :: 12.0 // points regained per second in darkness
 // mechanic. Rates are per second, so they are multiplied by dt. The clamp keeps
 // the value in range and makes the comparison with 0 reliable.
 update_composure :: proc(game: ^Game, dt: f32) {
+	shrouded := game.stats.shroud && is_dashing(game.player)
 	if is_lit(game, game.player.position) {
-		game.composure -= game.stats.drain_rate * dt
+		if !shrouded do game.composure -= game.stats.drain_rate * dt
 	} else {
 		game.composure += game.stats.recovery_rate * dt
 	}

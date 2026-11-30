@@ -459,7 +459,7 @@ blade_behind_player :: proc(player: Player) -> bool {
 }
 
 // Draws the smear, then the arm, grip, guard and blade at the current angle.
-draw_blade_swing :: proc(player: Player, alpha: f32 = 1) {
+draw_blade_swing :: proc(player: Player, alpha: f32 = 1, reach: f32 = ATTACK_RANGE) {
 	if !is_attacking(player) do return
 	sweep, fade := blade_swing_progress(player)
 	a := alpha * fade
@@ -471,7 +471,7 @@ draw_blade_swing :: proc(player: Player, alpha: f32 = 1) {
 	// The smear: thin slices, faint and narrow at the tail, bright at the blade.
 	// It shrinks towards the blade as the swing fades.
 	tail := max(start, angle - TRAIL_DEGREES * fade)
-	outer := f32(ATTACK_RANGE)
+	outer := reach // the blade's tip is exactly as far as the strike reaches
 	for i in 0 ..< TRAIL_SLICES {
 		t0 := f32(i) / TRAIL_SLICES
 		t1 := f32(i + 1) / TRAIL_SLICES

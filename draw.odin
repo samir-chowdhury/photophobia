@@ -139,7 +139,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 	rl.ClearBackground(BACKGROUND_COLOR)
 	switch game.state {
 	case .Title:
-		draw_title_screen(rl.GetTime())
+		draw_title_screen(rl.GetTime(), game.progress)
 	case .Playing:
 		draw_room(game, effects)
 		draw_glow(effects)
@@ -157,9 +157,9 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 		draw_room(game, effects)
 		draw_upgrade_choice(game)
 	case .Game_Over:
-		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN))
+		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN), unlocked_summary(game.newly_unlocked))
 	case .Run_Won:
-		draw_end_screen(RUN_WON_TEXT, RUN_WON_DETAIL)
+		draw_end_screen(RUN_WON_TEXT, RUN_WON_DETAIL, unlocked_summary(game.newly_unlocked))
 	}
 	draw_fade(effects)
 	rl.EndTextureMode()
@@ -196,7 +196,7 @@ draw_room :: proc(game: ^Game, effects: ^Effects = nil) {
 	}
 	draw_shades(game.shades[:game.shade_count], game.player.position)
 	draw_moths(game.moths[:game.moth_count])
-	draw_player(game.player, is_lit(game, game.player.position))
+	draw_player(game.player, is_lit(game, game.player.position), game.stats.attack_range)
 	if effects != nil do draw_particles(effects)
 }
 
@@ -222,16 +222,17 @@ draw_walls :: proc(maze: ^Maze) {
 }
 
 // Draws the player, blinking while they cannot be hurt again, with the blade
-// in front, or behind while swinging upwards. `lit` makes the eyes narrow.
-draw_player :: proc(player: Player, lit: bool) {
+// in front, or behind while swinging upwards. `lit` makes the eyes narrow,
+// and `reach` is how far the strike reaches, which sets the blade's length.
+draw_player :: proc(player: Player, lit: bool, reach: f32) {
 	alpha: f32 = 1
 	if player.hurt_time > 0 && int(player.hurt_time * PLAYER_HURT_BLINK) % 2 == 0 do alpha = PLAYER_HURT_ALPHA
 	behind := blade_behind_player(player)
-	if behind do draw_blade_swing(player, alpha)
+	if behind do draw_blade_swing(player, alpha, reach)
 	figure := player
 	figure.position += blade_lunge(player)
 	draw_player_figure(figure, lit, alpha)
-	if !behind do draw_blade_swing(player, alpha)
+	if !behind do draw_blade_swing(player, alpha, reach)
 }
 
 // Draws each living shade, looking at the player while it hunts and at
@@ -488,18 +489,26 @@ draw_upgrade_choice :: proc(game: ^Game) {
 	}
 }
 
-// Draws an end-of-run screen: a title, one line of detail and the two hints.
-draw_end_screen :: proc(title, detail: cstring) {
-	block_height: i32 = TITLE_FONT_SIZE + 3 * (END_SCREEN_LINE_GAP + DETAIL_FONT_SIZE)
-	title_y := (WINDOW_HEIGHT - block_height) / 2
-	detail_y := title_y + TITLE_FONT_SIZE + END_SCREEN_LINE_GAP
-	restart_y := detail_y + DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
-	to_title_y := restart_y + DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
+// Draws an end-of-run screen: a title, one line of detail, any new unlocks
+// and the two hints.
+// `unlocked` names any upgrades the run unlocked, in the highlight color, or
+// is "" when there were none.
+draw_end_screen :: proc(title, detail, unlocked: cstring) {
+	lines: i32 = unlocked == "" ? 3 : 4
+	block_height: i32 = TITLE_FONT_SIZE + lines * (END_SCREEN_LINE_GAP + DETAIL_FONT_SIZE)
+	y := (WINDOW_HEIGHT - block_height) / 2
 
-	draw_centered_text(title, title_y, TITLE_FONT_SIZE)
-	draw_centered_text(detail, detail_y, DETAIL_FONT_SIZE)
-	draw_centered_text(RESTART_TEXT, restart_y, DETAIL_FONT_SIZE)
-	draw_centered_text(TO_TITLE_TEXT, to_title_y, DETAIL_FONT_SIZE)
+	draw_centered_text(title, y, TITLE_FONT_SIZE)
+	y += TITLE_FONT_SIZE + END_SCREEN_LINE_GAP
+	draw_centered_text(detail, y, DETAIL_FONT_SIZE)
+	if unlocked != "" {
+		y += DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
+		draw_centered_text_color(unlocked, y, DETAIL_FONT_SIZE, TITLE_KEY_COLOR)
+	}
+	y += DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
+	draw_centered_text(RESTART_TEXT, y, DETAIL_FONT_SIZE)
+	y += DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
+	draw_centered_text(TO_TITLE_TEXT, y, DETAIL_FONT_SIZE)
 }
 
 // Draws one horizontally centered line. raylib draws text from its left edge,

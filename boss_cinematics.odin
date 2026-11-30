@@ -49,6 +49,7 @@ update_boss_cinematics :: proc(game: ^Game, dt: f32, skip: bool) -> (playing: bo
 	if boss.defeat_time >= BOSS_DEFEAT_TIME {
 		game.state = .Run_Won
 		game.events += {.Run_Won}
+		note_run_won(game)
 	}
 	return true
 }

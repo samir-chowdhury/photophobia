@@ -48,6 +48,7 @@ Shard :: struct {
 // last. Composure is left alone so damage carries over between rooms.
 generate_room :: proc(game: ^Game) {
 	game.finisher = {}
+	note_room_reached(game)
 	if is_boss_room(game) {
 		generate_boss_room(game)
 		return

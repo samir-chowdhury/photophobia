@@ -91,7 +91,7 @@ choose_pause_option :: proc(game: ^Game) {
 	case .Settings:
 		open_settings(game)
 	case .Title:
-		game^ = Game{} // the zero Game_State is .Title
+		return_to_title(game)
 	case .Exit:
 		game.quit_requested = true
 	}

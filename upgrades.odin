@@ -5,6 +5,8 @@ import rl "vendor:raylib"
 
 // After clearing each room except the last, the player picks one of a few
 // random upgrades. Upgrades change the run's stats and last until the run ends.
+// Some upgrades start locked and join the pool for good once the player has
+// got far enough in any run (see progress.odin).
 
 // --- Tunable values ---
 UPGRADE_OFFER_COUNT :: 3
@@ -24,6 +26,10 @@ Run_Stats :: struct {
 	recovery_rate:      f32,
 	enemy_sight_range:  f32,
 	lifesteal:          f32, // composure restored per shade struck down
+	attack_range:       f32, // how far a strike reaches from the player's center
+	attack_cooldown:    f32, // seconds from one strike to the next
+	contact_damage:     f32, // multiplies the composure shades and moths take on contact
+	shroud:             bool, // light does not drain composure while dashing
 }
 
 Upgrade :: enum {
@@ -37,27 +43,43 @@ Upgrade :: enum {
 	Dim_Presence,
 	Devour,
 	Calm,
+	// Unlocked by progress across runs.
+	Long_Reach,
+	Swift_Strike,
+	Thick_Skin,
+	Shroud,
 }
 
 Upgrade_Info :: struct {
 	name:        cstring,
 	description: cstring, // may contain "\n", which raylib draws as a new line
 	max_stacks:  int,     // 0 means it can be taken any number of times
+	unlock:      Unlock_Rule, // the zero rule means it is always available
+}
+
+// What any run so far must have achieved for an upgrade to be offered.
+Unlock_Rule :: struct {
+	room: int, // reached this room
+	wins: int, // won this many runs
 }
 
 // Read-only table, so it is shared data rather than global mutable state.
 @(rodata)
 upgrade_info := [Upgrade]Upgrade_Info {
-	.Extra_Charge   = {"Second Breath", "+1 dash charge", 2},
-	.Quick_Recharge = {"Restless", "Dash charges recover\n25% faster", 2},
-	.Long_Dash      = {"Long Stride", "Dashes go 35% further", 2},
-	.Steady_Nerves  = {"Steady Nerves", "Light drains you\n20% slower", 3},
-	.Nights_Embrace = {"Night's Embrace", "Recover composure\n40% faster in darkness", 3},
-	.Light_Feet     = {"Light Feet", "Move 12% faster", 2},
-	.Deep_Reserves  = {"Deep Reserves", "+25 max composure", 2},
-	.Dim_Presence   = {"Dim Presence", "Lantern bearers spot\nyou from 20% closer", 2},
-	.Devour         = {"Devour", "Striking down a shade\nrestores 50% more", 2},
-	.Calm           = {"Calm", "Restore composure\nto full", 0},
+	.Extra_Charge   = {"Second Breath", "+1 dash charge", 2, {}},
+	.Quick_Recharge = {"Restless", "Dash charges recover\n25% faster", 2, {}},
+	.Long_Dash      = {"Long Stride", "Dashes go 35% further", 2, {}},
+	.Steady_Nerves  = {"Steady Nerves", "Light drains you\n20% slower", 3, {}},
+	.Nights_Embrace = {"Night's Embrace", "Recover composure\n40% faster in darkness", 3, {}},
+	.Light_Feet     = {"Light Feet", "Move 12% faster", 2, {}},
+	.Deep_Reserves  = {"Deep Reserves", "+25 max composure", 2, {}},
+	.Dim_Presence   = {"Dim Presence", "Lantern bearers spot\nyou from 20% closer", 2, {}},
+	.Devour         = {"Devour", "Striking down a shade\nrestores 50% more", 2, {}},
+	.Calm           = {"Calm", "Restore composure\nto full", 0, {}},
+	.Long_Reach     = {"Long Reach", "Strikes reach\n25% further", 2, {room = 2}},
+	.Swift_Strike   = {"Swift Strike", "Strike again\n20% sooner", 1, {room = 3}},
+	.Thick_Skin     = {"Thick Skin", "Shades and moths\nhurt 35% less", 2, {room = 4}},
+	.Shroud         = {"Shroud", "Light cannot drain\nyou while you dash", 1, {wins = 1}},
 }
 
 default_run_stats :: proc() -> Run_Stats {
@@ -71,15 +93,19 @@ default_run_stats :: proc() -> Run_Stats {
 		recovery_rate      = COMPOSURE_RECOVERY_RATE,
 		enemy_sight_range  = ENEMY_SIGHT_RANGE,
 		lifesteal          = SHADE_LIFESTEAL,
+		attack_range       = ATTACK_RANGE,
+		attack_cooldown    = ATTACK_COOLDOWN,
+		contact_damage     = 1,
 	}
 }
 
-// Picks up to UPGRADE_OFFER_COUNT different upgrades the player has not maxed
-// out yet. Calm has no limit, so there is always at least one offer.
+// Picks up to UPGRADE_OFFER_COUNT different unlocked upgrades the player has
+// not maxed out yet. Calm has no limit, so there is always at least one offer.
 roll_upgrade_offers :: proc(game: ^Game) {
 	available: [len(Upgrade)]Upgrade
 	available_count := 0
 	for upgrade in Upgrade {
+		if !is_upgrade_unlocked(game.progress, upgrade) do continue
 		max_stacks := upgrade_info[upgrade].max_stacks
 		if max_stacks == 0 || game.upgrade_stacks[upgrade] < max_stacks {
 			available[available_count] = upgrade
@@ -167,5 +193,13 @@ apply_upgrade :: proc(game: ^Game, upgrade: Upgrade) {
 		stats.lifesteal *= 1.5
 	case .Calm:
 		game.composure = stats.composure_max
+	case .Long_Reach:
+		stats.attack_range *= 1.25
+	case .Swift_Strike:
+		stats.attack_cooldown *= 0.8
+	case .Thick_Skin:
+		stats.contact_damage *= 0.65
+	case .Shroud:
+		stats.shroud = true
 	}
 }

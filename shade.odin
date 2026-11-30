@@ -115,7 +115,7 @@ update_shades :: proc(game: ^Game, dt: f32) {
 		// Dashing passes straight through shades.
 		touching := rl.CheckCollisionCircleRec(shade.position, SHADE_RADIUS, player_rectangle(player^))
 		if touching && player.hurt_time <= 0 && !is_dashing(player^) {
-			game.composure -= SHADE_DAMAGE // update_composure clamps it and ends the run at 0
+			game.composure -= SHADE_DAMAGE * game.stats.contact_damage // update_composure clamps it and ends the run at 0
 			player.hurt_time = PLAYER_HURT_TIME
 			game.events += {.Player_Hurt}
 			push_shade(&shade, shade.position - player.position)

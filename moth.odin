@@ -99,7 +99,7 @@ update_moths :: proc(game: ^Game, dt: f32) {
 		// Dashing passes straight through moths, as through shades.
 		touching := rl.CheckCollisionCircleRec(moth.position, MOTH_RADIUS, player_rectangle(player^))
 		if touching && player.hurt_time <= 0 && !is_dashing(player^) {
-			game.composure -= MOTH_DAMAGE // update_composure clamps it and ends the run at 0
+			game.composure -= MOTH_DAMAGE * game.stats.contact_damage // update_composure clamps it and ends the run at 0
 			player.hurt_time = PLAYER_HURT_TIME
 			game.events += {.Player_Hurt}
 			push_moth(&moth, moth.position - player.position)
@@ -118,7 +118,7 @@ push_moth :: proc(moth: ^Moth, direction: rl.Vector2) {
 // Swats every moth inside the current swing, with no wall in the way.
 strike_moths :: proc(game: ^Game) {
 	for &moth in game.moths[:game.moth_count] {
-		if !moth.alive || !is_in_swing(game.player, moth.position, MOTH_RADIUS) do continue
+		if !moth.alive || !is_in_swing(game.player, moth.position, MOTH_RADIUS, game.stats.attack_range) do continue
 		if !has_line_of_sight(&game.maze, game.player.position, moth.position) do continue
 		moth.alive = false
 		game.events += {.Moth_Killed}

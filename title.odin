@@ -36,6 +36,8 @@ TITLE_CONTROLS_SIZE   :: 22
 TITLE_COLUMN_GAP      :: 24 // pixels between a key and what it does
 TITLE_PROMPT_Y        :: 620
 TITLE_PROMPT_SIZE     :: 28
+TITLE_PROGRESS_Y      :: 672
+TITLE_PROGRESS_SIZE   :: 18
 
 // The light behind the title grows and shrinks slowly, like breathing.
 TITLE_LIGHT_CENTER     :: rl.Vector2{WINDOW_WIDTH / 2, TITLE_Y + TITLE_NAME_SIZE / 2}
@@ -66,7 +68,7 @@ update_title :: proc(game: ^Game) {
 
 // Draws the title screen. `time` is seconds since the game started and drives
 // the breathing light and the fading prompt.
-draw_title_screen :: proc(time: f64) {
+draw_title_screen :: proc(time: f64, progress: Progress) {
 	breath := f32(math.sin(2 * math.PI * time / TITLE_LIGHT_PERIOD))
 	radius := TITLE_LIGHT_RADIUS + TITLE_LIGHT_BREATH * breath
 	rl.DrawCircleGradient(TITLE_LIGHT_CENTER, radius, TITLE_LIGHT_CENTER_COLOR, TITLE_LIGHT_EDGE_COLOR)
@@ -98,4 +100,7 @@ draw_title_screen :: proc(time: f64) {
 	// The prompt fades between half and full brightness so the eye finds it.
 	pulse := f32(0.75 + 0.25 * math.sin(2 * math.PI * time / TITLE_PROMPT_PULSE))
 	draw_centered_text_color(TITLE_PROMPT, TITLE_PROMPT_Y, TITLE_PROMPT_SIZE, rl.Fade(TEXT_COLOR, pulse))
+
+	// Progress across runs, once there has been one.
+	draw_centered_text_color(progress_summary(progress), TITLE_PROGRESS_Y, TITLE_PROGRESS_SIZE, TITLE_DIM_TEXT_COLOR)
 }

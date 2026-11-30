@@ -14,6 +14,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 - **Strike:** J swings in the direction you are facing, and a left click swings towards the mouse. Strikes hurt shades and moths.
 - **Dash:** you have a short dash with 2 charges. Charges only come back while you are in darkness.
 - **Upgrades:** after each of the first 4 rooms, choose 1 of 3 random upgrades. Upgrades last until the run ends.
+- **Unlocks:** four more upgrades join the pool for good as you progress across runs: Long Reach (reach room 2), Swift Strike (room 3), Thick Skin (room 4) and Shroud (beat the Beacon). Your best room and wins are shown on the title screen and saved in `progress.cfg`.
 - **The Beacon:** room 5 is the boss, a lamp that sweeps beams of light around a large arena. Pillars block the beams and leave shadows to hide in. Stay in the pool of light around each of its 4 wicks for a moment to snuff it out; the snuffing starts as soon as you step into the pool, and a ring round the pool shows how close it is. The fight opens with a short introduction (Space, J or Enter skips it), and snuffing the last wick makes the Beacon shake, burst and go dark, which wins the run.
 
 ## Controls
@@ -59,6 +60,7 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `moth.odin` | Moths |
 | `shade.odin`, `attack.odin` | Shades and the player's strike |
 | `upgrades.odin` | Run stats and upgrades |
+| `progress.odin` | Progress across runs (best room, wins), upgrade unlocks, saved in `progress.cfg` |
 | `boss.odin` | The Beacon |
 | `boss_cinematics.odin` | The Beacon's introduction and defeat |
 | `draw.odin` | Drawing for rooms, HUD and menus |

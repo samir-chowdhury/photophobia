@@ -15,7 +15,7 @@ ATTACK_DURATION :: 0.22 // seconds the swing animation lasts
 ATTACK_COOLDOWN :: 0.35 // seconds from one swing to the next, animation included
 ATTACK_DAMAGE   :: 1
 
-#assert(ATTACK_DURATION <= ATTACK_COOLDOWN)
+#assert(ATTACK_DURATION <= ATTACK_COOLDOWN * 0.8) // still true with Swift Strike
 
 // Counts down the swing timers, and swings when the attack key or the left
 // mouse button is pressed.
@@ -32,7 +32,7 @@ update_attack :: proc(game: ^Game, dt: f32) {
 	} else {
 		return
 	}
-	if try_start_attack(player, aim) {
+	if try_start_attack(player, aim, game.stats.attack_cooldown) {
 		game.events += {.Attack}
 		strike_moths(game)
 		// A swing that will finish the room's last shade lands later, once the
@@ -48,13 +48,13 @@ cool_down_attack :: proc(player: ^Player, dt: f32) {
 
 // Starts a swing towards `aim` if the last one has cooled down. A zero aim
 // (clicking exactly on the player) uses the facing direction.
-try_start_attack :: proc(player: ^Player, aim: rl.Vector2) -> bool {
+try_start_attack :: proc(player: ^Player, aim: rl.Vector2, cooldown: f32 = ATTACK_COOLDOWN) -> bool {
 	if player.attack_cooldown > 0 do return false
 	direction := rl.Vector2Normalize(aim)
 	if direction == {} do direction = player.facing
 	player.attack_direction = direction
 	player.attack_time_left = ATTACK_DURATION
-	player.attack_cooldown = ATTACK_COOLDOWN
+	player.attack_cooldown = cooldown
 	return true
 }
 
@@ -68,7 +68,7 @@ strike_shades :: proc(game: ^Game) {
 
 // Reports whether the current swing reaches a living shade, with no wall in the way.
 can_strike :: proc(game: ^Game, shade: Shade) -> bool {
-	if !is_shade_alive(shade) || !is_in_swing(game.player, shade.position, SHADE_RADIUS) do return false
+	if !is_shade_alive(shade) || !is_in_swing(game.player, shade.position, SHADE_RADIUS, game.stats.attack_range) do return false
 	return has_line_of_sight(&game.maze, game.player.position, shade.position) // no striking through walls
 }
 
@@ -94,10 +94,10 @@ hit_shade :: proc(game: ^Game, shade: ^Shade) {
 // Reports whether a circle at `point` is inside the swing's reach and arc.
 // Anything overlapping the player counts as hit whatever the aim, so a shade
 // pressed right up against the player can always be struck.
-is_in_swing :: proc(player: Player, point: rl.Vector2, radius: f32) -> bool {
+is_in_swing :: proc(player: Player, point: rl.Vector2, radius: f32, reach: f32 = ATTACK_RANGE) -> bool {
 	offset := point - player.position
 	distance := rl.Vector2Length(offset)
-	if distance > ATTACK_RANGE + radius do return false
+	if distance > reach + radius do return false
 	if distance <= PLAYER_SIZE / 2 + radius do return true
 
 	aim_angle := direction_angle(player.attack_direction)
