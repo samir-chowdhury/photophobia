@@ -61,6 +61,7 @@ Audio :: struct {
 	music:        rl.Music,
 	has_music:    bool, // false if the music file could not be loaded
 	music_volume: f32,  // current loudness, eased towards the target each frame
+	music_muted:  bool, // switched in the settings; the music keeps playing silently so it resumes in place
 	hum:          rl.AudioStream,
 	hum_volume:   f32,    // current loudness, eased towards the target each frame
 	hum_phases:   [2]f32, // where each hum sine wave is in its cycle, 0..1
@@ -193,7 +194,8 @@ update_audio :: proc(audio: ^Audio, game: ^Game, dt: f32) {
 
 	// raylib streams music in pieces, so it must be topped up every frame.
 	if audio.has_music {
-		target: f32 = game.state == .Paused ? MUSIC_PAUSE_VOLUME : MUSIC_VOLUME
+		target: f32 = game.state == .Paused || game.state == .Settings ? MUSIC_PAUSE_VOLUME : MUSIC_VOLUME
+		if audio.music_muted do target = 0
 		audio.music_volume += (target - audio.music_volume) * min(1, MUSIC_FADE_RATE * dt)
 		rl.SetMusicVolume(audio.music, audio.music_volume)
 		rl.UpdateMusicStream(audio.music)

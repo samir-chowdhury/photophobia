@@ -11,6 +11,12 @@ WINDOW_HEIGHT :: 720
 WINDOW_TITLE  :: "Photophobia"
 TARGET_FPS    :: 60
 
+// Esc does what fits the screen: it pauses and resumes a run (PAUSE_KEY),
+// goes back from the settings, and quits from the title and end screens.
+// raylib's own Esc-to-quit is turned off so the game can decide.
+QUIT_KEY :: rl.KeyboardKey.ESCAPE
+QUIT_SCREENS :: bit_set[Game_State]{.Title, .Game_Over, .Run_Won}
+
 // Testing shortcuts. Set DEBUG_KEYS to false to remove them from the build.
 DEBUG_KEYS     :: true
 DEBUG_BOSS_KEY :: rl.KeyboardKey.B // jump straight to the boss room
@@ -20,6 +26,7 @@ Game_State :: enum {
 	Title,
 	Playing,
 	Paused,
+	Settings,
 	Choosing_Upgrade,
 	Game_Over,
 	Run_Won,
@@ -45,6 +52,10 @@ Game_Event :: enum {
 
 Game :: struct {
 	state:            Game_State,
+	settings_return:  Game_State, // the screen the settings were opened from
+	pause_selection:  Pause_Option, // the highlighted option on the pause screen
+	settings_selection: Settings_Option, // the highlighted option on the settings screen
+	quit_requested:   bool,       // set when the player presses QUIT_KEY to leave the game
 	events:           bit_set[Game_Event], // cleared at the start of every update
 	stats:            Run_Stats, // changed by upgrades, reset each run
 	composure:        f32,       // 0 to stats.composure_max, carried from room to room
@@ -74,6 +85,13 @@ main :: proc() {
 	rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE)
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(TARGET_FPS)
+	rl.SetExitKey(.KEY_NULL) // Esc is handled in update_game
+
+	// Everything is drawn into the display's canvas at the chosen resolution,
+	// then fitted to the window (see settings.odin).
+	display: Display
+	load_display(&display)
+	defer unload_display(&display)
 
 	audio: Audio
 	load_audio(&audio)
@@ -85,14 +103,15 @@ main :: proc() {
 	effects: Effects
 	hints: Hints
 
-	for !rl.WindowShouldClose() {
+	for !rl.WindowShouldClose() && !game.quit_requested {
 		dt := rl.GetFrameTime()
-		update_game(&game, dt)
+		if rl.IsKeyPressed(FULLSCREEN_ANYWHERE_KEY) do toggle_fullscreen()
+		update_game(&game, &display, &audio, dt)
 		update_audio(&audio, &game, dt)
 		// Particles slow down with the game during the finisher.
 		update_effects(&effects, &game, dt * game_time_scale(&game))
 		update_hints(&hints, &game, dt)
-		draw_game(&game, &effects, &hints)
+		draw_game(&game, &effects, &hints, &display, &audio)
 		// HUD strings are built with the temp allocator, so it is cleared once per frame.
 		free_all(context.temp_allocator)
 	}
@@ -115,14 +134,18 @@ start_run :: proc(game: ^Game) {
 // The state decides what runs: the title screen waits for a start key, the
 // room freezes while paused, while choosing an upgrade and on the end screens,
 // and the end screens wait for R (new run) or T (title).
-update_game :: proc(game: ^Game, dt: f32) {
+update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	game.events = {}
+	if rl.IsKeyPressed(QUIT_KEY) && game.state in QUIT_SCREENS {
+		game.quit_requested = true
+		return
+	}
 	switch game.state {
 	case .Title:
 		update_title(game)
 	case .Playing:
 		if should_pause() {
-			game.state = .Paused
+			pause_game(game)
 			return
 		}
 		// `when` is decided at compile time, so with DEBUG_KEYS off this code
@@ -152,6 +175,8 @@ update_game :: proc(game: ^Game, dt: f32) {
 		}
 	case .Paused:
 		update_pause(game)
+	case .Settings:
+		update_settings(game, display, audio)
 	case .Choosing_Upgrade:
 		update_upgrade_choice(game)
 	case .Game_Over, .Run_Won:

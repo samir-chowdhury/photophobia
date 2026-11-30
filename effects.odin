@@ -97,7 +97,7 @@ Effects :: struct {
 // Compares the game with last frame and starts the matching effects, then
 // moves everything along. Nothing moves while paused.
 update_effects :: proc(effects: ^Effects, game: ^Game, dt: f32) {
-	if game.state == .Paused {
+	if game.state == .Paused || game.state == .Settings {
 		effects.last_state = game.state
 		return
 	}

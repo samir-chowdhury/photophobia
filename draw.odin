@@ -125,13 +125,13 @@ BAR_FILL_COLOR   :: rl.Color{120, 110, 160, 255}
 BAR_BORDER_COLOR :: rl.Color{180, 180, 190, 255}
 TEXT_COLOR       :: rl.Color{245, 245, 245, 255}
 
-// Draws one frame, chosen by the game state. Later draws appear on top of
+// Draws one frame into `canvas`, chosen by the game state, then shows it
+// scaled to the window. Later draws appear on top of
 // earlier ones, so all lights come first, then shards, bodies, particles, the
 // light glow and the HUD, with any fade covering everything.
-draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints) {
-	rl.BeginDrawing()
-	defer rl.EndDrawing()
-
+draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Display, audio: ^Audio) {
+	rl.BeginTextureMode(display.canvas)
+	apply_canvas_scale()
 	rl.ClearBackground(BACKGROUND_COLOR)
 	switch game.state {
 	case .Title:
@@ -144,6 +144,8 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints) {
 		draw_hint(hints)
 	case .Paused:
 		draw_pause_screen(game)
+	case .Settings:
+		draw_settings_screen(game, display, audio)
 	case .Choosing_Upgrade:
 		// The cleared room stays visible, dimmed, behind the choices.
 		draw_room(game, effects)
@@ -154,6 +156,8 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints) {
 		draw_end_screen(RUN_WON_TEXT, RUN_WON_DETAIL)
 	}
 	draw_fade(effects)
+	rl.EndTextureMode()
+	present_canvas(display.canvas)
 }
 
 // Draws everything in the room through the camera: floor, exit, lights,
@@ -161,8 +165,11 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints) {
 // Beacon's arena in the boss room. Walls go over the lights so the corridors
 // stay readable, and under everyone moving.
 draw_room :: proc(game: ^Game, effects: ^Effects = nil) {
-	rl.BeginMode2D(room_camera(game))
-	defer rl.EndMode2D()
+	rl.BeginMode2D(scale_camera(room_camera(game)))
+	defer {
+		rl.EndMode2D()
+		apply_canvas_scale()
+	}
 
 	size := maze_world_size(game.maze)
 	rl.DrawRectangleRec({0, 0, size.x, size.y}, FLOOR_COLOR)

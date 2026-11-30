@@ -5,7 +5,7 @@ import "core:math"
 import rl "vendor:raylib"
 
 // The screen the game opens on: the name, how to play, and the controls.
-// Enter or Space starts a run. Esc quits (raylib's default exit key).
+// Enter or Space starts a run, S opens the settings, and Esc quits.
 
 // --- Tunable values ---
 TITLE_TEXT    :: "PHOTOPHOBIA"
@@ -18,8 +18,8 @@ TITLE_CONTROLS :: [?][2]cstring {
 	{"Space", "Dash"},
 	{"J or click", "Strike (shades only)"},
 	{"1  2  3", "Choose an upgrade (or click it)"},
-	{"P", "Pause"},
-	{"Esc", "Quit"},
+	{"Esc", "Pause (quits from this screen)"},
+	{"S", "Settings"},
 }
 TITLE_PROMPT     :: "Press Enter to begin"
 TITLE_START_KEYS :: [?]rl.KeyboardKey{.ENTER, .SPACE}
@@ -49,8 +49,12 @@ TITLE_LIGHT_EDGE_COLOR   :: rl.Color{255, 220, 140, 0}
 TITLE_KEY_COLOR          :: rl.Color{170, 140, 230, 255}
 TITLE_DIM_TEXT_COLOR     :: rl.Color{170, 170, 185, 255}
 
-// Starts a run when a start key is pressed.
+// Starts a run when a start key is pressed, or opens the settings.
 update_title :: proc(game: ^Game) {
+	if rl.IsKeyPressed(SETTINGS_KEY) {
+		open_settings(game)
+		return
+	}
 	keys := TITLE_START_KEYS
 	for key in keys {
 		if rl.IsKeyPressed(key) {

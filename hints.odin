@@ -54,7 +54,7 @@ Hints :: struct {
 
 // Advances the hints for this frame. Nothing changes while paused.
 update_hints :: proc(hints: ^Hints, game: ^Game, dt: f32) {
-	if game.state == .Paused do return
+	if game.state == .Paused || game.state == .Settings do return
 	if game.room == 1 && game.state == .Choosing_Upgrade do hints.tutorial_done = true
 
 	wanted := Hint.None
