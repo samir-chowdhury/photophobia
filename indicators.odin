@@ -5,7 +5,7 @@ import rl "vendor:raylib"
 
 // Arrows at the edge of the screen pointing at things the player needs but
 // cannot see: shards still to collect, the exit once it opens, and in the
-// boss room the wicks still burning. They matter in the bigger mazes, where
+// boss room the wicks still burning, or the Beacon once it can be struck. They matter in the bigger mazes, where
 // most of the room is off screen. Anything already on screen gets no arrow.
 
 // --- Tunable values ---
@@ -22,6 +22,7 @@ Indicator_Kind :: enum {
 	Shard,
 	Exit,
 	Wick,
+	Beacon, // once exposed
 }
 
 // Draws an arrow for each thing the player still needs that is off screen.
@@ -32,6 +33,7 @@ draw_indicators :: proc(game: ^Game) {
 		for wick in game.boss.wicks {
 			if !wick.snuffed do draw_indicator(rl.GetWorldToScreen2D(wick.position, camera), .Wick)
 		}
+		if game.boss.exposed do draw_indicator(rl.GetWorldToScreen2D(BOSS_CENTER, camera), .Beacon)
 		return
 	}
 	for shard in game.shards {
@@ -71,6 +73,7 @@ draw_indicator :: proc(screen_point: rl.Vector2, kind: Indicator_Kind) {
 	case .Shard: color = INDICATOR_SHARD_COLOR
 	case .Exit:  color = INDICATOR_EXIT_COLOR
 	case .Wick:  color = INDICATOR_WICK_COLOR
+	case .Beacon: color = INDICATOR_EXIT_COLOR
 	}
 	pulse := 0.75 + 0.25 * math.sin(seconds() * INDICATOR_PULSE_SPEED)
 	color = rl.Fade(color, pulse)
@@ -83,6 +86,8 @@ draw_indicator :: proc(screen_point: rl.Vector2, kind: Indicator_Kind) {
 		rl.DrawRectangleLinesEx({position.x - 4, position.y - 7, 8, 14}, 2, color)
 	case .Wick:
 		rl.DrawCircleV(position, 4, color)
+	case .Beacon:
+		rl.DrawRing(position, 4, 6.5, 0, 360, 16, color)
 	}
 
 	side := rl.Vector2{-direction.y, direction.x}

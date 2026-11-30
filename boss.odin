@@ -8,7 +8,10 @@ import rl "vendor:raylib"
 // fight it directly. Instead they snuff out its wicks by staying in each
 // wick's pool of light for a moment. Every wick snuffed makes the beams turn faster, and after
 // BOSS_SECOND_BEAM_AFTER wicks a second beam appears opposite the first.
-// Snuffing the last wick plays the Beacon's defeat and wins the run.
+// Snuffing the last wick exposes the Beacon: its core light shrinks, and
+// the player can then strike it. Its beams keep sweeping, so getting close
+// still means timing the approach between them. Striking it down plays its
+// defeat and wins the run.
 //
 // The arena is bigger than the window, so the camera follows the player, and
 // pillars stand around it. A pillar blocks the beams, leaving a shadow behind
@@ -34,6 +37,13 @@ BOSS_PILLARS := [MAX_PILLARS]rl.Rectangle {
 
 BOSS_BODY_RADIUS       :: 40.0
 BOSS_CORE_LIGHT_RADIUS :: 120.0 // light around the Beacon itself
+BOSS_EXPOSED_LIGHT_RADIUS :: 75.0 // the core light once every wick is out, small enough to strike from outside it
+BOSS_HEALTH            :: 5    // strikes to bring down the exposed Beacon
+BOSS_HIT_FLASH_TIME    :: 0.18 // seconds the Beacon flashes and shudders after a strike
+BOSS_HIT_SHAKE         :: 5.0  // pixels it shudders when struck
+
+// The exposed Beacon can be struck from just outside its core light.
+#assert(ATTACK_RANGE + BOSS_BODY_RADIUS > BOSS_EXPOSED_LIGHT_RADIUS + PLAYER_SIZE / 2)
 
 // Beam angles are in degrees, measured the way raylib draws them: 0 points
 // right and angles grow clockwise on screen (because screen y points down).
@@ -61,6 +71,9 @@ Boss :: struct {
 	beam_angle:    f32, // degrees, see BOSS_BEAM_START_ANGLE
 	wicks:         [BOSS_WICK_COUNT]Wick,
 	wicks_snuffed: int,
+	exposed:       bool, // every wick is out, so it can be struck
+	health:        int,  // strikes left once exposed
+	hit_flash:     f32,  // seconds left of the flash after a strike
 	intro_left:    f32,  // seconds of the intro still to play (see boss_cinematics.odin)
 	defeated:      bool, // the last wick is out and the defeat is playing
 	defeat_time:   f32,  // seconds since the last wick went out
@@ -82,7 +95,7 @@ generate_boss_room :: proc(game: ^Game) {
 	game.shards_collected = 0
 	for &shard in game.shards do shard = Shard{collected = true} // nothing to collect or draw
 
-	game.boss = Boss{beam_angle = BOSS_BEAM_START_ANGLE, intro_left = BOSS_INTRO_TIME}
+	game.boss = Boss{beam_angle = BOSS_BEAM_START_ANGLE, health = BOSS_HEALTH, intro_left = BOSS_INTRO_TIME}
 	positions := BOSS_WICK_POSITIONS
 	for position, i in positions {
 		game.boss.wicks[i] = Wick{position = position}
@@ -111,7 +124,7 @@ rotate_boss_beams :: proc(boss: ^Boss, dt: f32) {
 // Reports whether a point is in any of the Beacon's lights: its core, the pool
 // around each wick still burning, or a beam that no pillar is blocking.
 is_in_boss_light :: proc(boss: Boss, point: rl.Vector2) -> bool {
-	if rl.CheckCollisionPointCircle(point, BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS) do return true
+	if rl.CheckCollisionPointCircle(point, BOSS_CENTER, boss_core_light_radius(boss)) do return true
 	for wick in boss.wicks {
 		if !wick.snuffed && is_in_wick_pool(wick, point) do return true
 	}
@@ -185,6 +198,7 @@ angle_difference :: proc(a, b: f32) -> f32 {
 // is the same moment the pool starts draining composure. The last wick
 // snuffed wins the run.
 update_wicks :: proc(game: ^Game, dt: f32) {
+	game.boss.hit_flash = max(0, game.boss.hit_flash - dt)
 	for &wick in game.boss.wicks {
 		if wick.snuffed do continue
 
@@ -199,9 +213,31 @@ update_wicks :: proc(game: ^Game, dt: f32) {
 			game.events += {.Wick_Snuffed}
 		}
 	}
-	// The run is won once the defeat scene has played (update_boss_cinematics).
-	if game.boss.wicks_snuffed >= BOSS_WICK_COUNT && !game.boss.defeated {
-		game.boss.defeated = true
-		game.events += {.Boss_Defeated}
+	if game.boss.wicks_snuffed >= BOSS_WICK_COUNT && !game.boss.exposed {
+		game.boss.exposed = true
+		game.events += {.Boss_Exposed}
 	}
+}
+
+// Strikes the Beacon if it is exposed and within the swing. The strike that
+// brings it down starts its defeat; the run is won once that scene has
+// played (update_boss_cinematics).
+strike_boss :: proc(game: ^Game) {
+	boss := &game.boss
+	if !is_boss_room(game) || !boss.exposed || boss.defeated do return
+	if !is_in_swing(game.player, BOSS_CENTER, BOSS_BODY_RADIUS, game.stats.attack_range) do return
+
+	boss.health -= 1
+	boss.hit_flash = BOSS_HIT_FLASH_TIME
+	if boss.health > 0 {
+		game.events += {.Boss_Hit}
+		return
+	}
+	boss.defeated = true
+	game.events += {.Boss_Defeated}
+}
+
+// The radius of the light around the Beacon itself, smaller once it is exposed.
+boss_core_light_radius :: proc(boss: Boss) -> f32 {
+	return boss.exposed ? BOSS_EXPOSED_LIGHT_RADIUS : BOSS_CORE_LIGHT_RADIUS
 }

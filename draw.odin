@@ -1,6 +1,7 @@
 package main
 
 import "core:fmt"
+import "core:math"
 import rl "vendor:raylib"
 import rlgl "vendor:raylib/rlgl"
 
@@ -97,6 +98,10 @@ BOSS_HEADER_FONT_SIZE :: 28
 BOSS_PIP_SIZE         :: rl.Vector2{50, 12}
 BOSS_PIP_GAP          :: 8.0
 BOSS_PIP_TOP_GAP      :: 10
+BOSS_HEALTH_PIP_SIZE  :: rl.Vector2{38, 12}
+BOSS_EXPOSED_PROMPT   :: "The Beacon is exposed. Strike it!"
+BOSS_PROMPT_SIZE      :: 20
+BOSS_PROMPT_GAP       :: 10
 
 WICK_FLAME_RADIUS  :: 6.0
 // The snuffing progress runs round the edge of the wick's pool of light,
@@ -329,7 +334,7 @@ draw_boss_lights :: proc(boss: Boss, maze: ^Maze) {
 	// During the defeat the core light shrinks and the beams fade away.
 	left := boss_light_left(boss)
 	if left > 0.01 {
-		draw_glowing_light(maze, BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS * (0.4 + 0.6 * left), scale_alpha(BOSS_LIGHT_CENTER_COLOR, left), scale_alpha(BOSS_LIGHT_EDGE_COLOR, left), 0)
+		draw_glowing_light(maze, BOSS_CENTER, boss_core_light_radius(boss) * (0.4 + 0.6 * left), scale_alpha(BOSS_LIGHT_CENTER_COLOR, left), scale_alpha(BOSS_LIGHT_EDGE_COLOR, left), 0)
 	}
 
 	// Each beam is a wide faint slice with a narrower, brighter slice inside it.
@@ -356,7 +361,7 @@ draw_boss_lights :: proc(boss: Boss, maze: ^Maze) {
 }
 
 // Draws the wicks and the Beacon's body, on top of the lights and pillars.
-// During the defeat the body shakes, and once it has burst only a dark,
+// A strike makes it flash white and shudder. During the defeat the body shakes, and once it has burst only a dark,
 // cracked husk is left.
 draw_boss :: proc(boss: Boss, player_position: rl.Vector2) {
 	for wick in boss.wicks do draw_wick(wick)
@@ -365,9 +370,17 @@ draw_boss :: proc(boss: Boss, player_position: rl.Vector2) {
 		return
 	}
 	shake := boss_shake(boss)
+	if boss.hit_flash > 0 {
+		// Shudder from a strike, in a direction that changes every frame.
+		t := seconds()
+		shake += rl.Vector2{math.sin(t * 90), math.cos(t * 77)} * BOSS_HIT_SHAKE * boss.hit_flash / BOSS_HIT_FLASH_TIME
+	}
 	rlgl.PushMatrix()
 	rlgl.Translatef(shake.x, shake.y, 0)
 	draw_beacon_figure(boss, player_position)
+	if boss.hit_flash > 0 {
+		rl.DrawCircleV(BOSS_CENTER, BOSS_BODY_RADIUS, rl.Fade(rl.WHITE, 0.8 * boss.hit_flash / BOSS_HIT_FLASH_TIME))
+	}
 	rlgl.PopMatrix()
 }
 
@@ -395,14 +408,32 @@ draw_wick :: proc(wick: Wick) {
 // which works as the boss's health bar.
 draw_boss_header :: proc(boss: Boss) {
 	draw_centered_text(BOSS_NAME, BOSS_HEADER_Y, BOSS_HEADER_FONT_SIZE)
-
-	row_width := BOSS_WICK_COUNT * BOSS_PIP_SIZE.x + (BOSS_WICK_COUNT - 1) * BOSS_PIP_GAP
-	row_x := (WINDOW_WIDTH - row_width) / 2
 	pip_y := f32(BOSS_HEADER_Y + BOSS_HEADER_FONT_SIZE + BOSS_PIP_TOP_GAP)
-	for wick, i in boss.wicks {
-		pip := rl.Rectangle{row_x + f32(i) * (BOSS_PIP_SIZE.x + BOSS_PIP_GAP), pip_y, BOSS_PIP_SIZE.x, BOSS_PIP_SIZE.y}
-		rl.DrawRectangleRec(pip, wick.snuffed ? DASH_PIP_BACK_COLOR : WICK_FLAME_COLOR)
+
+	if !boss.exposed {
+		row_width := BOSS_WICK_COUNT * BOSS_PIP_SIZE.x + (BOSS_WICK_COUNT - 1) * BOSS_PIP_GAP
+		row_x := (WINDOW_WIDTH - row_width) / 2
+		for wick, i in boss.wicks {
+			pip := rl.Rectangle{row_x + f32(i) * (BOSS_PIP_SIZE.x + BOSS_PIP_GAP), pip_y, BOSS_PIP_SIZE.x, BOSS_PIP_SIZE.y}
+			rl.DrawRectangleRec(pip, wick.snuffed ? DASH_PIP_BACK_COLOR : WICK_FLAME_COLOR)
+			rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
+		}
+		return
+	}
+
+	// Once exposed, the pips show the strikes it can still take instead, and
+	// a line underneath says what to do.
+	row_width := BOSS_HEALTH * BOSS_HEALTH_PIP_SIZE.x + (BOSS_HEALTH - 1) * BOSS_PIP_GAP
+	row_x := (WINDOW_WIDTH - row_width) / 2
+	for i in 0 ..< BOSS_HEALTH {
+		pip := rl.Rectangle{row_x + f32(i) * (BOSS_HEALTH_PIP_SIZE.x + BOSS_PIP_GAP), pip_y, BOSS_HEALTH_PIP_SIZE.x, BOSS_HEALTH_PIP_SIZE.y}
+		rl.DrawRectangleRec(pip, i < boss.health ? BOSS_EYE_COLOR : DASH_PIP_BACK_COLOR)
 		rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
+	}
+	if !boss.defeated {
+		pulse := 0.7 + 0.3 * math.sin(seconds() * 4)
+		prompt_y := i32(pip_y + BOSS_HEALTH_PIP_SIZE.y) + BOSS_PROMPT_GAP
+		draw_centered_text_color(BOSS_EXPOSED_PROMPT, prompt_y, BOSS_PROMPT_SIZE, rl.Fade(WICK_FLAME_COLOR, pulse))
 	}
 }
 

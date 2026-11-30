@@ -35,6 +35,7 @@ update_attack :: proc(game: ^Game, dt: f32) {
 	if try_start_attack(player, aim, game.stats.attack_cooldown) {
 		game.events += {.Attack}
 		strike_moths(game)
+		strike_boss(game)
 		// A swing that will finish the room's last shade lands later, once the
 		// finisher has zoomed in (see finisher.odin). Any other swing lands now.
 		if !try_start_finishing_strike(game) do strike_shades(game)

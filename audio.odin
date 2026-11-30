@@ -134,7 +134,20 @@ event_tones := [Game_Event][]Tone {
 		{.Noise, 0, 0, 0, 0.35, 0.3, 0.01},
 		{.Sine, 220, 110, 0, 0.4, 0.3, 0.005},
 	},
-	// A low rumble as the last wick goes out and the Beacon starts to fail.
+	// A glassy crack and a falling hum as the last wick goes out and the
+	// Beacon's light shrinks back.
+	.Boss_Exposed = {
+		{.Noise, 0, 0, 0, 0.3, 0.3, 0.003},
+		{.Triangle, 660, 165, 0, 0.9, 0.25, 0.01},
+		{.Sine, 110, 70, 0.1, 0.8, 0.25, 0.05},
+	},
+	// A heavy, ringing clang as a strike lands on the Beacon.
+	.Boss_Hit = {
+		{.Noise, 0, 0, 0, 0.08, 0.3, 0.002},
+		{.Square, 220, 180, 0, 0.25, 0.12, 0.002},
+		{.Sine, 880, 820, 0, 0.5, 0.18, 0.003},
+	},
+	// A low rumble as the Beacon is struck down and starts to fail.
 	.Boss_Defeated = {
 		{.Sine, 70, 45, 0, 1.6, 0.4, 0.2},
 		{.Noise, 0, 0, 0, 1.4, 0.15, 0.3},

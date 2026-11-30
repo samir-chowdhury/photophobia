@@ -112,8 +112,15 @@ when ODIN_TEST {
 			testing.expectf(t, math.abs(f32(frames) * TEST_DT - WICK_SNUFF_TIME) <= 1.5 * TEST_DT, "wick %d took %v s", i, f32(frames) * TEST_DT)
 			if i < BOSS_WICK_COUNT - 1 do testing.expect_value(t, game.state, Game_State.Playing)
 		}
-		// The last wick starts the defeat scene; the run is won when it ends,
-		// with the Beacon bursting partway through.
+		// The last wick exposes the Beacon rather than beating it.
+		testing.expect(t, game.boss.exposed, "the Beacon should be exposed")
+		testing.expect(t, .Boss_Exposed in game.events, "no exposed event")
+		testing.expect(t, !game.boss.defeated, "beaten without being struck")
+
+		// Struck down from just outside its shrunken core light, it starts
+		// the defeat scene; the run is won when that ends, with the Beacon
+		// bursting partway through.
+		test_strike_beacon_down(&game)
 		testing.expect(t, game.boss.defeated, "the defeat should have started")
 		testing.expect(t, .Boss_Defeated in game.events, "no defeat event")
 		testing.expect_value(t, game.state, Game_State.Playing)
@@ -130,6 +137,56 @@ when ODIN_TEST {
 		testing.expect_value(t, game.state, Game_State.Run_Won)
 		testing.expect(t, .Run_Won in game.events, "no win event")
 		testing.expectf(t, math.abs(f32(frames) * TEST_DT - BOSS_DEFEAT_TIME) <= 1.5 * TEST_DT, "the defeat took %v s", f32(frames) * TEST_DT)
+	}
+
+	// Strikes the Beacon from the left until it falls, standing just outside
+	// its exposed core light.
+	test_strike_beacon_down :: proc(game: ^Game) {
+		game.player.position = BOSS_CENTER - {BOSS_EXPOSED_LIGHT_RADIUS + 5, 0}
+		for game.boss.health > 0 && !game.boss.defeated {
+			game.events = {}
+			game.player.attack_cooldown = 0
+			try_start_attack(&game.player, {1, 0})
+			strike_boss(game)
+		}
+	}
+
+	@(test)
+	test_striking_the_beacon :: proc(t: ^testing.T) {
+		game := test_game_in_room(BOSS_ROOM)
+		game.boss.intro_left = 0
+
+		// Before the wicks are out, strikes do nothing.
+		game.player.position = BOSS_CENTER - {BOSS_EXPOSED_LIGHT_RADIUS + 5, 0}
+		try_start_attack(&game.player, {1, 0})
+		strike_boss(&game)
+		testing.expect_value(t, game.boss.health, BOSS_HEALTH)
+
+		// Exposed: its core light shrinks so it can be struck from outside it.
+		game.boss.exposed = true
+		testing.expect(t, !rl.CheckCollisionPointCircle(game.player.position, BOSS_CENTER, boss_core_light_radius(game.boss)), "the striking spot is inside the core light")
+		game.player.attack_cooldown = 0
+		try_start_attack(&game.player, {1, 0})
+		strike_boss(&game)
+		testing.expect_value(t, game.boss.health, BOSS_HEALTH - 1)
+		testing.expect(t, .Boss_Hit in game.events, "no hit event")
+		testing.expect(t, game.boss.hit_flash > 0, "no flash")
+
+		// Swinging away from it, or from too far, misses.
+		game.player.attack_cooldown = 0
+		try_start_attack(&game.player, {-1, 0})
+		strike_boss(&game)
+		testing.expect_value(t, game.boss.health, BOSS_HEALTH - 1)
+		game.player.position = BOSS_CENTER - {ATTACK_RANGE + BOSS_BODY_RADIUS + 10, 0}
+		game.player.attack_cooldown = 0
+		try_start_attack(&game.player, {1, 0})
+		strike_boss(&game)
+		testing.expect_value(t, game.boss.health, BOSS_HEALTH - 1)
+
+		// The last strike starts the defeat, once.
+		test_strike_beacon_down(&game)
+		testing.expect(t, game.boss.defeated, "not defeated after its last strike")
+		testing.expect_value(t, game.boss.health, 0)
 	}
 
 	// The intro freezes the room until it ends, and a skip key ends it at once.

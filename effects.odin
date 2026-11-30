@@ -51,6 +51,7 @@ HEAL_RING_COLOR    :: rl.Color{170, 140, 230, 255}
 // The Beacon's defeat: a shower of embers as the last wick goes out, then a
 // burst of light, two great rings and a white flash when it shatters.
 BOSS_FAIL_SPARKS     :: 24
+BOSS_HIT_SPARKS      :: 12 // when a strike lands on the exposed Beacon
 BOSS_SHATTER_SPARKS  :: 70
 BOSS_SHATTER_SPEED   :: [2]f32{150, 520}
 BOSS_SHATTER_LIFE    :: 1.1
@@ -151,6 +152,12 @@ update_effects :: proc(effects: ^Effects, game: ^Game, dt: f32) {
 	effects.glow += (target - effects.glow) * min(1, GLOW_FADE_RATE * dt)
 
 	if .Player_Hurt in game.events do effects.hurt = 1
+	if .Boss_Exposed in game.events {
+		spawn_particle(effects, Particle{kind = .Ring, position = BOSS_CENTER, life = 0.6, max_life = 0.6, size = BOSS_CORE_LIGHT_RADIUS, color = WICK_FLAME_COLOR})
+	}
+	if .Boss_Hit in game.events {
+		burst(effects, BOSS_CENTER, BOSS_HIT_SPARKS, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, BOSS_SHATTER_COLOR)
+	}
 	if .Boss_Defeated in game.events {
 		burst(effects, BOSS_CENTER, BOSS_FAIL_SPARKS, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, WICK_FLAME_COLOR)
 	}

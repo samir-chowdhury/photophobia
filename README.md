@@ -15,7 +15,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 - **Dash:** you have a short dash with 2 charges. Charges only come back while you are in darkness.
 - **Upgrades:** after each of the first 4 rooms, choose 1 of 3 random upgrades. Upgrades last until the run ends.
 - **Unlocks:** four more upgrades join the pool for good as you progress across runs: Long Reach (reach room 2), Swift Strike (room 3), Thick Skin (room 4) and Shroud (beat the Beacon). Your best room and wins are shown on the title screen and saved in `progress.cfg`.
-- **The Beacon:** room 5 is the boss, a lamp that sweeps beams of light around a large arena. Pillars block the beams and leave shadows to hide in. Stay in the pool of light around each of its 4 wicks for a moment to snuff it out; the snuffing starts as soon as you step into the pool, and a ring round the pool shows how close it is. The fight opens with a short introduction (Space, J or Enter skips it), and snuffing the last wick makes the Beacon shake, burst and go dark, which wins the run.
+- **The Beacon:** room 5 is the boss, a lamp that sweeps beams of light around a large arena. Pillars block the beams and leave shadows to hide in. Stay in the pool of light around each of its 4 wicks for a moment to snuff it out; the snuffing starts as soon as you step into the pool, and a ring round the pool shows how close it is. The fight opens with a short introduction (Space, J or Enter skips it), and once the last wick is out the Beacon is exposed: its core light shrinks and you can strike it. Its beams keep sweeping, so time your approach. Five strikes make it shake, burst and go dark, which wins the run.
 
 ## Controls
 
@@ -23,7 +23,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | --- | --- |
 | WASD | Move |
 | Space | Dash |
-| J or left click | Strike (J aims where you face, a click aims at the mouse) |
+| J or left click | Strike (J aims where you face, a click aims at the mouse); hurts shades, moths and the exposed Beacon |
 | 1, 2, 3 or click | Choose an upgrade |
 | Esc | Pause and resume (the game also pauses when its window loses focus). Quits from the title and end screens, and goes back from the settings |
 | S | Settings, from the title (or Settings in the pause menu): Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |

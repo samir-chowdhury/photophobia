@@ -46,7 +46,9 @@ Game_Event :: enum {
 	Last_Shade_Killed, // the last living shade in the room, which starts the slow-motion finisher
 	Player_Hurt,
 	Wick_Snuffed,
-	Boss_Defeated,  // the last wick went out, starting the Beacon's defeat
+	Boss_Exposed,   // the last wick went out, so the Beacon can be struck
+	Boss_Hit,
+	Boss_Defeated,  // the Beacon was struck down, starting its defeat
 	Boss_Shattered, // the Beacon bursts, near the end of its defeat
 	Upgrade_Chosen,
 	Game_Over,
