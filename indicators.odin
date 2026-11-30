@@ -28,6 +28,7 @@ Indicator_Kind :: enum {
 draw_indicators :: proc(game: ^Game) {
 	camera := room_camera(game)
 	if is_boss_room(game) {
+		if game.boss.intro_left > 0 || game.boss.defeated do return // the camera is on the Beacon
 		for wick in game.boss.wicks {
 			if !wick.snuffed do draw_indicator(rl.GetWorldToScreen2D(wick.position, camera), .Wick)
 		}

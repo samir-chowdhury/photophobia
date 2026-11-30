@@ -45,6 +45,8 @@ Game_Event :: enum {
 	Last_Shade_Killed, // the last living shade in the room, which starts the slow-motion finisher
 	Player_Hurt,
 	Wick_Snuffed,
+	Boss_Defeated,  // the last wick went out, starting the Beacon's defeat
+	Boss_Shattered, // the Beacon bursts, near the end of its defeat
 	Upgrade_Chosen,
 	Game_Over,
 	Run_Won,
@@ -161,6 +163,8 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 				return
 			}
 		}
+		// The boss intro and defeat freeze the room while they play.
+		if is_boss_room(game) && update_boss_cinematics(game, dt, boss_intro_skip_pressed()) do return
 		update_finisher(&game.finisher, dt)
 		game_dt := dt * game_time_scale(game)
 		if update_player(&game.player, game.stats, &game.maze, game_dt) do game.events += {.Dash}

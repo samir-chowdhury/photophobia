@@ -120,9 +120,12 @@ game_time_scale :: proc(game: ^Game) -> f32 {
 	return math.lerp(f32(1), f32(FINISHER_SLOWEST), finisher_strength(game.finisher))
 }
 
-// Draws the black bars over the top and bottom of the screen.
-draw_finisher_bars :: proc(finisher: Finisher) {
-	height := FINISHER_BAR_HEIGHT * finisher_strength(finisher)
+// Draws the black bars over the top and bottom of the screen, for the
+// finisher or for the boss's intro and defeat.
+draw_cinematic_bars :: proc(game: ^Game) {
+	strength := finisher_strength(game.finisher)
+	if is_boss_room(game) do strength = max(strength, boss_bar_strength(game.boss))
+	height := FINISHER_BAR_HEIGHT * strength
 	if height < 0.5 do return
 	rl.DrawRectangleRec({0, 0, WINDOW_WIDTH, height}, rl.BLACK)
 	rl.DrawRectangleRec({0, WINDOW_HEIGHT - height, WINDOW_WIDTH, height}, rl.BLACK)

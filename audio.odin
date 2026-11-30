@@ -129,6 +129,17 @@ event_tones := [Game_Event][]Tone {
 		{.Noise, 0, 0, 0, 0.35, 0.3, 0.01},
 		{.Sine, 220, 110, 0, 0.4, 0.3, 0.005},
 	},
+	// A low rumble as the last wick goes out and the Beacon starts to fail.
+	.Boss_Defeated = {
+		{.Sine, 70, 45, 0, 1.6, 0.4, 0.2},
+		{.Noise, 0, 0, 0, 1.4, 0.15, 0.3},
+	},
+	// A deep boom and a shattering hiss as the Beacon bursts.
+	.Boss_Shattered = {
+		{.Sine, 120, 30, 0, 1.8, 0.45, 0.004},
+		{.Noise, 0, 0, 0, 1.2, 0.3, 0.004},
+		{.Triangle, 880, 220, 0.05, 0.8, 0.15, 0.01},
+	},
 	// A bright upward slide.
 	.Upgrade_Chosen = {
 		{.Sine, 660, 990, 0, 0.2, 0.3, 0.005},

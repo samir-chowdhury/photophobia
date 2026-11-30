@@ -83,6 +83,8 @@ BEACON_PUPIL_FRACTION :: 0.42 // pupil size, as a fraction of the eye
 BEACON_PUPIL_LOOK    :: 0.35  // how far the pupil moves towards the player, as a fraction of the eye
 BEACON_INNER_COLOR   :: rl.Color{58, 48, 42, 255}
 BEACON_PUPIL_COLOR   :: rl.Color{42, 32, 24, 255}
+BEACON_HUSK_COLOR    :: rl.Color{70, 60, 55, 255} // the burst Beacon's cracked shell
+BEACON_HUSK_CRACKS   :: 7
 
 // --- Shapes, in design units ---
 Curve :: [4]rl.Vector2 // a cubic Bezier curve: start, two control points, end
@@ -316,6 +318,21 @@ draw_bearer_figure :: proc(enemy: Enemy, target: rl.Vector2, outline: rl.Color, 
 // Draws the Beacon as an old lighthouse lamp: a ring of dashes turning with
 // the beam, a heavy body and an eye whose pupil follows the player. The eye
 // shrinks and dims as wicks go out, so the boss looks weaker.
+// What is left of the Beacon after it bursts: a dark shell with cracks
+// running out from where the eye was.
+draw_beacon_husk :: proc() {
+	rl.DrawCircleV(BOSS_CENTER, BOSS_BODY_RADIUS, BEACON_HUSK_COLOR)
+	rl.DrawCircleV(BOSS_CENTER, BOSS_BODY_RADIUS - BOSS_BODY_OUTLINE, BOSS_BODY_COLOR)
+	for i in 0 ..< BEACON_HUSK_CRACKS {
+		angle := f32(i) * 2 * math.PI / BEACON_HUSK_CRACKS + 0.4 * f32(i % 2)
+		direction := rl.Vector2{math.cos(angle), math.sin(angle)}
+		bend := rl.Vector2{-direction.y, direction.x} * 4
+		middle := BOSS_CENTER + direction * BOSS_BODY_RADIUS * 0.5 + bend
+		rl.DrawLineEx(BOSS_CENTER, middle, 2, BEACON_HUSK_COLOR)
+		rl.DrawLineEx(middle, BOSS_CENTER + direction * (BOSS_BODY_RADIUS - 2), 2, BEACON_HUSK_COLOR)
+	}
+}
+
 draw_beacon_figure :: proc(boss: Boss, player_position: rl.Vector2) {
 	dash_degrees := f32(360) / BEACON_RING_DASHES
 	for i in 0 ..< BEACON_RING_DASHES {

@@ -2,6 +2,7 @@ package main
 
 import "core:fmt"
 import rl "vendor:raylib"
+import rlgl "vendor:raylib/rlgl"
 
 // --- Tunable values ---
 EXIT_BORDER :: 3.0
@@ -143,7 +144,8 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 		draw_room(game, effects)
 		draw_glow(effects)
 		draw_indicators(game)
-		draw_finisher_bars(game.finisher)
+		draw_cinematic_bars(game)
+		if is_boss_room(game) do draw_boss_intro_card(game.boss)
 		draw_hud(game)
 		draw_hint(hints)
 	case .Paused:
@@ -316,14 +318,19 @@ draw_hud :: proc(game: ^Game) {
 // then the pillars' shadows painted back over the beams in the floor color,
 // then the pools around the wicks, which pillars do not block.
 draw_boss_lights :: proc(boss: Boss, maze: ^Maze) {
-	draw_glowing_light(maze, BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS, BOSS_LIGHT_CENTER_COLOR, BOSS_LIGHT_EDGE_COLOR, 0)
+	// During the defeat the core light shrinks and the beams fade away.
+	left := boss_light_left(boss)
+	if left > 0.01 {
+		draw_glowing_light(maze, BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS * (0.4 + 0.6 * left), scale_alpha(BOSS_LIGHT_CENTER_COLOR, left), scale_alpha(BOSS_LIGHT_EDGE_COLOR, left), 0)
+	}
 
 	// Each beam is a wide faint slice with a narrower, brighter slice inside it.
 	for i in 0 ..< boss_beam_count(boss) {
+		if left <= 0.01 do break
 		angle := boss_beam_angle(boss, i)
 		half := f32(BOSS_BEAM_HALF_WIDTH)
-		rl.DrawCircleSector(BOSS_CENTER, BOSS_BEAM_LENGTH, angle - half, angle + half, BOSS_BEAM_SEGMENTS, BOSS_BEAM_COLOR)
-		rl.DrawCircleSector(BOSS_CENTER, BOSS_BEAM_LENGTH, angle - half / 2, angle + half / 2, BOSS_BEAM_SEGMENTS, BOSS_BEAM_CORE_COLOR)
+		rl.DrawCircleSector(BOSS_CENTER, BOSS_BEAM_LENGTH, angle - half, angle + half, BOSS_BEAM_SEGMENTS, scale_alpha(BOSS_BEAM_COLOR, left))
+		rl.DrawCircleSector(BOSS_CENTER, BOSS_BEAM_LENGTH, angle - half / 2, angle + half / 2, BOSS_BEAM_SEGMENTS, scale_alpha(BOSS_BEAM_CORE_COLOR, left))
 	}
 
 	// A shadow runs from the pillar's two outer corners straight away from the Beacon.
@@ -341,9 +348,19 @@ draw_boss_lights :: proc(boss: Boss, maze: ^Maze) {
 }
 
 // Draws the wicks and the Beacon's body, on top of the lights and pillars.
+// During the defeat the body shakes, and once it has burst only a dark,
+// cracked husk is left.
 draw_boss :: proc(boss: Boss, player_position: rl.Vector2) {
 	for wick in boss.wicks do draw_wick(wick)
+	if has_boss_shattered(boss) {
+		draw_beacon_husk()
+		return
+	}
+	shake := boss_shake(boss)
+	rlgl.PushMatrix()
+	rlgl.Translatef(shake.x, shake.y, 0)
 	draw_beacon_figure(boss, player_position)
+	rlgl.PopMatrix()
 }
 
 // Draws a wick as a flame on a dark base, or a cold stub once snuffed. While

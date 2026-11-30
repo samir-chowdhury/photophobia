@@ -112,7 +112,42 @@ when ODIN_TEST {
 			testing.expectf(t, math.abs(f32(frames) * TEST_DT - WICK_SNUFF_TIME) <= 1.5 * TEST_DT, "wick %d took %v s", i, f32(frames) * TEST_DT)
 			if i < BOSS_WICK_COUNT - 1 do testing.expect_value(t, game.state, Game_State.Playing)
 		}
+		// The last wick starts the defeat scene; the run is won when it ends,
+		// with the Beacon bursting partway through.
+		testing.expect(t, game.boss.defeated, "the defeat should have started")
+		testing.expect(t, .Boss_Defeated in game.events, "no defeat event")
+		testing.expect_value(t, game.state, Game_State.Playing)
+		game.boss.intro_left = 0
+		shattered := false
+		frames := 0
+		for game.state == .Playing && frames < 600 {
+			game.events = {}
+			testing.expect(t, update_boss_cinematics(&game, TEST_DT, false), "the room should stay frozen")
+			if .Boss_Shattered in game.events do shattered = true
+			frames += 1
+		}
+		testing.expect(t, shattered, "the Beacon never burst")
 		testing.expect_value(t, game.state, Game_State.Run_Won)
+		testing.expect(t, .Run_Won in game.events, "no win event")
+		testing.expectf(t, math.abs(f32(frames) * TEST_DT - BOSS_DEFEAT_TIME) <= 1.5 * TEST_DT, "the defeat took %v s", f32(frames) * TEST_DT)
+	}
+
+	// The intro freezes the room until it ends, and a skip key ends it at once.
+	@(test)
+	test_boss_intro :: proc(t: ^testing.T) {
+		game := test_game_in_room(BOSS_ROOM)
+		testing.expect_value(t, game.boss.intro_left, f32(BOSS_INTRO_TIME))
+		testing.expect(t, update_boss_cinematics(&game, TEST_DT, false), "the intro should freeze the room")
+		testing.expect_value(t, room_camera(&game).target, BOSS_CENTER) // still holding on the Beacon
+
+		frames := 1
+		for update_boss_cinematics(&game, TEST_DT, false) && frames < 600 do frames += 1
+		testing.expectf(t, math.abs(f32(frames) * TEST_DT - BOSS_INTRO_TIME) <= 1.5 * TEST_DT, "the intro took %v s", f32(frames) * TEST_DT)
+		testing.expect(t, !update_boss_cinematics(&game, TEST_DT, false), "the room should run after the intro")
+
+		game = test_game_in_room(BOSS_ROOM)
+		update_boss_cinematics(&game, TEST_DT, true)
+		testing.expect_value(t, game.boss.intro_left, f32(0))
 	}
 
 	@(test)

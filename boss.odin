@@ -8,7 +8,7 @@ import rl "vendor:raylib"
 // fight it directly. Instead they snuff out its wicks by staying in each
 // wick's pool of light for a moment. Every wick snuffed makes the beams turn faster, and after
 // BOSS_SECOND_BEAM_AFTER wicks a second beam appears opposite the first.
-// Snuffing the last wick wins the run.
+// Snuffing the last wick plays the Beacon's defeat and wins the run.
 //
 // The arena is bigger than the window, so the camera follows the player, and
 // pillars stand around it. A pillar blocks the beams, leaving a shadow behind
@@ -61,6 +61,9 @@ Boss :: struct {
 	beam_angle:    f32, // degrees, see BOSS_BEAM_START_ANGLE
 	wicks:         [BOSS_WICK_COUNT]Wick,
 	wicks_snuffed: int,
+	intro_left:    f32,  // seconds of the intro still to play (see boss_cinematics.odin)
+	defeated:      bool, // the last wick is out and the defeat is playing
+	defeat_time:   f32,  // seconds since the last wick went out
 }
 
 is_boss_room :: proc(game: ^Game) -> bool {
@@ -79,7 +82,7 @@ generate_boss_room :: proc(game: ^Game) {
 	game.shards_collected = 0
 	for &shard in game.shards do shard = Shard{collected = true} // nothing to collect or draw
 
-	game.boss = Boss{beam_angle = BOSS_BEAM_START_ANGLE}
+	game.boss = Boss{beam_angle = BOSS_BEAM_START_ANGLE, intro_left = BOSS_INTRO_TIME}
 	positions := BOSS_WICK_POSITIONS
 	for position, i in positions {
 		game.boss.wicks[i] = Wick{position = position}
@@ -195,8 +198,9 @@ update_wicks :: proc(game: ^Game, dt: f32) {
 			game.events += {.Wick_Snuffed}
 		}
 	}
-	if game.boss.wicks_snuffed >= BOSS_WICK_COUNT {
-		game.state = .Run_Won
-		game.events += {.Run_Won}
+	// The run is won once the defeat scene has played (update_boss_cinematics).
+	if game.boss.wicks_snuffed >= BOSS_WICK_COUNT && !game.boss.defeated {
+		game.boss.defeated = true
+		game.events += {.Boss_Defeated}
 	}
 }

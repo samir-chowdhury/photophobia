@@ -48,6 +48,16 @@ HEAL_RING_LIFE     :: 0.4
 HEAL_RING_COLOR    :: rl.Color{170, 140, 230, 255}
 
 // Being touched by a shade flashes red at the screen edges, like the light glow.
+// The Beacon's defeat: a shower of embers as the last wick goes out, then a
+// burst of light, two great rings and a white flash when it shatters.
+BOSS_FAIL_SPARKS     :: 24
+BOSS_SHATTER_SPARKS  :: 70
+BOSS_SHATTER_SPEED   :: [2]f32{150, 520}
+BOSS_SHATTER_LIFE    :: 1.1
+BOSS_SHATTER_RING    :: 520.0 // how far the rings spread
+BOSS_SHATTER_FLASH   :: 0.9   // seconds the white flash takes to fade
+BOSS_SHATTER_COLOR   :: rl.Color{255, 245, 215, 255}
+
 HURT_FLASH_TIME  :: 0.4 // seconds the flash takes to fade
 HURT_FLASH_ALPHA :: 110.0 // 0..255 at the start of the flash
 HURT_COLOR       :: rl.Color{200, 30, 50, 255}
@@ -135,6 +145,17 @@ update_effects :: proc(effects: ^Effects, game: ^Game, dt: f32) {
 	effects.glow += (target - effects.glow) * min(1, GLOW_FADE_RATE * dt)
 
 	if .Player_Hurt in game.events do effects.hurt = 1
+	if .Boss_Defeated in game.events {
+		burst(effects, BOSS_CENTER, BOSS_FAIL_SPARKS, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, WICK_FLAME_COLOR)
+	}
+	if .Boss_Shattered in game.events {
+		burst(effects, BOSS_CENTER, BOSS_SHATTER_SPARKS, BOSS_SHATTER_SPEED, BOSS_SHATTER_LIFE, WICK_SPARK_SIZE + 1, BOSS_SHATTER_COLOR)
+		burst(effects, BOSS_CENTER, BOSS_FAIL_SPARKS, BOSS_SHATTER_SPEED, BOSS_SHATTER_LIFE, WICK_SPARK_SIZE, WICK_FLAME_COLOR)
+		for life in ([2]f32{0.7, 1.1}) {
+			spawn_particle(effects, Particle{kind = .Ring, position = BOSS_CENTER, life = life, max_life = life, size = BOSS_SHATTER_RING, color = BOSS_SHATTER_COLOR})
+		}
+		start_fade(effects, rl.WHITE, BOSS_SHATTER_FLASH)
+	}
 	effects.hurt = max(0, effects.hurt - dt / HURT_FLASH_TIME)
 
 	if effects.fade > 0 do effects.fade = max(0, effects.fade - dt / effects.fade_time)

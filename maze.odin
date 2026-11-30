@@ -372,19 +372,23 @@ move_through_maze :: proc(maze: ^Maze, position: ^rl.Vector2, target: rl.Vector2
 
 // The camera follows the player, but stops at the maze's edges. A room
 // smaller than the window in one direction is centered that way instead.
-// During the finisher it zooms in and slides towards the final blow.
+// During the finisher it zooms in and slides towards the final blow, and in
+// the boss room the intro and defeat move it too (boss_cinematics.odin).
 room_camera :: proc(game: ^Game) -> rl.Camera2D {
 	strength := finisher_strength(game.finisher)
 	zoom := 1 + (FINISHER_ZOOM - 1) * strength
+	target := game.player.position + (game.finisher.focus - game.player.position) * strength
+	if is_boss_room(game) do target, zoom = boss_camera_override(game.boss, target, zoom)
+
 	size := maze_world_size(game.maze)
 	screen := rl.Vector2{WINDOW_WIDTH, WINDOW_HEIGHT}
 	view := screen / zoom // the part of the world that fits on screen
-	target := game.player.position + (game.finisher.focus - game.player.position) * strength
 	for axis in 0 ..< 2 {
 		low := -CAMERA_MARGIN + view[axis] / 2
 		high := size[axis] + CAMERA_MARGIN - view[axis] / 2
 		target[axis] = low >= high ? size[axis] / 2 : clamp(target[axis], low, high)
 	}
+	if is_boss_room(game) do target += boss_shake(game.boss) * 0.4 // the screen trembles a little with the Beacon
 	return {offset = screen / 2, target = target, zoom = zoom}
 }
 
