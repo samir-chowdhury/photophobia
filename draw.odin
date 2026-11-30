@@ -98,10 +98,13 @@ BOSS_PIP_GAP          :: 8.0
 BOSS_PIP_TOP_GAP      :: 10
 
 WICK_FLAME_RADIUS  :: 6.0
-WICK_RING_INNER    :: WICK_RADIUS + 3
-WICK_RING_OUTER    :: WICK_RADIUS + 7
+// The snuffing progress runs round the edge of the wick's pool of light,
+// where the player stands from the moment snuffing starts.
+WICK_RING_INNER    :: WICK_LIGHT_RADIUS - 6
+WICK_RING_OUTER    :: WICK_LIGHT_RADIUS - 1
 WICK_RING_START    :: -90.0 // top of the circle, in raylib's clockwise degrees
-WICK_RING_SEGMENTS :: 32
+WICK_RING_SEGMENTS :: 64
+WICK_RING_TRACK_ALPHA :: 0.25 // the faint full ring the progress fills
 
 BOSS_LIGHT_CENTER_COLOR :: rl.Color{255, 250, 225, 240}
 BOSS_LIGHT_EDGE_COLOR   :: rl.Color{255, 230, 160, 40}
@@ -343,18 +346,21 @@ draw_boss :: proc(boss: Boss, player_position: rl.Vector2) {
 }
 
 // Draws a wick as a flame on a dark base, or a cold stub once snuffed. While
-// the player stands on it, a ring fills clockwise from the top to show how
-// close it is to going out.
+// the player is in its light, a ring round the edge of the pool fills
+// clockwise from the top to show how close it is to going out, and the flame
+// shrinks.
 draw_wick :: proc(wick: Wick) {
 	if wick.snuffed {
 		rl.DrawCircleV(wick.position, WICK_RADIUS, WICK_SNUFFED_COLOR)
 		return
 	}
+	progress := wick.snuff_progress / WICK_SNUFF_TIME // 0 to 1
 	rl.DrawCircleV(wick.position, WICK_RADIUS, WICK_BASE_COLOR)
-	rl.DrawCircleV(wick.position, WICK_FLAME_RADIUS, WICK_FLAME_COLOR)
+	rl.DrawCircleV(wick.position, WICK_FLAME_RADIUS * (1 - 0.7 * progress), WICK_FLAME_COLOR) // the flame gutters as it goes out
 
-	if wick.snuff_progress > 0 {
-		end_angle := WICK_RING_START + 360 * wick.snuff_progress / WICK_SNUFF_TIME
+	if progress > 0 {
+		rl.DrawRing(wick.position, WICK_RING_INNER, WICK_RING_OUTER, 0, 360, WICK_RING_SEGMENTS, rl.Fade(WICK_RING_COLOR, WICK_RING_TRACK_ALPHA))
+		end_angle := WICK_RING_START + 360 * progress
 		rl.DrawRing(wick.position, WICK_RING_INNER, WICK_RING_OUTER, WICK_RING_START, end_angle, WICK_RING_SEGMENTS, WICK_RING_COLOR)
 	}
 }
