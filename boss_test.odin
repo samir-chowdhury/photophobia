@@ -72,6 +72,25 @@ when ODIN_TEST {
 		testing.expect(t, !is_in_boss_light(boss, BOSS_SPAWN), "the spawn should be shaded")
 	}
 
+	// Snuffing starts the moment the player steps into a wick's pool of light,
+	// at its edge, not only on the wick itself, and is the same moment the
+	// pool starts to light them.
+	@(test)
+	test_snuffing_starts_at_the_pool_edge :: proc(t: ^testing.T) {
+		game := test_game_in_room(BOSS_ROOM)
+		wick := game.boss.wicks[0].position
+		away := rl.Vector2Normalize(BOSS_SPAWN - wick) // towards open floor, away from the beams' center
+
+		game.player.position = wick + away * (WICK_LIGHT_RADIUS + 2) // just outside
+		update_wicks(&game, TEST_DT)
+		testing.expect_value(t, game.boss.wicks[0].snuff_progress, f32(0))
+
+		game.player.position = wick + away * (WICK_LIGHT_RADIUS - 2) // just inside
+		testing.expect(t, is_in_wick_pool(game.boss.wicks[0], game.player.position), "should be in the pool")
+		update_wicks(&game, TEST_DT)
+		testing.expect_value(t, game.boss.wicks[0].snuff_progress, TEST_DT)
+	}
+
 	@(test)
 	test_snuffing_wicks_wins :: proc(t: ^testing.T) {
 		game := test_game_in_room(BOSS_ROOM)

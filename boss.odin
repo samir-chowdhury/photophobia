@@ -5,8 +5,8 @@ import rl "vendor:raylib"
 
 // The last room of a run is the boss: the Beacon, a great lamp in the middle
 // of the arena that sweeps beams of light around the room. The player cannot
-// fight it directly. Instead they snuff out its wicks by standing on each one
-// for a moment. Every wick snuffed makes the beams turn faster, and after
+// fight it directly. Instead they snuff out its wicks by staying in each
+// wick's pool of light for a moment. Every wick snuffed makes the beams turn faster, and after
 // BOSS_SECOND_BEAM_AFTER wicks a second beam appears opposite the first.
 // Snuffing the last wick wins the run.
 //
@@ -48,7 +48,7 @@ BOSS_WICK_POSITIONS    :: [BOSS_WICK_COUNT]rl.Vector2{{280, 280}, {1400, 280}, {
 BOSS_BEAM_SPEEDS       :: [BOSS_WICK_COUNT]f32{40, 55, 60, 75}
 WICK_RADIUS            :: 14.0
 WICK_LIGHT_RADIUS      :: 70.0 // each lit wick sits in its own pool of light
-WICK_SNUFF_TIME        :: 1.0  // seconds of standing on a wick to put it out
+WICK_SNUFF_TIME        :: 1.0  // seconds in a wick's pool of light to put it out
 
 // --- Data ---
 Wick :: struct {
@@ -109,12 +109,17 @@ rotate_boss_beams :: proc(boss: ^Boss, dt: f32) {
 is_in_boss_light :: proc(boss: Boss, point: rl.Vector2) -> bool {
 	if rl.CheckCollisionPointCircle(point, BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS) do return true
 	for wick in boss.wicks {
-		if !wick.snuffed && rl.CheckCollisionPointCircle(point, wick.position, WICK_LIGHT_RADIUS) do return true
+		if !wick.snuffed && is_in_wick_pool(wick, point) do return true
 	}
 	for i in 0 ..< boss_beam_count(boss) {
 		if is_in_beam(point, boss_beam_angle(boss, i)) && !is_behind_pillar(point) do return true
 	}
 	return false
+}
+
+// Reports whether a point is inside a wick's pool of light.
+is_in_wick_pool :: proc(wick: Wick, point: rl.Vector2) -> bool {
+	return rl.CheckCollisionPointCircle(point, wick.position, WICK_LIGHT_RADIUS)
 }
 
 // Reports whether a pillar stands between the Beacon and a point.
@@ -171,14 +176,15 @@ angle_difference :: proc(a, b: f32) -> f32 {
 	return difference
 }
 
-// Fills a wick's snuff timer while the player stands on it and resets it when
-// they step off. The last wick snuffed wins the run.
+// Fills a wick's snuff timer while the player is anywhere in its pool of
+// light, from the moment they step in, and resets it when they leave. That
+// is the same moment the pool starts draining composure. The last wick
+// snuffed wins the run.
 update_wicks :: proc(game: ^Game, dt: f32) {
-	player_rect := player_rectangle(game.player)
 	for &wick in game.boss.wicks {
 		if wick.snuffed do continue
 
-		if !rl.CheckCollisionCircleRec(wick.position, WICK_RADIUS, player_rect) {
+		if !is_in_wick_pool(wick, game.player.position) {
 			wick.snuff_progress = 0
 			continue
 		}
