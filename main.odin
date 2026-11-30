@@ -35,6 +35,7 @@ Game_Event :: enum {
 	Attack,
 	Shade_Hit,
 	Shade_Killed,
+	Last_Shade_Killed, // the last living shade in the room, which starts the slow-motion finisher
 	Player_Hurt,
 	Wick_Snuffed,
 	Upgrade_Chosen,
@@ -60,6 +61,7 @@ Game :: struct {
 	shades:           [MAX_SHADES]Shade,
 	shade_count:      int, // only the first shade_count entries are used, including struck-down ones
 	boss:             Boss, // only used in the boss room
+	finisher:         Finisher, // the slow-motion moment after the last shade falls
 
 	upgrade_stacks:      [Upgrade]int, // times each upgrade was taken this run
 	upgrade_offers:      [UPGRADE_OFFER_COUNT]Upgrade,
@@ -87,7 +89,8 @@ main :: proc() {
 		dt := rl.GetFrameTime()
 		update_game(&game, dt)
 		update_audio(&audio, &game, dt)
-		update_effects(&effects, &game, dt)
+		// Particles slow down with the game during the finisher.
+		update_effects(&effects, &game, dt * game_time_scale(&game))
 		update_hints(&hints, &game, dt)
 		draw_game(&game, &effects, &hints)
 		// HUD strings are built with the temp allocator, so it is cleared once per frame.
@@ -107,7 +110,8 @@ start_run :: proc(game: ^Game) {
 	generate_room(game)
 }
 
-// Advances the whole game by one frame. dt is the seconds since the last frame.
+// Advances the whole game by one frame. dt is the real seconds since the last
+// frame; while the finisher plays, the room runs on slowed-down game time.
 // The state decides what runs: the title screen waits for a start key, the
 // room freezes while paused, while choosing an upgrade and on the end screens,
 // and the end screens wait for R (new run) or T (title).
@@ -130,16 +134,18 @@ update_game :: proc(game: ^Game, dt: f32) {
 				return
 			}
 		}
-		if update_player(&game.player, game.stats, &game.maze, dt) do game.events += {.Dash}
-		update_attack(game, dt)
-		update_enemies(game, dt)
-		update_shades(game, dt)
-		if is_boss_room(game) do rotate_boss_beams(&game.boss, dt)
-		update_composure(game, dt)
+		update_finisher(&game.finisher, dt)
+		game_dt := dt * game_time_scale(game)
+		if update_player(&game.player, game.stats, &game.maze, game_dt) do game.events += {.Dash}
+		update_attack(game, game_dt)
+		update_enemies(game, game_dt)
+		update_shades(game, game_dt)
+		if is_boss_room(game) do rotate_boss_beams(&game.boss, game_dt)
+		update_composure(game, game_dt)
 		if game.state != .Playing do return
-		recharge_dash(&game.player, game.stats, is_lit(game, game.player.position), dt)
+		recharge_dash(&game.player, game.stats, is_lit(game, game.player.position), game_dt)
 		if is_boss_room(game) {
-			update_wicks(game, dt)
+			update_wicks(game, game_dt)
 		} else {
 			collect_shards(game)
 			try_exit(game)

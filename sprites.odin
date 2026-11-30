@@ -379,6 +379,13 @@ blade_swing_progress :: proc(player: Player) -> (sweep, fade: f32) {
 	return
 }
 
+// The opposite of blade_swing_progress: the attack_time_left at which the
+// blade has swept `sweep` (0..1) of the way across.
+blade_time_left_at_sweep :: proc(sweep: f32) -> f32 {
+	t := 1 - math.cbrt(1 - clamp(sweep, 0, 1)) // undoes the ease out
+	return ATTACK_DURATION * (1 - t * BLADE_SWEEP_PART)
+}
+
 // Pixels the figure leans towards the swing, strongest at the start.
 blade_lunge :: proc(player: Player) -> rl.Vector2 {
 	if !is_attacking(player) do return {}

@@ -149,6 +149,14 @@ push_shade :: proc(shade: ^Shade, direction: rl.Vector2) {
 	shade.stun_time = SHADE_STUN_TIME
 }
 
+// Reports whether any shade in the room is still standing.
+any_shade_alive :: proc(game: ^Game) -> bool {
+	for shade in game.shades[:game.shade_count] {
+		if is_shade_alive(shade) do return true
+	}
+	return false
+}
+
 // Reports whether any shade in the room is hunting the player.
 any_shade_hunting :: proc(game: ^Game) -> bool {
 	for shade in game.shades[:game.shade_count] {

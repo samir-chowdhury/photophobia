@@ -47,6 +47,7 @@ Shard :: struct {
 // bearers and shades placed away from the spawn. Each room is bigger than the
 // last. Composure is left alone so damage carries over between rooms.
 generate_room :: proc(game: ^Game) {
+	game.finisher = {}
 	if is_boss_room(game) {
 		generate_boss_room(game)
 		return

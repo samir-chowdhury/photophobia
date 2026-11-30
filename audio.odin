@@ -111,6 +111,13 @@ event_tones := [Game_Event][]Tone {
 		{.Noise, 0, 0, 0, 0.2, 0.15, 0.01},
 		{.Sine, 660, 990, 0.15, 0.25, 0.22, 0.01},
 	},
+	// A deep boom with a long tail and a high note that rings out over the
+	// slow motion. It plays on top of the usual Shade_Killed sound.
+	.Last_Shade_Killed = {
+		{.Sine, 90, 40, 0, 0.9, 0.45, 0.004},
+		{.Noise, 0, 0, 0, 0.5, 0.2, 0.004},
+		{.Triangle, 330, 495, 0.2, 0.8, 0.18, 0.05},
+	},
 	// A harsh, low buzz.
 	.Player_Hurt = {
 		{.Square, 150, 100, 0, 0.18, 0.2, 0.002},

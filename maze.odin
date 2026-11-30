@@ -372,16 +372,20 @@ move_through_maze :: proc(maze: ^Maze, position: ^rl.Vector2, target: rl.Vector2
 
 // The camera follows the player, but stops at the maze's edges. A room
 // smaller than the window in one direction is centered that way instead.
+// During the finisher it zooms in and slides towards the final blow.
 room_camera :: proc(game: ^Game) -> rl.Camera2D {
+	strength := finisher_strength(game.finisher)
+	zoom := 1 + (FINISHER_ZOOM - 1) * strength
 	size := maze_world_size(game.maze)
-	view := rl.Vector2{WINDOW_WIDTH, WINDOW_HEIGHT}
-	target := game.player.position
+	screen := rl.Vector2{WINDOW_WIDTH, WINDOW_HEIGHT}
+	view := screen / zoom // the part of the world that fits on screen
+	target := game.player.position + (game.finisher.focus - game.player.position) * strength
 	for axis in 0 ..< 2 {
 		low := -CAMERA_MARGIN + view[axis] / 2
 		high := size[axis] + CAMERA_MARGIN - view[axis] / 2
 		target[axis] = low >= high ? size[axis] / 2 : clamp(target[axis], low, high)
 	}
-	return {offset = view / 2, target = target, zoom = 1}
+	return {offset = screen / 2, target = target, zoom = zoom}
 }
 
 // The part of the maze that sits under the HUD when the camera is pushed into

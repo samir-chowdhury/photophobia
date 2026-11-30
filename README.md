@@ -9,7 +9,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 - **Mazes:** every room is a randomly carved maze of narrow corridors, with a few loops so you can double back around danger. The first room fits on one screen. Each room after it adds more corridors, and the camera follows you.
 - **Shards:** each room hides 3 shards, each inside a pool of light in an open chamber. Collect them all to open the exit on the right edge of the maze, placed as far along the corridors from the start as possible.
 - **Lantern bearers** guard posts in the maze, patrolling back and forth along a short route with their own light. Rooms 1 to 4 have 1, 2, 3 and 4 of them. If they can see you standing in light, with no wall in the way, they chase you through the corridors. Stay out of sight in darkness for a moment to lose them. They cannot be fought.
-- **Shades** lurk in the darkness and hunt you through the maze once they can see you, but they can never enter light. Their touch costs composure. Strike them twice to bring them down, and each one you bring down gives composure back (lifesteal). Dashing passes straight through them.
+- **Shades** lurk in the darkness and hunt you through the maze once they can see you, but they can never enter light. Their touch costs composure. Strike them twice to bring them down, and each one you bring down gives composure back (lifesteal). Dashing passes straight through them. Striking down the last shade in a room plays a short slow-motion moment that zooms in on the final blow.
 - **Strike:** J swings in the direction you are facing, and a left click swings towards the mouse. Strikes only hurt shades.
 - **Dash:** you have a short dash with 2 charges. Charges only come back while you are in darkness.
 - **Upgrades:** after each of the first 4 rooms, choose 1 of 3 random upgrades. Upgrades last until the run ends.
@@ -58,6 +58,7 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `draw.odin` | Drawing for rooms, HUD and menus |
 | `sprites.odin` | Character art (player, shades, lantern bearers, the Beacon), drawn from curves in code |
 | `lights.odin` | Animated drawing for lights, blocked by walls: breathing glow, lantern flicker, edge ring and drifting dust |
+| `finisher.odin` | The slow-motion zoom when the last shade in a room falls |
 | `effects.odin` | Light glow, particles and fades |
 | `audio.odin` | Background music, and sound effects generated in code |
 | `audio_background.mp3` | The background music, loaded from the folder the game is started from |

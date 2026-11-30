@@ -22,6 +22,7 @@ ATTACK_DAMAGE   :: 1
 update_attack :: proc(game: ^Game, dt: f32) {
 	player := &game.player
 	cool_down_attack(player, dt)
+	update_finishing_strike(game)
 
 	aim: rl.Vector2
 	if rl.IsKeyPressed(ATTACK_KEY) {
@@ -33,7 +34,9 @@ update_attack :: proc(game: ^Game, dt: f32) {
 	}
 	if try_start_attack(player, aim) {
 		game.events += {.Attack}
-		strike_shades(game)
+		// A swing that will finish the room's last shade lands later, once the
+		// finisher has zoomed in (see finisher.odin). Any other swing lands now.
+		if !try_start_finishing_strike(game) do strike_shades(game)
 	}
 }
 
@@ -57,21 +60,33 @@ try_start_attack :: proc(player: ^Player, aim: rl.Vector2) -> bool {
 // Hits every living shade inside the swing. A shade that is struck down
 // restores composure, which is the player's lifesteal.
 strike_shades :: proc(game: ^Game) {
-	player := &game.player
 	for &shade in game.shades[:game.shade_count] {
-		if !is_shade_alive(shade) || !is_in_swing(player^, shade.position, SHADE_RADIUS) do continue
-		if !has_line_of_sight(&game.maze, player.position, shade.position) do continue // no striking through walls
+		if can_strike(game, shade) do hit_shade(game, &shade)
+	}
+}
 
-		shade.health -= ATTACK_DAMAGE
-		shade.flash_time = SHADE_FLASH_TIME
-		push_shade(&shade, shade.position - player.position)
+// Reports whether the current swing reaches a living shade, with no wall in the way.
+can_strike :: proc(game: ^Game, shade: Shade) -> bool {
+	if !is_shade_alive(shade) || !is_in_swing(game.player, shade.position, SHADE_RADIUS) do return false
+	return has_line_of_sight(&game.maze, game.player.position, shade.position) // no striking through walls
+}
 
-		if is_shade_alive(shade) {
-			game.events += {.Shade_Hit}
-		} else {
-			game.composure = min(game.stats.composure_max, game.composure + game.stats.lifesteal)
-			game.events += {.Shade_Killed}
-		}
+// Deals one strike to a shade. Bringing down the room's last shade also
+// starts the finisher, unless a finishing strike already started it.
+hit_shade :: proc(game: ^Game, shade: ^Shade) {
+	shade.health -= ATTACK_DAMAGE
+	shade.flash_time = SHADE_FLASH_TIME
+	push_shade(shade, shade.position - game.player.position)
+
+	if is_shade_alive(shade^) {
+		game.events += {.Shade_Hit}
+		return
+	}
+	game.composure = min(game.stats.composure_max, game.composure + game.stats.lifesteal)
+	game.events += {.Shade_Killed}
+	if !any_shade_alive(game) {
+		game.events += {.Last_Shade_Killed}
+		if game.finisher.time_left <= 0 do start_finisher(game, shade.position)
 	}
 }
 
