@@ -4,10 +4,11 @@ import "core:math"
 import "core:math/rand"
 import rl "vendor:raylib"
 
-// All sound is generated in code; the game has no audio files. Each game event
-// has a short sound built from a few "tones" when the game starts. The drain
-// hum is generated continuously while the game runs, so it can fade in and out
-// smoothly as the player enters and leaves the light.
+// Sound effects are generated in code: each game event has a short sound built
+// from a few "tones" when the game starts. The drain hum is generated
+// continuously while the game runs, so it can fade in and out smoothly as the
+// player enters and leaves the light. The background music is the only audio
+// file, streamed from disk and looped.
 //
 // To replace a generated sound with a recorded one later, change only the
 // matching entry in load_audio, for example to rl.LoadSound("assets/dash.wav").
@@ -15,6 +16,14 @@ import rl "vendor:raylib"
 // --- Tunable values ---
 SAMPLE_RATE   :: 44100
 MASTER_VOLUME :: 0.8
+
+// The path is relative to the folder the game is started from, which is the
+// project folder with `odin run .`. If the file is missing, the game runs
+// without music.
+MUSIC_PATH         :: "audio_background.mp3"
+MUSIC_VOLUME       :: 0.5  // 0..1, under MASTER_VOLUME
+MUSIC_PAUSE_VOLUME :: 0.25 // quieter while paused, so the pause is noticeable
+MUSIC_FADE_RATE    :: 3.0  // how fast the music follows its target volume, per second
 
 HUM_VOLUME        :: 0.35 // loudness of the drain hum at full strength
 HUM_FADE_RATE     :: 4.0  // how fast the hum follows the light, per second
@@ -47,13 +56,16 @@ Tone :: struct {
 }
 
 Audio :: struct {
-	ready:      bool,
-	sounds:     [Game_Event]rl.Sound,
-	hum:        rl.AudioStream,
-	hum_volume: f32, // current loudness, eased towards the target each frame
-	hum_phases: [2]f32, // where each hum sine wave is in its cycle, 0..1
-	hum_noise:  f32,    // last smoothed noise value, so the hiss continues between buffers
-	hum_buffer: [HUM_BUFFER_FRAMES]i16,
+	ready:        bool,
+	sounds:       [Game_Event]rl.Sound,
+	music:        rl.Music,
+	has_music:    bool, // false if the music file could not be loaded
+	music_volume: f32,  // current loudness, eased towards the target each frame
+	hum:          rl.AudioStream,
+	hum_volume:   f32,    // current loudness, eased towards the target each frame
+	hum_phases:   [2]f32, // where each hum sine wave is in its cycle, 0..1
+	hum_noise:    f32,    // last smoothed noise value, so the hiss continues between buffers
+	hum_buffer:   [HUM_BUFFER_FRAMES]i16,
 }
 
 // The tones that make up each event's sound.
@@ -80,10 +92,12 @@ event_tones := [Game_Event][]Tone {
 		{.Square, 440, 880, 0, 0.09, 0.15, 0.002},
 		{.Square, 440, 880, 0.1, 0.09, 0.15, 0.002},
 	},
-	// A short, airy swish.
+	// A sharp whoosh: a burst of air, a high tone sliding down like a blade
+	// cutting through it, and a low body so it carries over the music.
 	.Attack = {
-		{.Noise, 0, 0, 0, 0.09, 0.18, 0.01},
-		{.Sine, 900, 500, 0, 0.08, 0.1, 0.005},
+		{.Noise, 0, 0, 0, 0.14, 0.4, 0.008},
+		{.Sine, 1400, 350, 0, 0.12, 0.3, 0.003},
+		{.Triangle, 260, 130, 0, 0.09, 0.25, 0.002},
 	},
 	// A dull thud.
 	.Shade_Hit = {
@@ -138,6 +152,17 @@ load_audio :: proc(audio: ^Audio) {
 		audio.sounds[event] = load_generated_sound(tones)
 	}
 
+	// Loaded before the hum changes the default stream buffer size, so the
+	// music keeps raylib's larger default buffer.
+	audio.music = rl.LoadMusicStream(MUSIC_PATH)
+	audio.has_music = rl.IsMusicValid(audio.music)
+	if audio.has_music {
+		audio.music.looping = true
+		audio.music_volume = MUSIC_VOLUME
+		rl.SetMusicVolume(audio.music, MUSIC_VOLUME)
+		rl.PlayMusicStream(audio.music)
+	}
+
 	rl.SetAudioStreamBufferSizeDefault(HUM_BUFFER_FRAMES)
 	audio.hum = rl.LoadAudioStream(SAMPLE_RATE, 16, 1)
 	rl.PlayAudioStream(audio.hum)
@@ -147,15 +172,25 @@ unload_audio :: proc(audio: ^Audio) {
 	if audio.ready {
 		for sound in audio.sounds do rl.UnloadSound(sound)
 		rl.UnloadAudioStream(audio.hum)
+		if audio.has_music do rl.UnloadMusicStream(audio.music)
 	}
 	rl.CloseAudioDevice()
 }
 
-// Plays the sounds for this frame's events and keeps the drain hum fed.
+// Plays the sounds for this frame's events and keeps the music and the drain
+// hum fed.
 update_audio :: proc(audio: ^Audio, game: ^Game, dt: f32) {
 	if !audio.ready do return
 
 	for event in game.events do rl.PlaySound(audio.sounds[event])
+
+	// raylib streams music in pieces, so it must be topped up every frame.
+	if audio.has_music {
+		target: f32 = game.state == .Paused ? MUSIC_PAUSE_VOLUME : MUSIC_VOLUME
+		audio.music_volume += (target - audio.music_volume) * min(1, MUSIC_FADE_RATE * dt)
+		rl.SetMusicVolume(audio.music, audio.music_volume)
+		rl.UpdateMusicStream(audio.music)
+	}
 
 	target: f32 = 0
 	if game.state == .Playing && is_lit(game, game.player.position) do target = HUM_VOLUME

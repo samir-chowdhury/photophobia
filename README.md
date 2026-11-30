@@ -55,7 +55,8 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `boss.odin` | The Beacon |
 | `draw.odin` | Drawing for rooms, HUD and menus |
 | `effects.odin` | Light glow, particles and fades |
-| `audio.odin` | Sound, generated in code (there are no audio files) |
+| `audio.odin` | Background music, and sound effects generated in code |
+| `audio_background.mp3` | The background music, loaded from the folder the game is started from |
 | `*_test.odin` | Tests. Each is wrapped in `when ODIN_TEST`, so it is only compiled by `odin test` |
 
 Gameplay numbers are constants at the top of each file, under `Tunable values`.
