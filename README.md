@@ -54,6 +54,7 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `upgrades.odin` | Run stats and upgrades |
 | `boss.odin` | The Beacon |
 | `draw.odin` | Drawing for rooms, HUD and menus |
+| `sprites.odin` | Character art (player, shades, lantern bearers, the Beacon), drawn from curves in code |
 | `effects.odin` | Light glow, particles and fades |
 | `audio.odin` | Background music, and sound effects generated in code |
 | `audio_background.mp3` | The background music, loaded from the folder the game is started from |

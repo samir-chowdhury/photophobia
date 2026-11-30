@@ -59,8 +59,6 @@ UPGRADE_CARD_HOVER_BORDER :: rl.Color{235, 225, 255, 255}
 UPGRADE_TAKEN_COLOR       :: rl.Color{140, 140, 160, 255}
 
 BACKGROUND_COLOR    :: rl.Color{8, 8, 14, 255}
-PLAYER_COLOR        :: rl.Color{120, 110, 160, 255}
-PLAYER_DASH_COLOR   :: rl.Color{200, 190, 240, 255} // brighter while dashing
 DASH_PIP_FILL_COLOR :: rl.Color{170, 140, 230, 255}
 DASH_PIP_BACK_COLOR :: rl.Color{30, 30, 40, 255}
 
@@ -75,37 +73,12 @@ SHARD_OUTLINE_COLOR :: rl.Color{170, 140, 230, 255}
 // Lanterns are warmer and more orange than room lights, so they read as enemies.
 ENEMY_LIGHT_CENTER_COLOR :: rl.Color{255, 170, 80, 200}
 ENEMY_LIGHT_EDGE_COLOR   :: rl.Color{255, 140, 50, 30}
-ENEMY_BODY_COLOR         :: rl.Color{35, 22, 18, 255}
 ENEMY_OUTLINE_WANDER     :: rl.Color{200, 150, 90, 255}
 ENEMY_OUTLINE_CHASE      :: rl.Color{230, 60, 50, 255}
-ENEMY_OUTLINE_THICKNESS  :: 3.0
 ENEMY_ALERT_TEXT         :: "!"
 ENEMY_ALERT_FONT_SIZE    :: 24
-ENEMY_ALERT_GAP          :: 6 // pixels between the body and the "!"
+ENEMY_ALERT_GAP          :: 4 // pixels between the hood and the "!"
 
-// Shades are nearly as dark as the room, so a faint violet haze shows where
-// they are, and their eyes turn red while they hunt.
-SHADE_AURA_RADIUS       :: 32.0
-SHADE_AURA_COLOR        :: rl.Color{90, 50, 150, 120}
-SHADE_AURA_EDGE_COLOR   :: rl.Color{90, 50, 150, 0}
-SHADE_BODY_COLOR        :: rl.Color{14, 8, 24, 255}
-SHADE_OUTLINE_COLOR     :: rl.Color{120, 90, 180, 255}
-SHADE_WOUNDED_OUTLINE   :: rl.Color{70, 55, 100, 255} // after the first strike
-SHADE_OUTLINE_THICKNESS :: 2.0
-SHADE_EYE_RADIUS        :: 2.5
-SHADE_EYE_SPACING       :: 5.0 // pixels from the center line to each eye
-SHADE_EYE_LOOK          :: 4.0 // pixels the eyes shift towards where the shade is going
-SHADE_EYE_HUNT_COLOR    :: rl.Color{240, 80, 130, 255}
-SHADE_EYE_IDLE_COLOR    :: rl.Color{150, 120, 190, 255}
-
-// The swing sweeps across its arc for the first part of the animation, then
-// fades out.
-SWING_SWEEP_PART   :: 0.6 // fraction of ATTACK_DURATION spent sweeping
-SWING_INNER_GAP    :: 4.0 // pixels between the player's square and the arc
-SWING_EDGE_DEGREES :: 12.0 // width of the bright leading edge
-SWING_SEGMENTS     :: 24
-SWING_COLOR        :: rl.Color{200, 190, 240, 110}
-SWING_EDGE_COLOR   :: rl.Color{240, 235, 255, 230}
 PLAYER_HURT_BLINK  :: 10.0 // blinks per second while the player cannot be hurt again
 PLAYER_HURT_ALPHA  :: 0.3  // how see-through the player is on the dim half of a blink
 
@@ -184,65 +157,39 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints) {
 // or the Beacon's arena in the boss room.
 draw_room :: proc(game: ^Game) {
 	if is_boss_room(game) {
-		draw_boss(game.boss)
+		draw_boss(game.boss, game.player.position)
 	} else {
 		enemies := game.enemies[:game.enemy_count]
 		draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
 		draw_light_zones(game.light_zones[:game.light_zone_count])
 		draw_enemy_lights(enemies)
 		draw_shards(game.shards[:])
-		draw_enemy_bodies(enemies)
+		draw_enemy_bodies(enemies, game.player.position)
 	}
 	draw_shades(game.shades[:game.shade_count], game.player.position)
-	draw_player(game.player)
+	draw_player(game.player, is_lit(game, game.player.position))
 }
 
-// Draws the player's square, blinking while they cannot be hurt again, and
-// the swing on top of it.
-draw_player :: proc(player: Player) {
-	color := is_dashing(player) ? PLAYER_DASH_COLOR : PLAYER_COLOR
-	if player.hurt_time > 0 && int(player.hurt_time * PLAYER_HURT_BLINK) % 2 == 0 {
-		color = rl.Fade(color, PLAYER_HURT_ALPHA)
-	}
-	rl.DrawRectangleRec(player_rectangle(player), color)
-	draw_swing(player)
+// Draws the player, blinking while they cannot be hurt again, with the blade
+// in front, or behind while swinging upwards. `lit` makes the eyes narrow.
+draw_player :: proc(player: Player, lit: bool) {
+	alpha: f32 = 1
+	if player.hurt_time > 0 && int(player.hurt_time * PLAYER_HURT_BLINK) % 2 == 0 do alpha = PLAYER_HURT_ALPHA
+	behind := blade_behind_player(player)
+	if behind do draw_blade_swing(player, alpha)
+	figure := player
+	figure.position += blade_lunge(player)
+	draw_player_figure(figure, lit, alpha)
+	if !behind do draw_blade_swing(player, alpha)
 }
 
-// Draws the swing as part of a ring around the player, growing from one side
-// of the arc to the other with a bright leading edge.
-draw_swing :: proc(player: Player) {
-	if !is_attacking(player) do return
-	progress := 1 - player.attack_time_left / ATTACK_DURATION // 0 to 1
-	sweep := min(1, progress / SWING_SWEEP_PART)
-	alpha := progress < SWING_SWEEP_PART ? 1 : (1 - progress) / (1 - SWING_SWEEP_PART)
-
-	start := direction_angle(player.attack_direction) - ATTACK_HALF_ARC
-	end := start + 2 * ATTACK_HALF_ARC * sweep
-	inner: f32 = PLAYER_SIZE / 2 + SWING_INNER_GAP
-	rl.DrawRing(player.position, inner, ATTACK_RANGE, start, end, SWING_SEGMENTS, rl.Fade(SWING_COLOR, alpha))
-	edge_start := max(start, end - SWING_EDGE_DEGREES)
-	rl.DrawRing(player.position, inner, ATTACK_RANGE, edge_start, end, 4, rl.Fade(SWING_EDGE_COLOR, alpha))
-}
-
-// Draws each living shade as a dark body in a violet haze, with two eyes
-// looking towards the player while it hunts.
+// Draws each living shade, looking at the player while it hunts and at
+// where it is wandering otherwise.
 draw_shades :: proc(shades: []Shade, player_position: rl.Vector2) {
-	for shade in shades {
+	for shade, i in shades {
 		if !is_shade_alive(shade) do continue
-		rl.DrawCircleGradient(shade.position, SHADE_AURA_RADIUS, SHADE_AURA_COLOR, SHADE_AURA_EDGE_COLOR)
-
-		outline := shade.health < SHADE_HEALTH ? SHADE_WOUNDED_OUTLINE : SHADE_OUTLINE_COLOR
-		body := shade.flash_time > 0 ? rl.WHITE : SHADE_BODY_COLOR
-		rl.DrawCircleV(shade.position, SHADE_RADIUS, outline)
-		rl.DrawCircleV(shade.position, SHADE_RADIUS - SHADE_OUTLINE_THICKNESS, body)
-
 		target := shade.hunting ? player_position : shade.wander_target
-		look := rl.Vector2Normalize(target - shade.position)
-		side := rl.Vector2{-look.y, look.x} // at right angles to `look`
-		eyes_center := shade.position + look * SHADE_EYE_LOOK
-		eye_color := shade.hunting ? SHADE_EYE_HUNT_COLOR : SHADE_EYE_IDLE_COLOR
-		rl.DrawCircleV(eyes_center + side * SHADE_EYE_SPACING, SHADE_EYE_RADIUS, eye_color)
-		rl.DrawCircleV(eyes_center - side * SHADE_EYE_SPACING, SHADE_EYE_RADIUS, eye_color)
+		draw_shade_figure(shade, target, i)
 	}
 }
 
@@ -260,20 +207,19 @@ draw_enemy_lights :: proc(enemies: []Enemy) {
 	}
 }
 
-// Draws each enemy as a dark circle. The outline turns red and a "!" appears
-// while it is chasing, so the player knows they have been seen.
-draw_enemy_bodies :: proc(enemies: []Enemy) {
-	for enemy in enemies {
+// Draws each lantern bearer. The outline turns red and a "!" appears while
+// it is chasing, so the player knows they have been seen.
+draw_enemy_bodies :: proc(enemies: []Enemy, player_position: rl.Vector2) {
+	for enemy, i in enemies {
 		chasing := enemy.state == .Chase
 		outline := chasing ? ENEMY_OUTLINE_CHASE : ENEMY_OUTLINE_WANDER
-
-		rl.DrawCircleV(enemy.position, ENEMY_RADIUS, outline)
-		rl.DrawCircleV(enemy.position, ENEMY_RADIUS - ENEMY_OUTLINE_THICKNESS, ENEMY_BODY_COLOR)
+		target := chasing ? player_position : enemy.wander_target
+		head_top := draw_bearer_figure(enemy, target, outline, i)
 
 		if chasing {
 			text_width := rl.MeasureText(ENEMY_ALERT_TEXT, ENEMY_ALERT_FONT_SIZE)
-			x := i32(enemy.position.x) - text_width / 2
-			y := i32(enemy.position.y - ENEMY_RADIUS) - ENEMY_ALERT_GAP - ENEMY_ALERT_FONT_SIZE
+			x := i32(head_top.x) - text_width / 2
+			y := i32(head_top.y) - ENEMY_ALERT_GAP - ENEMY_ALERT_FONT_SIZE
 			rl.DrawText(ENEMY_ALERT_TEXT, x, y, ENEMY_ALERT_FONT_SIZE, ENEMY_OUTLINE_CHASE)
 		}
 	}
@@ -318,7 +264,7 @@ draw_hud :: proc(game: ^Game) {
 
 // Draws the Beacon's arena. Order matters: lights first, then the beams over
 // them, then the wicks and the Beacon's body on top so they stay readable.
-draw_boss :: proc(boss: Boss) {
+draw_boss :: proc(boss: Boss, player_position: rl.Vector2) {
 	rl.DrawCircleGradient(BOSS_CENTER, BOSS_CORE_LIGHT_RADIUS, BOSS_LIGHT_CENTER_COLOR, BOSS_LIGHT_EDGE_COLOR)
 	for wick in boss.wicks {
 		if !wick.snuffed do rl.DrawCircleGradient(wick.position, WICK_LIGHT_RADIUS, LIGHT_CENTER_COLOR, LIGHT_EDGE_COLOR)
@@ -333,14 +279,7 @@ draw_boss :: proc(boss: Boss) {
 	}
 
 	for wick in boss.wicks do draw_wick(wick)
-
-	rl.DrawCircleV(BOSS_CENTER, BOSS_BODY_RADIUS, BOSS_BODY_OUTLINE_COLOR)
-	rl.DrawCircleV(BOSS_CENTER, BOSS_BODY_RADIUS - BOSS_BODY_OUTLINE, BOSS_BODY_COLOR)
-	// The eye shrinks and dims as wicks go out, so the boss looks weaker.
-	burning := f32(BOSS_WICK_COUNT - boss.wicks_snuffed) / BOSS_WICK_COUNT
-	eye_radius := BOSS_EYE_MIN_RADIUS + (BOSS_EYE_RADIUS - BOSS_EYE_MIN_RADIUS) * burning
-	eye_color := rl.ColorLerp(BOSS_EYE_DIM_COLOR, BOSS_EYE_COLOR, burning)
-	rl.DrawCircleV(BOSS_CENTER, eye_radius, eye_color)
+	draw_beacon_figure(boss, player_position)
 }
 
 // Draws a wick as a flame on a dark base, or a cold stub once snuffed. While

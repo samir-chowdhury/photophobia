@@ -19,6 +19,7 @@ Player :: struct {
 	attack_time_left: f32, // above 0 while the swing animation plays
 	attack_cooldown:  f32, // above 0 until the next swing is allowed
 	hurt_time:        f32, // above 0 for a moment after a shade touches the player
+	walk_time:        f32, // seconds of walking without stopping, for the walking animation
 }
 
 // A player at `position`, facing right, with full dash charges. Each room
@@ -43,6 +44,7 @@ update_player :: proc(player: ^Player, stats: Run_Stats, dt: f32) -> (started_da
 
 	direction = rl.Vector2Normalize(direction)
 	if direction != {} do player.facing = direction
+	player.walk_time = direction != {} ? player.walk_time + dt : 0
 
 	if rl.IsKeyPressed(DASH_KEY) do started_dash = try_start_dash(player, player.facing)
 

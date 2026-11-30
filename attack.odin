@@ -11,7 +11,7 @@ import rl "vendor:raylib"
 ATTACK_KEY      :: rl.KeyboardKey.J
 ATTACK_RANGE    :: 70.0 // reach from the player's center, in pixels
 ATTACK_HALF_ARC :: 60.0 // degrees either side of the aim that the swing covers
-ATTACK_DURATION :: 0.15 // seconds the swing animation lasts
+ATTACK_DURATION :: 0.22 // seconds the swing animation lasts
 ATTACK_COOLDOWN :: 0.35 // seconds from one swing to the next, animation included
 ATTACK_DAMAGE   :: 1
 

@@ -12,7 +12,6 @@ ENEMIES_IN_FIRST_ROOM   :: 1
 ROOMS_PER_EXTRA_ENEMY   :: 2 // one more enemy every this many rooms (1, 1, 2, 2, 3)
 MAX_ENEMIES             :: ENEMIES_IN_FIRST_ROOM + (ROOMS_PER_RUN - 1) / ROOMS_PER_EXTRA_ENEMY
 
-ENEMY_RADIUS       :: 12.0  // body size, in pixels
 ENEMY_LIGHT_RADIUS :: 85.0  // the lantern's light, which drains composure
 ENEMY_WANDER_SPEED :: 70.0  // pixels per second
 ENEMY_CHASE_SPEED  :: 180.0 // slower than PLAYER_SPEED, so the player can escape

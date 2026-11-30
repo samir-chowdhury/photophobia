@@ -60,7 +60,7 @@ GAME_OVER_FADE_TIME :: 0.8 // seconds of fading out of the white flash
 // --- Data ---
 Particle_Kind :: enum {
 	Spark,        // a dot that flies outwards and slows down
-	Ghost,        // a fading copy of the player's square
+	Ghost,        // a fading copy of the player's cloak
 	Ring,         // a circle that spreads outwards
 	Closing_Ring, // a circle that shrinks inwards, following the player
 }
@@ -241,8 +241,7 @@ draw_particles :: proc(effects: ^Effects) {
 		case .Spark:
 			rl.DrawCircleV(p.position, p.size * left, rl.Fade(p.color, left))
 		case .Ghost:
-			size := rl.Vector2{PLAYER_SIZE, PLAYER_SIZE}
-			rl.DrawRectangleV(p.position - size / 2, size, rl.Fade(p.color, DASH_GHOST_ALPHA * left))
+			draw_player_silhouette(p.position, rl.Fade(p.color, DASH_GHOST_ALPHA * left))
 		case .Ring:
 			radius := p.size * (1 - left)
 			rl.DrawRing(p.position, max(0, radius - WICK_RING_WIDTH), radius, 0, 360, 48, rl.Fade(p.color, left))
