@@ -12,8 +12,8 @@ import rl "vendor:raylib"
 
 // --- Tunable values ---
 MOTHS_IN_FIRST_ROOM :: 0 // room 1 teaches the basics without them
-MOTHS_ADDED_PER_ROOM :: 1 // rooms 2 to 4 have 1, 2 and 3
-MAX_MOTHS           :: MOTHS_IN_FIRST_ROOM + (BOSS_ROOM - 2) * MOTHS_ADDED_PER_ROOM
+MOTHS_ADDED_PER_ROOM :: 1 // per step of difficulty, so difficulty 2 to 5 has 1 to 4 (see room_difficulty)
+MAX_MOTHS           :: MOTHS_IN_FIRST_ROOM + (MAX_DIFFICULTY - 1) * MOTHS_ADDED_PER_ROOM
 
 MOTH_RADIUS         :: 9.0
 MOTH_ORBIT_SPEED    :: 1.6   // radians per second round its light
@@ -41,8 +41,8 @@ Moth :: struct {
 }
 
 moths_for_room :: proc(room: int) -> int {
-	if room == BOSS_ROOM do return 0
-	return min(MAX_MOTHS, MOTHS_IN_FIRST_ROOM + (room - 1) * MOTHS_ADDED_PER_ROOM)
+	if is_boss_room_number(room) do return 0
+	return min(MAX_MOTHS, MOTHS_IN_FIRST_ROOM + (room_difficulty(room) - 1) * MOTHS_ADDED_PER_ROOM)
 }
 
 // Gives each moth its own light (lights are reused only if there are more

@@ -5,12 +5,20 @@ import rl "vendor:raylib"
 
 // --- Tunable values ---
 
-// A run is a chain of rooms. Each room adds more light than the last.
-ROOMS_PER_RUN          :: 5
+// A run is three acts. Each act is three maze rooms and then a boss, so the
+// bosses are rooms 4, 8 and 12. Every maze room is a step harder than the one
+// before it, and each act starts a step harder than the last act started:
+// rooms 1-3 are difficulty 1-3, rooms 5-7 are 2-4 and rooms 9-11 are 3-5.
+// Difficulty sets a room's size and how many lights, enemies, shades and
+// moths it has.
+ROOMS_PER_ACT          :: 4 // three maze rooms, then a boss
+ACTS_PER_RUN           :: 3
+ROOMS_PER_RUN          :: ROOMS_PER_ACT * ACTS_PER_RUN
+MAX_DIFFICULTY         :: ACTS_PER_RUN + ROOMS_PER_ACT - 2 // the last maze room
 SHARDS_PER_ROOM        :: 3
 LIGHTS_IN_FIRST_ROOM   :: 3 // must be at least SHARDS_PER_ROOM, one shard per light
-LIGHTS_ADDED_PER_ROOM  :: 1
-MAX_LIGHT_ZONES        :: LIGHTS_IN_FIRST_ROOM + (ROOMS_PER_RUN - 1) * LIGHTS_ADDED_PER_ROOM
+LIGHTS_ADDED_PER_ROOM  :: 1 // per step of difficulty
+MAX_LIGHT_ZONES        :: LIGHTS_IN_FIRST_ROOM + (MAX_DIFFICULTY - 1) * LIGHTS_ADDED_PER_ROOM
 
 // Room generation. Each light sits in the middle of a 2x2 chamber.
 LIGHT_RADIUS_MIN         :: 75.0
@@ -41,6 +49,26 @@ Shard :: struct {
 	collected: bool,
 }
 
+// Which act a room is in, 1 to ACTS_PER_RUN.
+act_of_room :: proc(room: int) -> int {
+	return (room - 1) / ROOMS_PER_ACT + 1
+}
+
+// The last room of every act is a boss.
+is_boss_room_number :: proc(room: int) -> bool {
+	return room % ROOMS_PER_ACT == 0
+}
+
+is_boss_room :: proc(game: ^Game) -> bool {
+	return is_boss_room_number(game.room)
+}
+
+// How hard maze room `room` is, 1 to MAX_DIFFICULTY: its place in its act,
+// plus one for every act before it.
+room_difficulty :: proc(room: int) -> int {
+	return act_of_room(room) + (room - 1) % ROOMS_PER_ACT
+}
+
 // What a room is built from, and the run as it stood when the room began.
 // Every room is built from its own random seed, so keeping the seed is
 // enough to build the very same room again when the player retries it.
@@ -59,7 +87,7 @@ generate_room :: proc(game: ^Game) {
 
 // Rebuilds the room the player died in, exactly as it was, and puts the run
 // back as it stood when the room began: the same composure, stats and
-// upgrades. A retried boss fight skips the Beacon's introduction.
+// upgrades. A retried boss fight skips the boss's introduction.
 retry_room :: proc(game: ^Game) {
 	checkpoint := game.checkpoint
 	game.state = .Playing
@@ -75,7 +103,7 @@ retry_room :: proc(game: ^Game) {
 // exit on the right edge as far along the maze as possible, lights in
 // chambers in between, one shard inside each of SHARDS_PER_ROOM lights, and
 // lantern bearers and shades placed away from the spawn. Each room is bigger
-// than the last. Composure is left alone so damage carries over between
+// than the last within an act (see room_difficulty). Composure is left alone so damage carries over between
 // rooms. The same seed always gives the same room, because every random
 // choice here comes from a generator started from it, which leaves the
 // game's other random numbers alone.
@@ -113,7 +141,7 @@ build_room :: proc(game: ^Game, seed: u64) {
 		height = EXIT_SIZE.y,
 	}
 
-	target_lights := LIGHTS_IN_FIRST_ROOM + (game.room - 1) * LIGHTS_ADDED_PER_ROOM
+	target_lights := LIGHTS_IN_FIRST_ROOM + (room_difficulty(game.room) - 1) * LIGHTS_ADDED_PER_ROOM
 	place_light_zones(game, target_lights, spawn, exit_center)
 	add_loops(maze, MAZE_LOOP_CHANCE)
 	build_walls(maze)

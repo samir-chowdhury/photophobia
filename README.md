@@ -1,21 +1,25 @@
 # photophobia
 A place where Light causes pain, and Darkness brings solace.
 
-Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and [raylib](https://www.raylib.com). Light drains your composure and darkness restores it. Each run takes you through randomly generated maze rooms, each bigger than the last, collecting shards hidden in the light, choosing upgrades between rooms and facing a boss at the end.
+Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and [raylib](https://www.raylib.com). Light drains your composure and darkness restores it. Each run is three acts of randomly generated maze rooms, collecting shards hidden in the light and choosing upgrades between rooms, and every act ends in a boss fight with its own way to win.
 
 ## How to play
 
+- **Acts:** a run is 12 rooms in three acts. Each act is 3 maze rooms and then a boss (rooms 4, 8 and 12). Within an act every room is bigger and busier than the last, and each act starts a step harder than the one before. Beating a boss restores your composure and offers an upgrade before the next act; beating the third wins the run.
 - **Composure** is your health. It drains while you stand in any light and recovers in darkness. When it runs out, the run ends, but you can retry the room you died in: the same room, with the composure and upgrades you had when you entered it. Walls block light, so a wall between you and a light keeps you in darkness.
-- **Mazes:** every room is a randomly carved maze of narrow corridors, with a few loops so you can double back around danger. The first room fits on one screen. Each room after it adds more corridors, and the camera follows you.
+- **Mazes:** every room is a randomly carved maze of narrow corridors, with a few loops so you can double back around danger. The first room fits on one screen. Later rooms add more corridors, and the camera follows you.
 - **Shards:** each room hides 3 shards, each inside a pool of light in an open chamber. Collect them all to open the exit on the right edge of the maze, placed as far along the corridors from the start as possible. Arrows at the edge of the screen point to shards you cannot see, and to the exit once it opens.
-- **Lantern bearers** guard posts in the maze, patrolling back and forth along a short route with their own light. Rooms 1 to 4 have 1, 2, 3 and 4 of them. If they can see you standing in light, with no wall in the way, they chase you through the corridors. Stay out of sight in darkness for a moment to lose them. They cannot be fought.
+- **Lantern bearers** guard posts in the maze, patrolling back and forth along a short route with their own light. Act 1's rooms have 1, 2 and 3 of them, act 2's 2, 3 and 4, and act 3's 3, 4 and 5. If they can see you standing in light, with no wall in the way, they chase you through the corridors. Stay out of sight in darkness for a moment to lose them. They cannot be fought.
 - **Shades** lurk in the darkness and hunt you through the maze once they can see you, but they can never enter light. Their touch costs composure. Strike them twice to bring them down, and each one you bring down gives composure back (lifesteal). Dashing passes straight through them. Striking down the last shade in a room plays a short slow-motion moment that zooms in on the final blow.
-- **Moths** circle the lights from room 2 on (1, 2, then 3 of them). When they see you standing in any light, they leave their light and dive at you through the corridors; back in darkness, they flutter home. Their touch costs a little composure, and one strike swats them.
+- **Moths** circle the lights from room 2 on, one more in each harder room (up to 4). When they see you standing in any light, they leave their light and dive at you through the corridors; back in darkness, they flutter home. Their touch costs a little composure, and one strike swats them.
 - **Strike:** J swings in the direction you are facing, and a left click swings towards the mouse. Strikes hurt shades and moths.
 - **Dash:** you have a short dash with 2 charges. Charges only come back while you are in darkness.
-- **Upgrades:** after each of the first 4 rooms, choose 1 of 3 random upgrades. Upgrades last until the run ends.
-- **Unlocks:** four more upgrades join the pool for good as you progress across runs: Long Reach (reach room 2), Swift Strike (room 3), Thick Skin (room 4) and Shroud (beat the Beacon). Your best room and wins are shown on the title screen and saved in `progress.cfg`.
-- **The Beacon:** room 5 is the boss, a lamp that sweeps beams of light around a large arena. Pillars block the beams and leave shadows to hide in. Stay in the pool of light around each of its 4 wicks for a moment to snuff it out; the snuffing starts as soon as you step into the pool, and a ring round the pool shows how close it is. The fight opens with a short introduction (Space, J or Enter skips it), and once the last wick is out the Beacon is exposed: its core light shrinks and you can strike it. Its beams keep sweeping, so time your approach. Five strikes make it shake, burst and go dark, which wins the run.
+- **Upgrades:** after every room except the last, bosses included, choose 1 of 3 random upgrades. Upgrades last until the run ends.
+- **Unlocks:** four more upgrades join the pool for good as you progress across runs: Long Reach (reach room 2), Swift Strike (room 3), Thick Skin (room 4, the Beacon) and Shroud (win a run). Your best room and wins are shown on the title screen and saved in `progress.cfg`.
+- **Bosses:** each fight opens with a short introduction naming the boss and how to beat it (Space, J or Enter skips it), and its health shows at the top of the screen. A line under it flashes whenever a strike would land.
+- **The Beacon** (room 4): a lamp that sweeps beams of light around a large arena. Pillars block the beams and leave shadows to hide in. Stay in the pool of light around each of its 4 wicks for a moment to snuff it out; the snuffing starts as soon as you step into the pool, and a ring round the pool shows how close it is. The fight opens with a short introduction (Space, J or Enter skips it), and once the last wick is out the Beacon is exposed: its core light shrinks and you can strike it. Its beams keep sweeping, so time your approach. Five strikes make it shake, burst and go dark.
+- **The Lamplighter** (room 8): a giant lantern bearer that walks a loop round a walled island in a dark arena. It only sees forward: if you are lit in front of it, with no wall in the way, it spots you and chases you until it loses sight of you for a moment. Its lantern throws a cone of light ahead of it, so walking up to its face always gives you away. You can only hurt it with a strike from behind while it has not noticed you; a strike to its face, or while it chases you, is blocked and gives you away. Each strike that lands makes it reel and then chase you, and makes it walk faster. Three shades roam the arena: strike them down for composure if you need it. Four strikes bring the Lamplighter down.
+- **The Hollow** (room 12): a giant shade that hunts you everywhere. In darkness it is only a shadow and strikes pass through it. Strike a cold brazier to light it; it burns for 9 seconds (strike it again to keep it going). Inside a brazier's light the Hollow turns solid and slow, and your strikes land, but each hit throws it back and it swallows that brazier's light, so you need another fire for the next. The light drains you as usual, its touch hurts, two shades share the arena, and it speeds up with every hit. Six strikes end the run in victory.
 
 ## Controls
 
@@ -23,7 +27,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | --- | --- |
 | WASD | Move |
 | Space | Dash |
-| J or left click | Strike (J aims where you face, a click aims at the mouse); hurts shades, moths and the exposed Beacon |
+| J or left click | Strike (J aims where you face, a click aims at the mouse); hurts shades, moths and bosses when they can be struck, and lights the Hollow's braziers |
 | 1, 2, 3 or click | Choose an upgrade |
 | Esc | Pause and resume (the game also pauses when its window loses focus). Quits from the title and end screens, and goes back from the settings |
 | Settings | Settings, from the title or pause menu: Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |
@@ -77,11 +81,12 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `shade.odin`, `attack.odin` | Shades and the player's strike |
 | `upgrades.odin` | Run stats and upgrades |
 | `progress.odin` | Progress across runs (best room, wins), upgrade unlocks, saved in `progress.cfg` |
-| `boss.odin` | The Beacon |
-| `boss_cinematics.odin` | The Beacon's introduction and defeat |
+| `boss.odin` | What every boss shares: which boss each act has, health, strikes, the header |
+| `beacon.odin`, `lamplighter.odin`, `hollow.odin` | The three bosses |
+| `boss_cinematics.odin` | Every boss's introduction and defeat, and moving on to the next act |
 | `draw.odin` | Drawing for rooms, HUD and menus |
 | `indicators.odin` | Arrows at the screen edge pointing to shards, the exit and wicks out of sight |
-| `sprites.odin` | Character art (player, shades, moths, lantern bearers, the Beacon), drawn from curves in code |
+| `sprites.odin` | Character art (player, shades, moths, lantern bearers, the Beacon; the Lamplighter and the Hollow are giant bearers and shades), drawn from curves in code |
 | `lights.odin` | Animated drawing for lights, blocked by walls: breathing glow, lantern flicker, edge ring and drifting dust |
 | `finisher.odin` | The slow-motion zoom when the last shade in a room falls |
 | `effects.odin` | Light glow, particles and fades |
@@ -93,4 +98,4 @@ Gameplay numbers are constants at the top of each file, under `Tunable values`.
 
 ## Debug key
 
-While `DEBUG_KEYS` is `true` in `main.odin`, pressing **B** during a room jumps straight to the boss. Set it to `false` to remove the shortcut from the build.
+While `DEBUG_KEYS` is `true` in `main.odin`, pressing **B** during a maze room jumps straight to the end of its act's boss. Set it to `false` to remove the shortcut from the build.

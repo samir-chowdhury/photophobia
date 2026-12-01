@@ -11,8 +11,8 @@ import rl "vendor:raylib"
 
 // --- Tunable values ---
 ENEMIES_IN_FIRST_ROOM   :: 1
-ROOMS_PER_EXTRA_ENEMY   :: 1 // rooms 1 to 4 have 1, 2, 3 and 4, as the mazes grow
-MAX_ENEMIES             :: ENEMIES_IN_FIRST_ROOM + (ROOMS_PER_RUN - 2) / ROOMS_PER_EXTRA_ENEMY
+ROOMS_PER_EXTRA_ENEMY   :: 1 // difficulty 1 to 5 has 1 to 5, as the mazes grow (see room_difficulty)
+MAX_ENEMIES             :: ENEMIES_IN_FIRST_ROOM + (MAX_DIFFICULTY - 1) / ROOMS_PER_EXTRA_ENEMY
 
 ENEMY_LIGHT_RADIUS :: 85.0  // the lantern's light, which drains composure
 ENEMY_WANDER_SPEED :: 70.0  // pixels per second, while patrolling
@@ -44,12 +44,17 @@ Enemy :: struct {
 	unseen_time:   f32, // seconds since a chasing enemy last saw the player
 }
 
+enemies_for_room :: proc(room: int) -> int {
+	if is_boss_room_number(room) do return 0
+	return ENEMIES_IN_FIRST_ROOM + (room_difficulty(room) - 1) / ROOMS_PER_EXTRA_ENEMY
+}
+
 // Posts this room's enemies at cells far enough from the spawn that the
 // player is never caught the moment a room starts. Each one patrols between
 // its post and another cell a few steps away.
 place_enemies :: proc(game: ^Game, spawn: rl.Vector2) {
 	maze := &game.maze
-	target := ENEMIES_IN_FIRST_ROOM + (game.room - 1) / ROOMS_PER_EXTRA_ENEMY
+	target := enemies_for_room(game.room)
 	from_spawn := maze_distances(maze, cell_of(maze, spawn))
 	patrol_cells := ENEMY_PATROL_CELLS
 	game.enemy_count = 0

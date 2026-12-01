@@ -17,8 +17,8 @@ when ODIN_TEST {
 
 	@(test)
 	test_shades_spawn_in_darkness_away_from_player :: proc(t: ^testing.T) {
-		for room in 1 ..= BOSS_ROOM {
-			for _ in 0 ..< 100 {
+		for room in 1 ..= ROOMS_PER_RUN {
+			for _ in 0 ..< 40 {
 				game := test_game_in_room(room)
 				testing.expect_value(t, game.shade_count, shades_for_room(room))
 				for shade in game.shades[:game.shade_count] {

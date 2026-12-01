@@ -48,10 +48,12 @@ HEAL_RING_LIFE     :: 0.4
 HEAL_RING_COLOR    :: rl.Color{170, 140, 230, 255}
 
 // Being touched by a shade flashes red at the screen edges, like the light glow.
-// The Beacon's defeat: a shower of embers as the last wick goes out, then a
+// A boss's defeat: a shower of embers as it is struck down, then a
 // burst of light, two great rings and a white flash when it shatters.
 BOSS_FAIL_SPARKS     :: 24
-BOSS_HIT_SPARKS      :: 12 // when a strike lands on the exposed Beacon
+BOSS_HIT_SPARKS      :: 12 // when a strike lands on a boss
+BOSS_BLOCK_SPARKS    :: 6  // when a strike reaches a boss but cannot hurt it
+BOSS_BLOCK_COLOR     :: rl.Color{150, 140, 170, 255}
 BOSS_SHATTER_SPARKS  :: 70
 BOSS_SHATTER_SPEED   :: [2]f32{150, 520}
 BOSS_SHATTER_LIFE    :: 1.1
@@ -156,18 +158,32 @@ update_effects :: proc(effects: ^Effects, game: ^Game, dt: f32) {
 		spawn_particle(effects, Particle{kind = .Ring, position = BOSS_CENTER, life = 0.6, max_life = 0.6, size = BOSS_CORE_LIGHT_RADIUS, color = WICK_FLAME_COLOR})
 	}
 	if .Boss_Hit in game.events {
-		burst(effects, BOSS_CENTER, BOSS_HIT_SPARKS, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, BOSS_SHATTER_COLOR)
+		burst(effects, game.boss.position, BOSS_HIT_SPARKS, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, BOSS_SHATTER_COLOR)
 	}
 	if .Boss_Defeated in game.events {
-		burst(effects, BOSS_CENTER, BOSS_FAIL_SPARKS, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, WICK_FLAME_COLOR)
+		burst(effects, game.boss.position, BOSS_FAIL_SPARKS, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, WICK_FLAME_COLOR)
 	}
 	if .Boss_Shattered in game.events {
-		burst(effects, BOSS_CENTER, BOSS_SHATTER_SPARKS, BOSS_SHATTER_SPEED, BOSS_SHATTER_LIFE, WICK_SPARK_SIZE + 1, BOSS_SHATTER_COLOR)
-		burst(effects, BOSS_CENTER, BOSS_FAIL_SPARKS, BOSS_SHATTER_SPEED, BOSS_SHATTER_LIFE, WICK_SPARK_SIZE, WICK_FLAME_COLOR)
+		burst(effects, game.boss.position, BOSS_SHATTER_SPARKS, BOSS_SHATTER_SPEED, BOSS_SHATTER_LIFE, WICK_SPARK_SIZE + 1, BOSS_SHATTER_COLOR)
+		burst(effects, game.boss.position, BOSS_FAIL_SPARKS, BOSS_SHATTER_SPEED, BOSS_SHATTER_LIFE, WICK_SPARK_SIZE, WICK_FLAME_COLOR)
 		for life in ([2]f32{0.7, 1.1}) {
-			spawn_particle(effects, Particle{kind = .Ring, position = BOSS_CENTER, life = life, max_life = life, size = BOSS_SHATTER_RING, color = BOSS_SHATTER_COLOR})
+			spawn_particle(effects, Particle{kind = .Ring, position = game.boss.position, life = life, max_life = life, size = BOSS_SHATTER_RING, color = BOSS_SHATTER_COLOR})
 		}
 		start_fade(effects, rl.WHITE, BOSS_SHATTER_FLASH)
+	}
+	// The Hollow's braziers, which have no list of their own here: the boss
+	// notes where the change happened.
+	if game.boss.kind == .Hollow && is_boss_room(game) {
+		if .Wick_Snuffed in game.events {
+			burst(effects, game.boss.spark_at, WICK_SPARK_COUNT, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, WICK_FLAME_COLOR)
+		}
+		if .Brazier_Lit in game.events {
+			burst(effects, game.boss.spark_at, WICK_SPARK_COUNT, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, BRAZIER_FLAME_CORE)
+			spawn_particle(effects, Particle{kind = .Ring, position = game.boss.spark_at, life = WICK_RING_LIFE, max_life = WICK_RING_LIFE, size = WICK_RING_RADIUS, color = WICK_FLAME_COLOR})
+		}
+	}
+	if .Boss_Blocked in game.events {
+		burst(effects, game.boss.position, BOSS_BLOCK_SPARKS, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, BOSS_BLOCK_COLOR)
 	}
 	effects.hurt = max(0, effects.hurt - dt / HURT_FLASH_TIME)
 

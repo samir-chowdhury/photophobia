@@ -5,6 +5,10 @@ package main
 @(require) import rl "vendor:raylib"
 
 when ODIN_TEST {
+	BEACON_ROOM      :: ROOMS_PER_ACT
+	LAMPLIGHTER_ROOM :: 2 * ROOMS_PER_ACT
+	HOLLOW_ROOM      :: 3 * ROOMS_PER_ACT
+
 	// A point `dist` pixels from the Beacon at `deg` degrees (raylib's clockwise convention).
 	test_at_angle :: proc(deg, dist: f32) -> rl.Vector2 {
 		r := math.to_radians(deg)
@@ -47,7 +51,7 @@ when ODIN_TEST {
 
 	@(test)
 	test_boss_arena :: proc(t: ^testing.T) {
-		game := test_game_in_room(BOSS_ROOM)
+		game := test_game_in_room(BEACON_ROOM)
 		testing.expect_value(t, game.enemy_count, 0)
 		testing.expect_value(t, game.light_zone_count, 0)
 		testing.expect(t, !is_lit(&game, game.player.position), "spawn is lit")
@@ -77,7 +81,7 @@ when ODIN_TEST {
 	// pool starts to light them.
 	@(test)
 	test_snuffing_starts_at_the_pool_edge :: proc(t: ^testing.T) {
-		game := test_game_in_room(BOSS_ROOM)
+		game := test_game_in_room(BEACON_ROOM)
 		wick := game.boss.wicks[0].position
 		away := rl.Vector2Normalize(BOSS_SPAWN - wick) // towards open floor, away from the beams' center
 
@@ -93,7 +97,7 @@ when ODIN_TEST {
 
 	@(test)
 	test_snuffing_wicks_wins :: proc(t: ^testing.T) {
-		game := test_game_in_room(BOSS_ROOM)
+		game := test_game_in_room(BEACON_ROOM)
 
 		// Stepping off early resets the timer.
 		game.player.position = game.boss.wicks[0].position
@@ -118,8 +122,10 @@ when ODIN_TEST {
 		testing.expect(t, !game.boss.defeated, "beaten without being struck")
 
 		// Struck down from just outside its shrunken core light, it starts
-		// the defeat scene; the run is won when that ends, with the Beacon
-		// bursting partway through.
+		// the defeat scene. When that ends, with the Beacon bursting partway
+		// through, act 1 is cleared: composure comes back and an upgrade is
+		// offered.
+		game.composure = 30
 		test_strike_beacon_down(&game)
 		testing.expect(t, game.boss.defeated, "the defeat should have started")
 		testing.expect(t, .Boss_Defeated in game.events, "no defeat event")
@@ -134,14 +140,16 @@ when ODIN_TEST {
 			frames += 1
 		}
 		testing.expect(t, shattered, "the Beacon never burst")
-		testing.expect_value(t, game.state, Game_State.Run_Won)
-		testing.expect(t, .Run_Won in game.events, "no win event")
+		testing.expect_value(t, game.state, Game_State.Choosing_Upgrade)
+		testing.expect(t, .Act_Cleared in game.events, "no act cleared event")
+		testing.expect_value(t, game.composure, game.stats.composure_max)
 		testing.expectf(t, math.abs(f32(frames) * TEST_DT - BOSS_DEFEAT_TIME) <= 1.5 * TEST_DT, "the defeat took %v s", f32(frames) * TEST_DT)
 	}
 
 	// Strikes the Beacon from the left until it falls, standing just outside
 	// its exposed core light.
 	test_strike_beacon_down :: proc(game: ^Game) {
+		game.boss.intro_left = 0 // strikes do nothing during the intro
 		game.player.position = BOSS_CENTER - {BOSS_EXPOSED_LIGHT_RADIUS + 5, 0}
 		for game.boss.health > 0 && !game.boss.defeated {
 			game.events = {}
@@ -153,14 +161,14 @@ when ODIN_TEST {
 
 	@(test)
 	test_striking_the_beacon :: proc(t: ^testing.T) {
-		game := test_game_in_room(BOSS_ROOM)
+		game := test_game_in_room(BEACON_ROOM)
 		game.boss.intro_left = 0
 
 		// Before the wicks are out, strikes do nothing.
 		game.player.position = BOSS_CENTER - {BOSS_EXPOSED_LIGHT_RADIUS + 5, 0}
 		try_start_attack(&game.player, {1, 0})
 		strike_boss(&game)
-		testing.expect_value(t, game.boss.health, BOSS_HEALTH)
+		testing.expect_value(t, game.boss.health, BEACON_HEALTH)
 
 		// Exposed: its core light shrinks so it can be struck from outside it.
 		game.boss.exposed = true
@@ -168,7 +176,7 @@ when ODIN_TEST {
 		game.player.attack_cooldown = 0
 		try_start_attack(&game.player, {1, 0})
 		strike_boss(&game)
-		testing.expect_value(t, game.boss.health, BOSS_HEALTH - 1)
+		testing.expect_value(t, game.boss.health, BEACON_HEALTH - 1)
 		testing.expect(t, .Boss_Hit in game.events, "no hit event")
 		testing.expect(t, game.boss.hit_flash > 0, "no flash")
 
@@ -176,12 +184,12 @@ when ODIN_TEST {
 		game.player.attack_cooldown = 0
 		try_start_attack(&game.player, {-1, 0})
 		strike_boss(&game)
-		testing.expect_value(t, game.boss.health, BOSS_HEALTH - 1)
+		testing.expect_value(t, game.boss.health, BEACON_HEALTH - 1)
 		game.player.position = BOSS_CENTER - {ATTACK_RANGE + BOSS_BODY_RADIUS + 10, 0}
 		game.player.attack_cooldown = 0
 		try_start_attack(&game.player, {1, 0})
 		strike_boss(&game)
-		testing.expect_value(t, game.boss.health, BOSS_HEALTH - 1)
+		testing.expect_value(t, game.boss.health, BEACON_HEALTH - 1)
 
 		// The last strike starts the defeat, once.
 		test_strike_beacon_down(&game)
@@ -192,7 +200,7 @@ when ODIN_TEST {
 	// The intro freezes the room until it ends, and a skip key ends it at once.
 	@(test)
 	test_boss_intro :: proc(t: ^testing.T) {
-		game := test_game_in_room(BOSS_ROOM)
+		game := test_game_in_room(BEACON_ROOM)
 		testing.expect_value(t, game.boss.intro_left, f32(BOSS_INTRO_TIME))
 		testing.expect(t, update_boss_cinematics(&game, TEST_DT, false), "the intro should freeze the room")
 		testing.expect_value(t, room_camera(&game).target, BOSS_CENTER) // still holding on the Beacon
@@ -202,14 +210,14 @@ when ODIN_TEST {
 		testing.expectf(t, math.abs(f32(frames) * TEST_DT - BOSS_INTRO_TIME) <= 1.5 * TEST_DT, "the intro took %v s", f32(frames) * TEST_DT)
 		testing.expect(t, !update_boss_cinematics(&game, TEST_DT, false), "the room should run after the intro")
 
-		game = test_game_in_room(BOSS_ROOM)
+		game = test_game_in_room(BEACON_ROOM)
 		update_boss_cinematics(&game, TEST_DT, true)
 		testing.expect_value(t, game.boss.intro_left, f32(0))
 	}
 
 	@(test)
 	test_room_before_boss_leads_to_it :: proc(t: ^testing.T) {
-		game := test_game_in_room(BOSS_ROOM - 1)
+		game := test_game_in_room(BEACON_ROOM - 1)
 		game.shards_collected = SHARDS_PER_ROOM
 		game.player.position = {game.exit.x + 5, game.exit.y + 5}
 		try_exit(&game)

@@ -19,8 +19,8 @@ when ODIN_TEST {
 
 	@(test)
 	test_moth_counts :: proc(t: ^testing.T) {
-		expected := [BOSS_ROOM]int{0, 1, 2, 3, 0}
-		for room in 1 ..= BOSS_ROOM {
+		expected := [ROOMS_PER_RUN]int{0, 1, 2, 0, 1, 2, 3, 0, 2, 3, 4, 0}
+		for room in 1 ..= ROOMS_PER_RUN {
 			game := test_game_in_room(room)
 			testing.expect_value(t, game.moth_count, expected[room - 1])
 			for moth in game.moths[:game.moth_count] {

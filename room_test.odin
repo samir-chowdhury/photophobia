@@ -4,17 +4,18 @@ package main
 @(require) import rl "vendor:raylib"
 
 when ODIN_TEST {
-	ROOM_TEST_TRIALS :: 500 // rooms generated per room number
+	ROOM_TEST_TRIALS :: 200 // rooms generated per room number
 
 	@(test)
 	test_rooms_are_fair :: proc(t: ^testing.T) {
-		for room in 1 ..< BOSS_ROOM {
+		for room in 1 ..= ROOMS_PER_RUN {
+			if is_boss_room_number(room) do continue
 			for _ in 0 ..< ROOM_TEST_TRIALS {
 				game := test_game_in_room(room)
 				maze := &game.maze
 				size := maze_world_size(maze^)
 				lights := game.light_zones[:game.light_zone_count]
-				target := LIGHTS_IN_FIRST_ROOM + (room - 1) * LIGHTS_ADDED_PER_ROOM
+				target := LIGHTS_IN_FIRST_ROOM + (room_difficulty(room) - 1) * LIGHTS_ADDED_PER_ROOM
 				testing.expect_value(t, game.light_zone_count, target)
 				testing.expect(t, !is_lit(&game, game.player.position), "spawn is lit")
 				testing.expect(t, !rect_hits_wall(maze, player_rectangle(game.player)), "spawn is inside a wall")
@@ -42,16 +43,25 @@ when ODIN_TEST {
 		}
 	}
 
-	// Each room is bigger than the one before, and the first fits the window
-	// exactly, so its camera never moves.
+	// Each maze room is bigger than the one before it in its act, each act
+	// starts bigger than the last, and the first room fits the window exactly,
+	// so its camera never moves.
 	@(test)
 	test_rooms_grow :: proc(t: ^testing.T) {
-		previous: rl.Vector2
-		for room in 1 ..< BOSS_ROOM {
-			game := test_game_in_room(room)
-			size := maze_world_size(game.maze)
-			testing.expect(t, size.x > previous.x && size.y > previous.y, "room did not grow")
-			previous = size
+		previous_act_start: rl.Vector2
+		for act in 1 ..= ACTS_PER_RUN {
+			previous: rl.Vector2
+			first := (act - 1) * ROOMS_PER_ACT + 1
+			for room in first ..< first + ROOMS_PER_ACT - 1 {
+				game := test_game_in_room(room)
+				size := maze_world_size(game.maze)
+				testing.expect(t, size.x > previous.x && size.y > previous.y, "room did not grow within its act")
+				if room == first {
+					testing.expect(t, size.x > previous_act_start.x && size.y > previous_act_start.y, "act did not start bigger")
+					previous_act_start = size
+				}
+				previous = size
+			}
 		}
 		game := test_game_in_room(1)
 		start := room_camera(&game).target

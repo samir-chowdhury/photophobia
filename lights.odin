@@ -40,6 +40,7 @@ LIGHT_BASE_RAYS   :: 72     // evenly spaced rays, which keep unblocked edges ro
 LIGHT_CORNER_NUDGE :: 0.002 // radians either side of a wall corner for the extra rays
 MAX_LIGHT_WALLS   :: 64     // walls near one light that are considered
 MAX_LIGHT_RAYS    :: LIGHT_BASE_RAYS + MAX_LIGHT_WALLS * 4 * 3
+LIGHT_CONE_RAYS   :: 40     // rays across a cone of light (see draw_light_cone)
 
 LIGHT_CORE_COLOR :: rl.Color{255, 252, 235, 120}
 LIGHT_MOTE_COLOR :: rl.Color{255, 248, 220, 200}
@@ -251,6 +252,51 @@ draw_light_motes :: proc(shape: ^Light_Shape, radius, seed, t: f32) {
 		twinkle := 0.5 + 0.5 * math.sin(t * (1.5 + a * 2) + b * 6)
 		size := LIGHT_MOTE_SIZE[0] + (LIGHT_MOTE_SIZE[1] - LIGHT_MOTE_SIZE[0]) * b
 		rl.DrawCircleV(position, size, scale_alpha(LIGHT_MOTE_COLOR, twinkle))
+	}
+}
+
+// Draws a cone of light from `center`, pointing at `angle` (degrees, raylib's
+// convention) and `half_angle` either side, out to `length`, stopped by the
+// walls of `maze` like every other light. It is a fan of rays, shaded from
+// `inner` at the center to `outer` at full length, flickering like a flame.
+draw_light_cone :: proc(maze: ^Maze, center: rl.Vector2, angle, half_angle, length: f32, inner, outer: rl.Color, seed: f32) {
+	t := seconds()
+	flicker := 1 + LIGHT_FLICKER_AMOUNT * (math.sin(t * 9.1 + seed) + math.sin(t * 13.7 + seed * 2.3) * 0.6) / 2
+	walls: [MAX_LIGHT_WALLS]rl.Rectangle
+	wall_count := 0
+	bounds := box_around(center, length)
+	for wall in maze.walls[:maze.wall_count] {
+		if wall_count >= MAX_LIGHT_WALLS do break
+		if rl.CheckCollisionRecs(wall, bounds) {
+			walls[wall_count] = wall
+			wall_count += 1
+		}
+	}
+
+	points: [LIGHT_CONE_RAYS + 1]rl.Vector2
+	colors: [LIGHT_CONE_RAYS + 1]rl.Color
+	for i in 0 ..= LIGHT_CONE_RAYS {
+		ray_angle := (angle - half_angle + 2 * half_angle * f32(i) / LIGHT_CONE_RAYS) * math.RAD_PER_DEG
+		direction := rl.Vector2{math.cos(ray_angle), math.sin(ray_angle)}
+		reach := cast_ray(center, direction, length, walls[:wall_count])
+		points[i] = center + direction * reach
+		colors[i] = scale_alpha(rl.ColorLerp(inner, outer, reach / length), flicker)
+	}
+	core := scale_alpha(inner, flicker)
+	rlgl.CheckRenderBatchLimit(LIGHT_CONE_RAYS * 3)
+	rlgl.Begin(rlgl.TRIANGLES)
+	defer rlgl.End()
+	for i in 0 ..< LIGHT_CONE_RAYS {
+		a, b := points[i], points[i + 1]
+		color_a, color_b := colors[i], colors[i + 1]
+		cross := (a.x - center.x) * (b.y - center.y) - (a.y - center.y) * (b.x - center.x)
+		if cross > 0 {
+			a, b = b, a
+			color_a, color_b = color_b, color_a
+		}
+		light_vertex(center, core)
+		light_vertex(a, color_a)
+		light_vertex(b, color_b)
 	}
 }
 

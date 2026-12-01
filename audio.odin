@@ -134,6 +134,26 @@ event_tones := [Game_Event][]Tone {
 		{.Noise, 0, 0, 0, 0.35, 0.3, 0.01},
 		{.Sine, 220, 110, 0, 0.4, 0.3, 0.005},
 	},
+	// A soft rising whoosh as a brazier catches.
+	.Brazier_Lit = {
+		{.Noise, 0, 0, 0, 0.4, 0.3, 0.03},
+		{.Triangle, 150, 300, 0, 0.4, 0.22, 0.02},
+	},
+	// Two sharp rising notes: the Lamplighter has seen you.
+	.Boss_Alerted = {
+		{.Square, 440, 440, 0, 0.12, 0.14, 0.002},
+		{.Square, 660, 660, 0.13, 0.18, 0.14, 0.002},
+	},
+	// A dull, empty knock: the strike reached the boss but did nothing.
+	.Boss_Blocked = {
+		{.Noise, 0, 0, 0, 0.06, 0.25, 0.002},
+		{.Square, 140, 120, 0, 0.1, 0.1, 0.002},
+	},
+	// The run's rising chord, shorter, between acts.
+	.Act_Cleared = {
+		{.Triangle, 392, 392, 0, 0.4, 0.22, 0.005},
+		{.Triangle, 523, 523, 0.12, 0.5, 0.22, 0.005},
+	},
 	// A glassy crack and a falling hum as the last wick goes out and the
 	// Beacon's light shrinks back.
 	.Boss_Exposed = {
@@ -141,18 +161,18 @@ event_tones := [Game_Event][]Tone {
 		{.Triangle, 660, 165, 0, 0.9, 0.25, 0.01},
 		{.Sine, 110, 70, 0.1, 0.8, 0.25, 0.05},
 	},
-	// A heavy, ringing clang as a strike lands on the Beacon.
+	// A heavy, ringing clang as a strike lands on a boss.
 	.Boss_Hit = {
 		{.Noise, 0, 0, 0, 0.08, 0.3, 0.002},
 		{.Square, 220, 180, 0, 0.25, 0.12, 0.002},
 		{.Sine, 880, 820, 0, 0.5, 0.18, 0.003},
 	},
-	// A low rumble as the Beacon is struck down and starts to fail.
+	// A low rumble as a boss is struck down and starts to fail.
 	.Boss_Defeated = {
 		{.Sine, 70, 45, 0, 1.6, 0.4, 0.2},
 		{.Noise, 0, 0, 0, 1.4, 0.15, 0.3},
 	},
-	// A deep boom and a shattering hiss as the Beacon bursts.
+	// A deep boom and a shattering hiss as a boss bursts.
 	.Boss_Shattered = {
 		{.Sine, 120, 30, 0, 1.8, 0.45, 0.004},
 		{.Noise, 0, 0, 0, 1.2, 0.3, 0.004},

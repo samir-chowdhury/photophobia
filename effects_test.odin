@@ -48,7 +48,7 @@ when ODIN_TEST {
 
 		// The boss room's shards are all marked collected, but entering it is not a burst.
 		for _ in 0 ..< 60 do update_effects(&e, &game, TEST_DT)
-		game.room = BOSS_ROOM
+		game.room = BEACON_ROOM
 		generate_room(&game)
 		update_effects(&e, &game, TEST_DT)
 		testing.expect_value(t, e.particle_count, 0)

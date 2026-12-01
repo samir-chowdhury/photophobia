@@ -3,230 +3,135 @@ package main
 import "core:math"
 import rl "vendor:raylib"
 
-// The last room of a run is the boss: the Beacon, a great lamp in the middle
-// of the arena that sweeps beams of light around the room. The player cannot
-// fight it directly. Instead they snuff out its wicks by staying in each
-// wick's pool of light for a moment. Every wick snuffed makes the beams turn faster, and after
-// BOSS_SECOND_BEAM_AFTER wicks a second beam appears opposite the first.
-// Snuffing the last wick exposes the Beacon: its core light shrinks, and
-// the player can then strike it. Its beams keep sweeping, so getting close
-// still means timing the approach between them. Striking it down plays its
-// defeat and wins the run.
+// The last room of each act is a boss, and each one is beaten a different
+// way:
 //
-// The arena is bigger than the window, so the camera follows the player, and
-// pillars stand around it. A pillar blocks the beams, leaving a shadow behind
-// it to hide in as a beam sweeps past.
+// - Act 1, the Beacon (beacon.odin): snuff its four wicks, then strike it.
+// - Act 2, the Lamplighter (lamplighter.odin): strike it from behind without
+//   being seen.
+// - Act 3, the Hollow (hollow.odin): light braziers and catch it in their
+//   light, the only place it can be struck.
+//
+// Every fight opens with an intro and ends with a defeat scene
+// (boss_cinematics.odin). Beating the last boss wins the run. Beating the
+// others restores composure and offers an upgrade before the next act.
+//
+// This file holds what every boss shares and hands the rest to its own file.
 
 // --- Tunable values ---
-BOSS_ROOM   :: ROOMS_PER_RUN
-BOSS_NAME   :: "THE BEACON"
-BOSS_ARENA_COLS :: 15 // in maze cells
-BOSS_ARENA_ROWS :: 9
-BOSS_CENTER :: rl.Vector2{BOSS_ARENA_COLS * MAZE_CELL / 2, BOSS_ARENA_ROWS * MAZE_CELL / 2}
-BOSS_SPAWN  :: rl.Vector2{MAZE_CELL / 2, BOSS_ARENA_ROWS * MAZE_CELL / 2}
+BOSS_HIT_FLASH_TIME :: 0.18 // seconds a boss flashes and shudders after a strike
+BOSS_HIT_SHAKE      :: 5.0  // pixels it shudders when struck
 
-// Pillars sit on the corners between cells or along the lines between them,
-// so they never cover a cell's center. The slabs left and right of the
-// Beacon shade the spawn and its mirror image.
-@(rodata)
-BOSS_PILLARS := [MAX_PILLARS]rl.Rectangle {
-	{532, 308, 56, 56}, {1092, 308, 56, 56}, {532, 644, 56, 56}, {1092, 644, 56, 56}, // around the Beacon
-	{320, 400, 32, 208}, {1328, 400, 32, 208}, // left and right slabs
-	{736, 208, 208, 32}, {736, 768, 208, 32}, // top and bottom slabs
+Boss_Kind :: enum {
+	Beacon,
+	Lamplighter,
+	Hollow,
+}
+#assert(len(Boss_Kind) == ACTS_PER_RUN) // one boss per act
+#assert(LAMPLIGHTER_SHADES <= MAX_SHADES)
+
+Boss_Info :: struct {
+	name:     cstring,
+	subtitle: cstring, // under the name during the intro: how to beat it
+	prompt:   cstring, // flashes under its health while it can be struck
+	health:   int,     // strikes that land before it falls
+	shades:   int,     // shades sharing its arena
 }
 
-BOSS_BODY_RADIUS       :: 40.0
-BOSS_CORE_LIGHT_RADIUS :: 120.0 // light around the Beacon itself
-BOSS_EXPOSED_LIGHT_RADIUS :: 75.0 // the core light once every wick is out, small enough to strike from outside it
-BOSS_HEALTH            :: 5    // strikes to bring down the exposed Beacon
-BOSS_HIT_FLASH_TIME    :: 0.18 // seconds the Beacon flashes and shudders after a strike
-BOSS_HIT_SHAKE         :: 5.0  // pixels it shudders when struck
-
-// The exposed Beacon can be struck from just outside its core light.
-#assert(ATTACK_RANGE + BOSS_BODY_RADIUS > BOSS_EXPOSED_LIGHT_RADIUS + PLAYER_SIZE / 2)
-
-// Beam angles are in degrees, measured the way raylib draws them: 0 points
-// right and angles grow clockwise on screen (because screen y points down).
-BOSS_BEAM_LENGTH        :: 1000.0 // reaches every corner of the arena from the center
-BOSS_BEAM_HALF_WIDTH    :: 14.0  // degrees either side of the beam's center line
-BOSS_BEAM_START_ANGLE   :: 0.0   // pointing right, away from the spawn on the left
-BOSS_SECOND_BEAM_AFTER  :: 2     // wicks snuffed before the second beam appears
-
-BOSS_WICK_COUNT        :: 4
-BOSS_WICK_POSITIONS    :: [BOSS_WICK_COUNT]rl.Vector2{{280, 280}, {1400, 280}, {280, 728}, {1400, 728}} // cell centers
-// Degrees per second, indexed by how many wicks have been snuffed so far.
-BOSS_BEAM_SPEEDS       :: [BOSS_WICK_COUNT]f32{40, 55, 60, 75}
-WICK_RADIUS            :: 14.0
-WICK_LIGHT_RADIUS      :: 70.0 // each lit wick sits in its own pool of light
-WICK_SNUFF_TIME        :: 1.0  // seconds in a wick's pool of light to put it out
+@(rodata)
+boss_info := [Boss_Kind]Boss_Info {
+	.Beacon      = {"THE BEACON", "Snuff its four wicks", "The Beacon is exposed. Strike it!", BEACON_HEALTH, 2},
+	.Lamplighter = {"THE LAMPLIGHTER", "Strike it from behind, unseen", "Its back is turned. Strike!", LAMPLIGHTER_HEALTH, LAMPLIGHTER_SHADES},
+	.Hollow      = {"THE HOLLOW", "Light the braziers: only light makes it solid", "The Hollow is solid. Strike it!", HOLLOW_HEALTH, 2},
+}
 
 // --- Data ---
-Wick :: struct {
-	position:       rl.Vector2,
-	snuff_progress: f32, // seconds stood on it; resets when the player steps off
-	snuffed:        bool,
-}
-
 Boss :: struct {
+	kind:        Boss_Kind,
+	position:    rl.Vector2, // its body; the Beacon stays at BOSS_CENTER, the others move
+	health:      int,        // strikes left before it falls
+	hit_flash:   f32,        // seconds left of the flash after a strike
+	spark_at:    rl.Vector2, // where its latest brazier changed, for the sparks
+	intro_left:  f32,  // seconds of the intro still to play (see boss_cinematics.odin)
+	defeated:    bool, // struck down, and the defeat is playing
+	defeat_time: f32,  // seconds since it was struck down
+
+	// The Beacon's (beacon.odin)
 	beam_angle:    f32, // degrees, see BOSS_BEAM_START_ANGLE
 	wicks:         [BOSS_WICK_COUNT]Wick,
 	wicks_snuffed: int,
 	exposed:       bool, // every wick is out, so it can be struck
-	health:        int,  // strikes left once exposed
-	hit_flash:     f32,  // seconds left of the flash after a strike
-	intro_left:    f32,  // seconds of the intro still to play (see boss_cinematics.odin)
-	defeated:      bool, // the last wick is out and the defeat is playing
-	defeat_time:   f32,  // seconds since the last wick went out
+
+	lamplighter: Lamplighter,
+	hollow:      Hollow,
 }
 
-is_boss_room :: proc(game: ^Game) -> bool {
-	return game.room == BOSS_ROOM
+// The boss at the end of a room's act.
+boss_kind_for_room :: proc(room: int) -> Boss_Kind {
+	return Boss_Kind(clamp(act_of_room(room) - 1, 0, len(Boss_Kind) - 1))
 }
 
-// Sets up the arena: an open floor with pillars. It has no regular lights,
-// shards, enemies or exit; the Beacon's own lights are checked separately by
-// is_in_boss_light.
+// Sets up the boss room for this act: the boss's own arena, with no regular
+// lights, shards, enemies, moths or exit, and its shades.
 generate_boss_room :: proc(game: ^Game) {
-	open_maze(&game.maze, BOSS_ARENA_COLS, BOSS_ARENA_ROWS)
-	build_walls(&game.maze, BOSS_PILLARS[:])
-	game.player = new_player(BOSS_SPAWN, game.stats.dash_charges_max)
+	kind := boss_kind_for_room(game.room)
 	game.light_zone_count = 0
 	game.enemy_count = 0
+	game.moth_count = 0
 	game.shards_collected = 0
 	for &shard in game.shards do shard = Shard{collected = true} // nothing to collect or draw
 
-	game.boss = Boss{beam_angle = BOSS_BEAM_START_ANGLE, health = BOSS_HEALTH, intro_left = BOSS_INTRO_TIME}
-	positions := BOSS_WICK_POSITIONS
-	for position, i in positions {
-		game.boss.wicks[i] = Wick{position = position}
+	game.boss = Boss{kind = kind, health = boss_info[kind].health, intro_left = BOSS_INTRO_TIME}
+	spawn: rl.Vector2
+	switch kind {
+	case .Beacon:      spawn = build_beacon_arena(game)
+	case .Lamplighter: spawn = build_lamplighter_arena(game)
+	case .Hollow:      spawn = build_hollow_arena(game)
 	}
-	place_shades(game, BOSS_SPAWN, shades_for_room(game.room))
-	game.moth_count = 0
+	game.player = new_player(spawn, game.stats.dash_charges_max)
+	place_shades(game, spawn, shades_for_room(game.room))
 }
 
-boss_beam_count :: proc(boss: Boss) -> int {
-	return boss.wicks_snuffed >= BOSS_SECOND_BEAM_AFTER ? 2 : 1
-}
-
-// The angle of beam `i`. A second beam points the opposite way from the first.
-boss_beam_angle :: proc(boss: Boss, i: int) -> f32 {
-	return boss.beam_angle + f32(i) * 180
-}
-
-// Turns the beams. The speed depends on how many wicks are already out.
-rotate_boss_beams :: proc(boss: ^Boss, dt: f32) {
-	speeds := BOSS_BEAM_SPEEDS
-	speed := speeds[min(boss.wicks_snuffed, BOSS_WICK_COUNT - 1)]
-	// Kept in 0..360 so the angle never grows large enough to lose precision.
-	boss.beam_angle = math.mod(boss.beam_angle + speed * dt, 360)
-}
-
-// Reports whether a point is in any of the Beacon's lights: its core, the pool
-// around each wick still burning, or a beam that no pillar is blocking.
-is_in_boss_light :: proc(boss: Boss, point: rl.Vector2) -> bool {
-	if rl.CheckCollisionPointCircle(point, BOSS_CENTER, boss_core_light_radius(boss)) do return true
-	for wick in boss.wicks {
-		if !wick.snuffed && is_in_wick_pool(wick, point) do return true
-	}
-	for i in 0 ..< boss_beam_count(boss) {
-		if is_in_beam(point, boss_beam_angle(boss, i)) && !is_behind_pillar(point) do return true
-	}
-	return false
-}
-
-// Reports whether a point is inside a wick's pool of light.
-is_in_wick_pool :: proc(wick: Wick, point: rl.Vector2) -> bool {
-	return rl.CheckCollisionPointCircle(point, wick.position, WICK_LIGHT_RADIUS)
-}
-
-// Reports whether a pillar stands between the Beacon and a point.
-is_behind_pillar :: proc(point: rl.Vector2) -> bool {
-	for pillar in BOSS_PILLARS {
-		if segment_hits_rect(BOSS_CENTER, point, pillar) do return true
-	}
-	return false
-}
-
-// The two corners of a pillar at the edges of its shadow: the ones furthest
-// round either way, as seen from the Beacon.
-pillar_shadow_corners :: proc(pillar: rl.Rectangle) -> (left, right: rl.Vector2) {
-	middle := direction_angle(rl.Vector2{pillar.x + pillar.width / 2, pillar.y + pillar.height / 2} - BOSS_CENTER)
-	corners := [4]rl.Vector2 {
-		{pillar.x, pillar.y},
-		{pillar.x + pillar.width, pillar.y},
-		{pillar.x, pillar.y + pillar.height},
-		{pillar.x + pillar.width, pillar.y + pillar.height},
-	}
-	low, high: f32 = 360, -360
-	for corner in corners {
-		// Measured from the pillar's own direction, so no angle wraps round.
-		turn := angle_difference(direction_angle(corner - BOSS_CENTER), middle)
-		if turn < low {
-			low = turn
-			left = corner
-		}
-		if turn > high {
-			high = turn
-			right = corner
-		}
-	}
-	return
-}
-
-// A beam is a slice of a circle around the Beacon. A point is inside it when it
-// is close enough and its direction from the center is within the beam's
-// half width of the beam's angle.
-is_in_beam :: proc(point: rl.Vector2, beam_angle: f32) -> bool {
-	offset := point - BOSS_CENTER
-	if rl.Vector2Length(offset) > BOSS_BEAM_LENGTH do return false
-
-	point_angle := math.to_degrees(math.atan2(offset.y, offset.x))
-	return abs(angle_difference(point_angle, beam_angle)) <= BOSS_BEAM_HALF_WIDTH
-}
-
-// The signed difference between two angles in degrees, in -180..180. Without
-// this, a beam at 355 degrees would not seem to cover a point at 5 degrees.
-angle_difference :: proc(a, b: f32) -> f32 {
-	difference := math.mod(a - b, 360)
-	if difference > 180 do difference -= 360
-	if difference < -180 do difference += 360
-	return difference
-}
-
-// Fills a wick's snuff timer while the player is anywhere in its pool of
-// light, from the moment they step in, and resets it when they leave. That
-// is the same moment the pool starts draining composure. The last wick
-// snuffed wins the run.
-update_wicks :: proc(game: ^Game, dt: f32) {
+// Runs the boss for one frame of play.
+update_boss :: proc(game: ^Game, dt: f32) {
 	game.boss.hit_flash = max(0, game.boss.hit_flash - dt)
-	for &wick in game.boss.wicks {
-		if wick.snuffed do continue
-
-		if !is_in_wick_pool(wick, game.player.position) {
-			wick.snuff_progress = 0
-			continue
-		}
-		wick.snuff_progress += dt
-		if wick.snuff_progress >= WICK_SNUFF_TIME {
-			wick.snuffed = true
-			game.boss.wicks_snuffed += 1
-			game.events += {.Wick_Snuffed}
-		}
-	}
-	if game.boss.wicks_snuffed >= BOSS_WICK_COUNT && !game.boss.exposed {
-		game.boss.exposed = true
-		game.events += {.Boss_Exposed}
+	switch game.boss.kind {
+	case .Beacon:
+		rotate_boss_beams(&game.boss, dt)
+		update_wicks(game, dt)
+	case .Lamplighter:
+		update_lamplighter(game, dt)
+	case .Hollow:
+		update_hollow(game, dt)
 	}
 }
 
-// Strikes the Beacon if it is exposed and within the swing. The strike that
-// brings it down starts its defeat; the run is won once that scene has
-// played (update_boss_cinematics).
-strike_boss :: proc(game: ^Game) {
-	boss := &game.boss
-	if !is_boss_room(game) || !boss.exposed || boss.defeated do return
-	if !is_in_swing(game.player, BOSS_CENTER, BOSS_BODY_RADIUS, game.stats.attack_range) do return
+// Reports whether a point is in any of the boss's lights. `maze` blocks the
+// lights that walls stop (the Beacon's beams are stopped by its pillars
+// whatever `maze` is).
+is_in_boss_light :: proc(boss: Boss, point: rl.Vector2, maze: ^Maze = nil) -> bool {
+	switch boss.kind {
+	case .Beacon:      return is_in_beacon_light(boss, point)
+	case .Lamplighter: return is_in_lamplighter_light(boss, point, maze)
+	case .Hollow:      return is_in_hollow_light(boss, point, maze)
+	}
+	return false
+}
 
+// Lets the current swing hit the boss, in whatever way its fight allows.
+strike_boss :: proc(game: ^Game) {
+	if !is_boss_room(game) || game.boss.defeated || game.boss.intro_left > 0 do return
+	switch game.boss.kind {
+	case .Beacon:      strike_beacon(game)
+	case .Lamplighter: strike_lamplighter(game)
+	case .Hollow:      strike_hollow(game)
+	}
+}
+
+// One strike lands. The strike that brings the boss down starts its defeat;
+// what follows plays out in update_boss_cinematics.
+damage_boss :: proc(game: ^Game) {
+	boss := &game.boss
 	boss.health -= 1
 	boss.hit_flash = BOSS_HIT_FLASH_TIME
 	if boss.health > 0 {
@@ -237,7 +142,85 @@ strike_boss :: proc(game: ^Game) {
 	game.events += {.Boss_Defeated}
 }
 
-// The radius of the light around the Beacon itself, smaller once it is exposed.
-boss_core_light_radius :: proc(boss: Boss) -> f32 {
-	return boss.exposed ? BOSS_EXPOSED_LIGHT_RADIUS : BOSS_CORE_LIGHT_RADIUS
+// Reports whether a strike from the player would land right now, for the
+// prompt under the boss's health.
+can_boss_be_struck :: proc(game: ^Game) -> bool {
+	boss := game.boss
+	if boss.defeated do return false
+	switch boss.kind {
+	case .Beacon:
+		return boss.exposed
+	case .Lamplighter:
+		close := rl.Vector2Distance(game.player.position, boss.position) <= LAMPLIGHTER_SIGHT_RANGE / 2
+		return close && is_behind_lamplighter(boss, game.player.position)
+	case .Hollow:
+		return boss.hollow.solid
+	}
+	return false
+}
+
+// How far its body shakes: harder and harder during its defeat, and a short
+// shudder after each strike.
+boss_body_shake :: proc(boss: Boss) -> rl.Vector2 {
+	shake := boss_shake(boss)
+	if boss.hit_flash > 0 {
+		t := seconds()
+		shake += rl.Vector2{math.sin(t * 90), math.cos(t * 77)} * BOSS_HIT_SHAKE * boss.hit_flash / BOSS_HIT_FLASH_TIME
+	}
+	return shake
+}
+
+// --- Drawing ---
+
+// The boss's lights, under the walls.
+draw_boss_lights :: proc(game: ^Game) {
+	switch game.boss.kind {
+	case .Beacon:      draw_beacon_lights(game.boss, &game.maze)
+	case .Lamplighter: draw_lamplighter_lights(game.boss, &game.maze)
+	case .Hollow:      draw_hollow_lights(game.boss, &game.maze)
+	}
+}
+
+// The boss and the things in its arena, over the walls.
+draw_boss :: proc(game: ^Game) {
+	switch game.boss.kind {
+	case .Beacon:      draw_beacon(game.boss, game.player.position)
+	case .Lamplighter: draw_lamplighter(game.boss)
+	case .Hollow:      draw_hollow(game.boss, game.player.position)
+	}
+}
+
+// Draws the boss's name at the top center with its health under it. The
+// Beacon shows a pip per wick still burning until it is exposed. While a
+// strike would land, a prompt flashes under the health.
+draw_boss_header :: proc(game: ^Game) {
+	boss := game.boss
+	info := boss_info[boss.kind]
+	draw_centered_text(info.name, BOSS_HEADER_Y, BOSS_HEADER_FONT_SIZE)
+	pip_y := f32(BOSS_HEADER_Y + BOSS_HEADER_FONT_SIZE + BOSS_PIP_TOP_GAP)
+
+	if boss.kind == .Beacon && !boss.exposed {
+		row_width := BOSS_WICK_COUNT * BOSS_PIP_SIZE.x + (BOSS_WICK_COUNT - 1) * BOSS_PIP_GAP
+		row_x := (WINDOW_WIDTH - row_width) / 2
+		for wick, i in boss.wicks {
+			pip := rl.Rectangle{row_x + f32(i) * (BOSS_PIP_SIZE.x + BOSS_PIP_GAP), pip_y, BOSS_PIP_SIZE.x, BOSS_PIP_SIZE.y}
+			rl.DrawRectangleRec(pip, wick.snuffed ? DASH_PIP_BACK_COLOR : WICK_FLAME_COLOR)
+			rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
+		}
+		return
+	}
+
+	health := info.health
+	row_width := f32(health) * BOSS_HEALTH_PIP_SIZE.x + f32(health - 1) * BOSS_PIP_GAP
+	row_x := (WINDOW_WIDTH - row_width) / 2
+	for i in 0 ..< health {
+		pip := rl.Rectangle{row_x + f32(i) * (BOSS_HEALTH_PIP_SIZE.x + BOSS_PIP_GAP), pip_y, BOSS_HEALTH_PIP_SIZE.x, BOSS_HEALTH_PIP_SIZE.y}
+		rl.DrawRectangleRec(pip, i < boss.health ? BOSS_EYE_COLOR : DASH_PIP_BACK_COLOR)
+		rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
+	}
+	if can_boss_be_struck(game) {
+		pulse := 0.7 + 0.3 * math.sin(seconds() * 4)
+		prompt_y := i32(pip_y + BOSS_HEALTH_PIP_SIZE.y) + BOSS_PROMPT_GAP
+		draw_centered_text_color(info.prompt, prompt_y, BOSS_PROMPT_SIZE, rl.Fade(WICK_FLAME_COLOR, pulse))
+	}
 }

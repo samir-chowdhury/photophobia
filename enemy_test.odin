@@ -16,9 +16,10 @@ when ODIN_TEST {
 
 	@(test)
 	test_enemy_counts_and_spawn_distance :: proc(t: ^testing.T) {
-		expected := [BOSS_ROOM - 1]int{1, 2, 3, 4}
-		for room in 1 ..< BOSS_ROOM {
-			for _ in 0 ..< 200 {
+		// Each act's maze rooms have one more than the last act's; boss rooms have none.
+		expected := [ROOMS_PER_RUN]int{1, 2, 3, 0, 2, 3, 4, 0, 3, 4, 5, 0}
+		for room in 1 ..= ROOMS_PER_RUN {
+			for _ in 0 ..< 60 {
 				game := test_game_in_room(room)
 				testing.expect_value(t, game.enemy_count, expected[room - 1])
 				for e in game.enemies[:game.enemy_count] {

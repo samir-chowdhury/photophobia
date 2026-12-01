@@ -10,9 +10,8 @@ import rl "vendor:raylib"
 
 // --- Tunable values ---
 SHADES_IN_FIRST_ROOM  :: 1
-ROOMS_PER_EXTRA_SHADE :: 2 // rooms 1 to 4 have 1, 2, 2 and 3 shades
-SHADES_IN_BOSS_ROOM   :: 2
-MAX_SHADES            :: SHADES_IN_FIRST_ROOM + (ROOMS_PER_RUN - 1) / ROOMS_PER_EXTRA_SHADE
+ROOMS_PER_EXTRA_SHADE :: 2 // difficulty 1 to 5 has 1, 2, 2, 3 and 3 shades (see room_difficulty)
+MAX_SHADES            :: SHADES_IN_FIRST_ROOM + MAX_DIFFICULTY / ROOMS_PER_EXTRA_SHADE
 
 SHADE_RADIUS       :: 13.0
 SHADE_HEALTH       :: 2      // strikes needed to bring one down
@@ -33,7 +32,6 @@ SHADE_SPAWN_CLEARANCE    :: 400.0 // shades start at least this far from the pla
 SHADE_PLACEMENT_ATTEMPTS :: 200
 
 #assert(SHADE_HUNT_SPEED < PLAYER_SPEED)
-#assert(SHADES_IN_BOSS_ROOM <= MAX_SHADES)
 
 // --- Data ---
 Shade :: struct {
@@ -71,8 +69,8 @@ place_shades :: proc(game: ^Game, spawn: rl.Vector2, count: int) {
 }
 
 shades_for_room :: proc(room: int) -> int {
-	if room == BOSS_ROOM do return SHADES_IN_BOSS_ROOM
-	return SHADES_IN_FIRST_ROOM + room / ROOMS_PER_EXTRA_SHADE
+	if is_boss_room_number(room) do return boss_info[boss_kind_for_room(room)].shades
+	return SHADES_IN_FIRST_ROOM + room_difficulty(room) / ROOMS_PER_EXTRA_SHADE
 }
 
 // Moves each shade: knocked back if it was just struck, otherwise hunting the

@@ -17,17 +17,18 @@ import rl "vendor:raylib"
 MAZE_CELL      :: 112.0 // pixels per cell, wall to wall
 WALL_THICKNESS :: 16.0  // corridors are MAZE_CELL - WALL_THICKNESS = 96 px wide
 
-// Rooms grow by MAZE_COLS_ADDED and MAZE_ROWS_ADDED cells each time. The first
-// room is exactly one screen, so its camera does not move.
+// Rooms grow by MAZE_COLS_ADDED and MAZE_ROWS_ADDED cells per step of
+// difficulty (see room_difficulty). The first room is exactly one screen, so
+// its camera does not move.
 MAZE_COLS_FIRST  :: 11
 MAZE_ROWS_FIRST  :: 6
 MAZE_COLS_ADDED  :: 2
 MAZE_ROWS_ADDED  :: 1
 MAZE_LOOP_CHANCE :: 0.12 // chance that each remaining inner wall is knocked out to make a loop
-MAZE_MAX_COLS    :: MAZE_COLS_FIRST + (BOSS_ROOM - 2) * MAZE_COLS_ADDED
-MAZE_MAX_ROWS    :: MAZE_ROWS_FIRST + (BOSS_ROOM - 2) * MAZE_ROWS_ADDED
+MAZE_MAX_COLS    :: MAZE_COLS_FIRST + (MAX_DIFFICULTY - 1) * MAZE_COLS_ADDED
+MAZE_MAX_ROWS    :: MAZE_ROWS_FIRST + (MAX_DIFFICULTY - 1) * MAZE_ROWS_ADDED
 MAX_WALLS        :: 2 * MAZE_MAX_COLS * MAZE_MAX_ROWS + 4 + MAX_PILLARS
-MAX_PILLARS      :: 8
+MAX_PILLARS      :: 16
 
 PASSAGE_HALF_WIDTH :: 14.0 // half the width an enemy needs to pass between two cells
 MOVE_SUBSTEP       :: 6.0  // longest single move, in pixels, so a fast dash cannot skip through a wall
@@ -55,9 +56,10 @@ Maze :: struct {
 // cannot be reached.
 Maze_Distances :: [MAZE_MAX_ROWS][MAZE_MAX_COLS]int
 
-// The grid size of room `room`.
+// The grid size of maze room `room`.
 maze_size_for_room :: proc(room: int) -> (cols, rows: int) {
-	return MAZE_COLS_FIRST + (room - 1) * MAZE_COLS_ADDED, MAZE_ROWS_FIRST + (room - 1) * MAZE_ROWS_ADDED
+	step := room_difficulty(room) - 1
+	return MAZE_COLS_FIRST + step * MAZE_COLS_ADDED, MAZE_ROWS_FIRST + step * MAZE_ROWS_ADDED
 }
 
 // --- Building ---
@@ -388,7 +390,7 @@ room_camera :: proc(game: ^Game) -> rl.Camera2D {
 		high := size[axis] + CAMERA_MARGIN - view[axis] / 2
 		target[axis] = low >= high ? size[axis] / 2 : clamp(target[axis], low, high)
 	}
-	if is_boss_room(game) do target += boss_shake(game.boss) * 0.4 // the screen trembles a little with the Beacon
+	if is_boss_room(game) do target += boss_shake(game.boss) * 0.4 // the screen trembles a little with the boss
 	return {offset = screen / 2, target = target, zoom = zoom}
 }
 

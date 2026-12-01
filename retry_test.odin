@@ -52,12 +52,12 @@ when ODIN_TEST {
 
 	@(test)
 	test_retrying_the_boss_skips_the_intro :: proc(t: ^testing.T) {
-		game := test_game_in_room(BOSS_ROOM)
+		game := test_game_in_room(BEACON_ROOM)
 		game.state = .Game_Over
 		retry_room(&game)
 		testing.expect(t, is_boss_room(&game), "should be back in the boss room")
 		testing.expect_value(t, game.boss.intro_left, f32(0))
-		testing.expect_value(t, game.boss.health, BOSS_HEALTH)
+		testing.expect_value(t, game.boss.health, BEACON_HEALTH)
 	}
 
 	// On the game over screen, confirming retries the room; restart still

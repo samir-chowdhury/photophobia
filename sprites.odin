@@ -256,14 +256,15 @@ draw_player_silhouette :: proc(position: rl.Vector2, color: rl.Color) {
 
 // Draws a shade as living smoke: a dark body floating up and down, three
 // tendrils swaying below it, and slit eyes looking at its target. `index`
-// keeps neighbouring shades from moving in step.
-draw_shade_figure :: proc(shade: Shade, target: rl.Vector2, index: int) {
-	s := f32(SHADE_ART_SCALE)
+// keeps neighbouring shades from moving in step. `s` sizes it (the Hollow is
+// a giant shade) and `alpha` fades all of it.
+draw_shade_figure :: proc(shade: Shade, target: rl.Vector2, index: int, s: f32 = SHADE_ART_SCALE, alpha: f32 = 1) {
 	time := seconds() + f32(index) * 1.7
 	origin := shade.position + {0, math.sin(time * SHADE_FLOAT_SPEED) * SHADE_FLOAT_HEIGHT}
 	scale := rl.Vector2{s, s}
+	size := s / SHADE_ART_SCALE // the aura grows with the figure
 
-	rl.DrawCircleGradient(origin, SHADE_AURA_RADIUS, SHADE_AURA_COLOR, SHADE_AURA_EDGE_COLOR)
+	rl.DrawCircleGradient(origin, SHADE_AURA_RADIUS * size, scale_alpha(SHADE_AURA_COLOR, alpha), SHADE_AURA_EDGE_COLOR)
 
 	tendrils := SHADE_TENDRILS
 	for start, i in tendrils {
@@ -272,7 +273,7 @@ draw_shade_figure :: proc(shade: Shade, target: rl.Vector2, index: int) {
 			along := f32(step) / SHADE_TENDRIL_STEPS // 0 at the body, 1 at the tip
 			wave := math.sin(time * SHADE_TENDRIL_SPEED + f32(i) * 2.1 + along * 2.5)
 			point := origin + (start + {wave * SHADE_TENDRIL_SWAY * along, SHADE_TENDRIL_LENGTH * along}) * s
-			rl.DrawLineEx(previous, point, (3.2 - 2.2 * along) * s, SHADE_TENDRIL_COLOR)
+			rl.DrawLineEx(previous, point, (3.2 - 2.2 * along) * s, scale_alpha(SHADE_TENDRIL_COLOR, alpha))
 			previous = point
 		}
 	}
@@ -280,22 +281,22 @@ draw_shade_figure :: proc(shade: Shade, target: rl.Vector2, index: int) {
 	body := build_shape(shade_body[:], origin, scale)
 	body_color := shade.flash_time > 0 ? rl.WHITE : SHADE_BODY_COLOR
 	outline := shade.health < SHADE_HEALTH ? SHADE_WOUNDED_OUTLINE : SHADE_OUTLINE_COLOR
-	fill_shape(body, origin + SHADE_BODY_CENTER * s, body_color)
-	outline_shape(body, 1.3 * s, outline)
+	fill_shape(body, origin + SHADE_BODY_CENTER * s, scale_alpha(body_color, alpha))
+	outline_shape(body, 1.3 * s, scale_alpha(outline, alpha))
 
 	look := rl.Vector2Normalize(target - shade.position) * SHADE_EYE_LOOK
 	eye_color := shade.hunting ? SHADE_EYE_HUNT_COLOR : SHADE_EYE_IDLE_COLOR
 	for side in ([2]f32{-1, 1}) {
 		eye := origin + (rl.Vector2{6.5 * side, -8} + look) * s
-		fill_ellipse(eye, SHADE_EYE_SIZE * s, -SHADE_EYE_TILT * side, eye_color)
+		fill_ellipse(eye, SHADE_EYE_SIZE * s, -SHADE_EYE_TILT * side, scale_alpha(eye_color, max(alpha, 0.6))) // the eyes stay visible
 	}
 }
 
 // Draws a lantern bearer as a tall cloaked figure holding out a swinging
 // lantern. The lantern sits at the enemy's position, where its light is.
-// Returns the top of the hood, so the "!" can be drawn above it.
-draw_bearer_figure :: proc(enemy: Enemy, target: rl.Vector2, outline: rl.Color, index: int) -> (head_top: rl.Vector2) {
-	s := f32(BEARER_ART_SCALE)
+// Returns the top of the hood, so the "!" can be drawn above it. `s` sizes
+// it (the Lamplighter is a giant bearer).
+draw_bearer_figure :: proc(enemy: Enemy, target: rl.Vector2, outline: rl.Color, index: int, s: f32 = BEARER_ART_SCALE) -> (head_top: rl.Vector2) {
 	mirror: f32 = target.x < enemy.position.x ? -1 : 1 // hold the lantern out on the side it walks towards
 	scale := rl.Vector2{s * mirror, s}
 	origin := enemy.position - BEARER_LANTERN_AT * scale

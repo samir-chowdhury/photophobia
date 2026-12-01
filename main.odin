@@ -19,7 +19,7 @@ QUIT_SCREENS :: bit_set[Game_State]{.Title, .Game_Over, .Run_Won}
 
 // Testing shortcuts. Set DEBUG_KEYS to false to remove them from the build.
 DEBUG_KEYS     :: true
-DEBUG_BOSS_KEY :: rl.KeyboardKey.B // jump straight to the boss room
+DEBUG_BOSS_KEY :: rl.KeyboardKey.B // jump straight to the next boss room
 
 // --- Data ---
 Game_State :: enum {
@@ -45,11 +45,15 @@ Game_Event :: enum {
 	Moth_Killed,
 	Last_Shade_Killed, // the last living shade in the room, which starts the slow-motion finisher
 	Player_Hurt,
-	Wick_Snuffed,
+	Wick_Snuffed,   // a wick snuffed, or a brazier gone out
+	Brazier_Lit,
+	Boss_Alerted,   // the Lamplighter spotted the player
+	Boss_Blocked,   // a strike reached the boss but could not hurt it
 	Boss_Exposed,   // the last wick went out, so the Beacon can be struck
 	Boss_Hit,
-	Boss_Defeated,  // the Beacon was struck down, starting its defeat
-	Boss_Shattered, // the Beacon bursts, near the end of its defeat
+	Boss_Defeated,  // a boss was struck down, starting its defeat
+	Boss_Shattered, // the boss bursts, near the end of its defeat
+	Act_Cleared,    // a boss's defeat ended and the next act is coming
 	Upgrade_Chosen,
 	Game_Over,
 	Run_Won,
@@ -82,7 +86,7 @@ Game :: struct {
 	shade_count:      int, // only the first shade_count entries are used, including struck-down ones
 	moths:            [MAX_MOTHS]Moth,
 	moth_count:       int, // only the first moth_count entries are used, including swatted ones
-	boss:             Boss, // only used in the boss room
+	boss:             Boss, // only used in boss rooms
 	finisher:         Finisher, // the slow-motion moment after the last shade falls
 
 	progress:         Progress, // across all runs; kept when a run starts or the game returns to the title
@@ -187,7 +191,7 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 		// is not in the game at all. Stats and composure are kept as they are.
 		when DEBUG_KEYS {
 			if rl.IsKeyPressed(DEBUG_BOSS_KEY) && !is_boss_room(game) {
-				game.room = BOSS_ROOM
+				game.room = act_of_room(game.room) * ROOMS_PER_ACT
 				generate_room(game)
 				return
 			}
@@ -201,13 +205,11 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 		update_enemies(game, game_dt)
 		update_shades(game, game_dt)
 		update_moths(game, game_dt)
-		if is_boss_room(game) do rotate_boss_beams(&game.boss, game_dt)
+		if is_boss_room(game) do update_boss(game, game_dt)
 		update_composure(game, game_dt)
 		if game.state != .Playing do return
 		recharge_dash(&game.player, game.stats, is_lit(game, game.player.position), game_dt)
-		if is_boss_room(game) {
-			update_wicks(game, game_dt)
-		} else {
+		if !is_boss_room(game) {
 			collect_shards(game)
 			try_exit(game)
 		}
