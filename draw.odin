@@ -150,7 +150,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 	rl.ClearBackground(BACKGROUND_COLOR)
 	switch game.state {
 	case .Title:
-		draw_title_screen(rl.GetTime(), game.progress, game.input.using_gamepad)
+		draw_title_screen(game, rl.GetTime())
 	case .Playing:
 		draw_room(game, effects)
 		draw_glow(effects)

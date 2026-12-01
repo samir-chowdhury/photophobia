@@ -60,8 +60,8 @@ when ODIN_TEST {
 	// without a window.
 	@(test)
 	test_controls_page_fits :: proc(t: ^testing.T) {
-		rows := max(len(PAUSE_CONTROLS), len(PAUSE_PAD_CONTROLS))
-		height := PAUSE_TITLE_SIZE + PAUSE_TITLE_GAP + rows * (CONTROLS_SIZE + CONTROLS_LINE_GAP) + PAUSE_HELP_GAP + PAUSE_HELP_SIZE
+		rows := max(len(KEYBOARD_CONTROLS), len(PAD_CONTROLS))
+		height := MENU_TITLE_SIZE + MENU_TITLE_GAP + rows * (CONTROLS_SIZE + CONTROLS_LINE_GAP) + MENU_HELP_GAP + MENU_HELP_SIZE
 		testing.expect(t, height <= WINDOW_HEIGHT, "the controls page is taller than the screen")
 	}
 
@@ -69,7 +69,7 @@ when ODIN_TEST {
 	// always means exactly one option.
 	@(test)
 	test_pause_menu_layout :: proc(t: ^testing.T) {
-		previous_bottom := f32(pause_title_y() + PAUSE_TITLE_SIZE)
+		previous_bottom := f32(pause_title_y() + MENU_TITLE_SIZE)
 		for option in Pause_Option {
 			box := pause_option_rect(option)
 			testing.expect(t, box.y >= previous_bottom, "options overlap")

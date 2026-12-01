@@ -26,8 +26,8 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | J or left click | Strike (J aims where you face, a click aims at the mouse); hurts shades, moths and the exposed Beacon |
 | 1, 2, 3 or click | Choose an upgrade |
 | Esc | Pause and resume (the game also pauses when its window loses focus). Quits from the title and end screens, and goes back from the settings |
-| S | Settings, from the title (or Settings in the pause menu): Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |
-| Up/Down, Enter | Pause menu: choose Resume, Settings, Controls (lists every key, or every button while using a controller), Return to title or Exit game (W/S and the mouse work too) |
+| Settings | Settings, from the title or pause menu: Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |
+| Up/Down, Enter | Menus. Title: Start run, Controls, Settings or Exit game. Pause: Resume, Settings, Controls, Return to title or Exit game. Controls lists every key, or every button while using a controller (W/S and the mouse work too) |
 | F11 | Switch fullscreen at any time |
 | Enter | After a death: retry the room you died in, exactly as you entered it |
 | R | Start a new run (end screens) |
@@ -45,7 +45,6 @@ The first controller connected works alongside the keyboard and mouse (Xbox, Pla
 | LB or LT | Dash |
 | Start | Pause and resume |
 | B | Back in menus; return to the title from the end screens |
-| Y or Select | Settings, from the title |
 
 ## Building
 
@@ -66,6 +65,7 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | --- | --- |
 | `main.odin` | Window, game loop, `Game` and game states |
 | `input.odin` | Keyboard and controller input, turned into the same actions |
+| `menu.odin` | The boxed menus and the controls page, shared by the title and pause screens |
 | `title.odin`, `pause.odin` | Title screen and pause menu |
 | `settings.odin` | Settings menu, fullscreen, resolution (drawing detail; the window keeps its size), music, saving them in `settings.cfg`, and fitting the picture to any window |
 | `player.odin`, `dash.odin` | Movement and the dash |

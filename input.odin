@@ -13,7 +13,7 @@ import rl "vendor:raylib"
 // Controller (the first one connected): left stick or D-pad to move and to
 // move through menus, A to dash and confirm, X, RB or RT to strike (aimed
 // with the right stick when it is pushed), LB or LT also dash, Start to
-// pause, B to go back, Y or Select for the settings on the title screen.
+// pause, B to go back.
 
 // --- Tunable values ---
 GAMEPAD          :: 0    // which controller is read
@@ -31,7 +31,6 @@ Action :: enum {
 	Down,
 	Left,
 	Right,
-	Settings,
 	Restart,  // a new run, from the end screens
 	To_Title, // from the end screens
 	Skip,     // the boss intro
@@ -73,7 +72,6 @@ read_input :: proc(history: ^Input_History) -> (input: Input) {
 	keys(&input, .Down, .DOWN, .S)
 	keys(&input, .Left, .LEFT, .A)
 	keys(&input, .Right, .RIGHT, .D)
-	keys(&input, .Settings, .S)
 	keys(&input, .Restart, .R)
 	keys(&input, .To_Title, .T)
 	keys(&input, .Skip, .SPACE, .J, .ENTER)
@@ -124,7 +122,6 @@ read_gamepad :: proc(input: ^Input, history: ^Input_History) {
 	buttons(input, .Down, .LEFT_FACE_DOWN)
 	buttons(input, .Left, .LEFT_FACE_LEFT)
 	buttons(input, .Right, .LEFT_FACE_RIGHT)
-	buttons(input, .Settings, .RIGHT_FACE_UP, .MIDDLE_LEFT)
 	buttons(input, .Restart, .RIGHT_FACE_DOWN, .MIDDLE_RIGHT)
 	buttons(input, .To_Title, .RIGHT_FACE_RIGHT)
 	buttons(input, .Skip, .RIGHT_FACE_DOWN, .RIGHT_FACE_LEFT, .MIDDLE_RIGHT)

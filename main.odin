@@ -60,7 +60,8 @@ Game :: struct {
 	input:            Input, // this frame's keyboard and controller actions, read by main (see input.odin)
 	settings_return:  Game_State, // the screen the settings were opened from
 	pause_selection:  Pause_Option, // the highlighted option on the pause screen
-	controls_open:    bool, // the pause screen is showing the list of controls
+	title_selection:  Title_Option, // the highlighted option on the title screen
+	controls_open:    bool, // the title or pause screen is showing the list of controls
 	settings_selection: Settings_Option, // the highlighted option on the settings screen
 	quit_requested:   bool,       // set when the player presses QUIT_KEY to leave the game
 	events:           bit_set[Game_Event], // cleared at the start of every update
@@ -170,7 +171,7 @@ return_to_title :: proc(game: ^Game) {
 // (new run) or T (title).
 update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	game.events = {}
-	if rl.IsKeyPressed(QUIT_KEY) && game.state in QUIT_SCREENS {
+	if rl.IsKeyPressed(QUIT_KEY) && game.state in QUIT_SCREENS && !game.controls_open {
 		game.quit_requested = true
 		return
 	}
