@@ -14,7 +14,6 @@ DASH_DISTANCE      :: 140.0 // pixels covered by one dash
 DASH_DURATION      :: 0.15  // seconds a dash lasts, so longer dashes are faster
 DASH_CHARGES_MAX   :: 2
 DASH_RECHARGE_TIME :: 1.5   // seconds in darkness to regain one charge
-DASH_KEY           :: rl.KeyboardKey.SPACE
 
 // Starts a dash in `direction` (already normalized) if a charge is available
 // and no dash is running. Returns whether a dash started.

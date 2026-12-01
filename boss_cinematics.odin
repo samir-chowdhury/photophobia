@@ -17,7 +17,6 @@ import rl "vendor:raylib"
 BOSS_INTRO_TIME      :: 2.6  // seconds
 BOSS_INTRO_HOLD      :: 1.1  // seconds the camera stays on the Beacon before panning to the player
 BOSS_INTRO_ZOOM      :: 1.25
-BOSS_INTRO_SKIP_KEYS :: [?]rl.KeyboardKey{.SPACE, .J, .ENTER}
 BOSS_INTRO_SUBTITLE  :: "Snuff its four wicks"
 BOSS_TITLE_SIZE      :: 64
 BOSS_SUBTITLE_SIZE   :: 24
@@ -52,12 +51,6 @@ update_boss_cinematics :: proc(game: ^Game, dt: f32, skip: bool) -> (playing: bo
 		note_run_won(game)
 	}
 	return true
-}
-
-// Reports whether the player pressed a key that skips the intro.
-boss_intro_skip_pressed :: proc() -> bool {
-	keys := BOSS_INTRO_SKIP_KEYS
-	return any_key_pressed(keys[:])
 }
 
 // How far the intro has got, 0 to 1.

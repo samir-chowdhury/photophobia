@@ -57,6 +57,7 @@ Game_Event :: enum {
 
 Game :: struct {
 	state:            Game_State,
+	input:            Input, // this frame's keyboard and controller actions, read by main (see input.odin)
 	settings_return:  Game_State, // the screen the settings were opened from
 	pause_selection:  Pause_Option, // the highlighted option on the pause screen
 	settings_selection: Settings_Option, // the highlighted option on the settings screen
@@ -88,6 +89,7 @@ Game :: struct {
 	upgrade_stacks:      [Upgrade]int, // times each upgrade was taken this run
 	upgrade_offers:      [UPGRADE_OFFER_COUNT]Upgrade,
 	upgrade_offer_count: int,
+	upgrade_selection:   int, // the highlighted offer, moved with left and right
 }
 
 // Opens the window and runs the update/draw loop. The only Game value lives
@@ -115,6 +117,7 @@ main :: proc() {
 
 	effects: Effects
 	hints: Hints
+	input_history: Input_History
 
 	for !rl.WindowShouldClose() && !game.quit_requested {
 		dt := rl.GetFrameTime()
@@ -122,6 +125,7 @@ main :: proc() {
 			toggle_fullscreen()
 			save_settings(&display, &audio)
 		}
+		game.input = read_input(&input_history)
 		update_game(&game, &display, &audio, dt)
 		if game.progress_changed {
 			save_progress(game.progress)
@@ -160,7 +164,8 @@ return_to_title :: proc(game: ^Game) {
 // frame; while the finisher plays, the room runs on slowed-down game time.
 // The state decides what runs: the title screen waits for a start key, the
 // room freezes while paused, while choosing an upgrade and on the end screens,
-// and the end screens wait for R (new run) or T (title).
+// and the end screens wait for R (new run) or T (title), or A or B on a
+// controller.
 update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	game.events = {}
 	if rl.IsKeyPressed(QUIT_KEY) && game.state in QUIT_SCREENS {
@@ -171,7 +176,7 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	case .Title:
 		update_title(game)
 	case .Playing:
-		if should_pause() {
+		if should_pause(game.input) {
 			pause_game(game)
 			return
 		}
@@ -185,10 +190,10 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 			}
 		}
 		// The boss intro and defeat freeze the room while they play.
-		if is_boss_room(game) && update_boss_cinematics(game, dt, boss_intro_skip_pressed()) do return
+		if is_boss_room(game) && update_boss_cinematics(game, dt, .Skip in game.input.pressed) do return
 		update_finisher(&game.finisher, dt)
 		game_dt := dt * game_time_scale(game)
-		if update_player(&game.player, game.stats, &game.maze, game_dt) do game.events += {.Dash}
+		if update_player(&game.player, game.stats, &game.maze, game.input, game_dt) do game.events += {.Dash}
 		update_attack(game, game_dt)
 		update_enemies(game, game_dt)
 		update_shades(game, game_dt)
@@ -210,9 +215,10 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	case .Choosing_Upgrade:
 		update_upgrade_choice(game)
 	case .Game_Over, .Run_Won:
-		if rl.IsKeyPressed(.R) {
+		pressed := game.input.pressed
+		if .Restart in pressed {
 			start_run(game)
-		} else if rl.IsKeyPressed(.T) {
+		} else if .To_Title in pressed {
 			return_to_title(game)
 		}
 	}

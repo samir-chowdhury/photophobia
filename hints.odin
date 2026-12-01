@@ -117,14 +117,16 @@ start_timed_hint :: proc(hints: ^Hints, hint: Hint) {
 	hints.time_left[hint] = HINT_TIMED_SECONDS
 }
 
-hint_text :: proc(hint: Hint) -> cstring {
+// The words for a hint, naming controller buttons instead of keys when the
+// player is using a controller.
+hint_text :: proc(hint: Hint, gamepad := false) -> cstring {
 	switch hint {
 	case .None:    return ""
-	case .Move:    return "Move with WASD"
+	case .Move:    return gamepad ? "Move with the left stick" : "Move with WASD"
 	case .Shards:  return fmt.ctprintf("Collect the %d shards hidden in the light", SHARDS_PER_ROOM)
 	case .Light:   return "Light drains your composure. Darkness restores it."
-	case .Spotted: return "Spotted! Hide in darkness, or dash away with Space"
-	case .Shade:   return "A shade! Strike it with J or click to steal composure"
+	case .Spotted: return gamepad ? "Spotted! Hide in darkness, or dash away with A" : "Spotted! Hide in darkness, or dash away with Space"
+	case .Shade:   return gamepad ? "A shade! Strike it with X to steal composure" : "A shade! Strike it with J or click to steal composure"
 	case .Exit:    return "The exit is open. Head for the door on the right."
 	}
 	return ""
@@ -132,9 +134,9 @@ hint_text :: proc(hint: Hint) -> cstring {
 
 // Draws the current hint centered at the top, with a drop shadow instead of a
 // background panel so it hides as little of the room as possible.
-draw_hint :: proc(hints: ^Hints) {
+draw_hint :: proc(hints: ^Hints, gamepad: bool) {
 	if hints.shown == .None || hints.alpha <= 0 do return
-	text := hint_text(hints.shown)
+	text := hint_text(hints.shown, gamepad)
 	x := (WINDOW_WIDTH - rl.MeasureText(text, HINT_FONT_SIZE)) / 2
 	rl.DrawText(text, x + HINT_SHADOW_OFFSET, HINT_Y + HINT_SHADOW_OFFSET, HINT_FONT_SIZE, rl.Fade(HINT_SHADOW_COLOR, hints.alpha))
 	rl.DrawText(text, x, HINT_Y, HINT_FONT_SIZE, rl.Fade(HINT_COLOR, hints.alpha))

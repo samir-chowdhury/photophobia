@@ -116,10 +116,13 @@ roll_upgrade_offers :: proc(game: ^Game) {
 
 	game.upgrade_offer_count = min(available_count, UPGRADE_OFFER_COUNT)
 	copy(game.upgrade_offers[:], available[:game.upgrade_offer_count])
+	game.upgrade_selection = 0
 }
 
-// Waits for the player to press the key of one of the offers, then applies it
-// and moves on to the next room.
+// Waits for the player to pick one of the offers, then applies it and moves
+// on to the next room. An offer is picked with its number key, by clicking
+// it, or by moving the highlight with left and right (keyboard or
+// controller) and confirming.
 update_upgrade_choice :: proc(game: ^Game) {
 	keys := UPGRADE_KEYS
 	for i in 0 ..< game.upgrade_offer_count {
@@ -128,9 +131,18 @@ update_upgrade_choice :: proc(game: ^Game) {
 			return
 		}
 	}
-	if rl.IsMouseButtonPressed(.LEFT) {
-		card := upgrade_card_at(rl.GetMousePosition(), game.upgrade_offer_count)
-		if card >= 0 do choose_upgrade(game, card)
+	count := game.upgrade_offer_count
+	pressed := game.input.pressed
+	if .Left in pressed do game.upgrade_selection = (game.upgrade_selection - 1 + count) % count
+	if .Right in pressed do game.upgrade_selection = (game.upgrade_selection + 1) % count
+
+	hovered := upgrade_card_at(rl.GetMousePosition(), count)
+	if hovered >= 0 && rl.GetMouseDelta() != {} do game.upgrade_selection = hovered
+
+	if .Confirm in pressed {
+		choose_upgrade(game, game.upgrade_selection)
+	} else if hovered >= 0 && rl.IsMouseButtonPressed(.LEFT) {
+		choose_upgrade(game, hovered)
 	}
 }
 

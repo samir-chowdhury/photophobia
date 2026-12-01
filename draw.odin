@@ -21,6 +21,8 @@ TITLE_FONT_SIZE    :: 56
 DETAIL_FONT_SIZE   :: 24
 RESTART_TEXT       :: "Press R to start a new run"
 TO_TITLE_TEXT      :: "Press T to return to the title"
+RESTART_PAD_TEXT   :: "Press A to start a new run"
+TO_TITLE_PAD_TEXT  :: "Press B to return to the title"
 END_SCREEN_LINE_GAP :: 24 // pixels between lines of text
 
 DASH_PIP_SIZE   :: rl.Vector2{40, 10}
@@ -48,6 +50,7 @@ UPGRADE_LINE_GAP        :: 14
 UPGRADE_TITLE_GAP       :: 40 // pixels between the title and the cards
 UPGRADE_HOW_TO_GAP      :: 28 // pixels between the cards and the line below them
 UPGRADE_HOW_TO_TEXT     :: "Press 1, 2 or 3, or click a card"
+UPGRADE_HOW_TO_PAD_TEXT :: "Choose with the D-pad or stick, confirm with A"
 UPGRADE_TITLE_FONT_SIZE :: 32
 UPGRADE_KEY_FONT_SIZE   :: 24
 UPGRADE_NAME_FONT_SIZE  :: 28
@@ -144,7 +147,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 	rl.ClearBackground(BACKGROUND_COLOR)
 	switch game.state {
 	case .Title:
-		draw_title_screen(rl.GetTime(), game.progress)
+		draw_title_screen(rl.GetTime(), game.progress, game.input.using_gamepad)
 	case .Playing:
 		draw_room(game, effects)
 		draw_glow(effects)
@@ -152,7 +155,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 		draw_cinematic_bars(game)
 		if is_boss_room(game) do draw_boss_intro_card(game.boss)
 		draw_hud(game)
-		draw_hint(hints)
+		draw_hint(hints, game.input.using_gamepad)
 	case .Paused:
 		draw_pause_screen(game)
 	case .Settings:
@@ -162,9 +165,9 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 		draw_room(game, effects)
 		draw_upgrade_choice(game)
 	case .Game_Over:
-		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN), unlocked_summary(game.newly_unlocked))
+		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN), unlocked_summary(game.newly_unlocked), game.input.using_gamepad)
 	case .Run_Won:
-		draw_end_screen(RUN_WON_TEXT, RUN_WON_DETAIL, unlocked_summary(game.newly_unlocked))
+		draw_end_screen(RUN_WON_TEXT, RUN_WON_DETAIL, unlocked_summary(game.newly_unlocked), game.input.using_gamepad)
 	}
 	draw_fade(effects)
 	rl.EndTextureMode()
@@ -485,16 +488,16 @@ draw_upgrade_choice :: proc(game: ^Game) {
 	title := fmt.ctprintf("Room %d cleared. Choose an upgrade.", game.room)
 	draw_centered_text(title, i32(card_y) - UPGRADE_TITLE_GAP - UPGRADE_TITLE_FONT_SIZE, UPGRADE_TITLE_FONT_SIZE)
 	how_to_y := i32(card_y + UPGRADE_CARD_SIZE.y) + UPGRADE_HOW_TO_GAP
-	draw_centered_text_color(UPGRADE_HOW_TO_TEXT, how_to_y, UPGRADE_TEXT_FONT_SIZE, UPGRADE_TAKEN_COLOR)
+	how_to: cstring = game.input.using_gamepad ? UPGRADE_HOW_TO_PAD_TEXT : UPGRADE_HOW_TO_TEXT
+	draw_centered_text_color(how_to, how_to_y, UPGRADE_TEXT_FONT_SIZE, UPGRADE_TAKEN_COLOR)
 
-	// The card under the mouse is highlighted, which shows it can be clicked.
-	hovered := upgrade_card_at(rl.GetMousePosition(), count)
+	// The highlighted card follows the mouse, the arrow keys and the controller.
 
 	for i in 0 ..< count {
 		upgrade := game.upgrade_offers[i]
 		info := upgrade_info[upgrade]
 		card := upgrade_card_rect(i, count)
-		is_hovered := i == hovered
+		is_hovered := i == game.upgrade_selection
 		rl.DrawRectangleRec(card, is_hovered ? UPGRADE_CARD_HOVER_COLOR : UPGRADE_CARD_COLOR)
 		rl.DrawRectangleLinesEx(card, UPGRADE_CARD_BORDER, is_hovered ? UPGRADE_CARD_HOVER_BORDER : UPGRADE_CARD_BORDER_COLOR)
 
@@ -523,8 +526,8 @@ draw_upgrade_choice :: proc(game: ^Game) {
 // Draws an end-of-run screen: a title, one line of detail, any new unlocks
 // and the two hints.
 // `unlocked` names any upgrades the run unlocked, in the highlight color, or
-// is "" when there were none.
-draw_end_screen :: proc(title, detail, unlocked: cstring) {
+// is "" when there were none. `gamepad` names controller buttons in the hints.
+draw_end_screen :: proc(title, detail, unlocked: cstring, gamepad: bool) {
 	lines: i32 = unlocked == "" ? 3 : 4
 	block_height: i32 = TITLE_FONT_SIZE + lines * (END_SCREEN_LINE_GAP + DETAIL_FONT_SIZE)
 	y := (WINDOW_HEIGHT - block_height) / 2
@@ -537,9 +540,9 @@ draw_end_screen :: proc(title, detail, unlocked: cstring) {
 		draw_centered_text_color(unlocked, y, DETAIL_FONT_SIZE, TITLE_KEY_COLOR)
 	}
 	y += DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
-	draw_centered_text(RESTART_TEXT, y, DETAIL_FONT_SIZE)
+	draw_centered_text(gamepad ? RESTART_PAD_TEXT : RESTART_TEXT, y, DETAIL_FONT_SIZE)
 	y += DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
-	draw_centered_text(TO_TITLE_TEXT, y, DETAIL_FONT_SIZE)
+	draw_centered_text(gamepad ? TO_TITLE_PAD_TEXT : TO_TITLE_TEXT, y, DETAIL_FONT_SIZE)
 }
 
 // Draws one horizontally centered line. raylib draws text from its left edge,

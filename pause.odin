@@ -11,12 +11,9 @@ import rl "vendor:raylib"
 // pointing at an option highlights it and clicking picks it.
 
 // --- Tunable values ---
-PAUSE_KEY         :: rl.KeyboardKey.ESCAPE
-PAUSE_UP_KEYS     :: [?]rl.KeyboardKey{.UP, .W}
-PAUSE_DOWN_KEYS   :: [?]rl.KeyboardKey{.DOWN, .S}
-PAUSE_CHOOSE_KEYS :: [?]rl.KeyboardKey{.ENTER, .KP_ENTER}
 PAUSE_TEXT        :: "PAUSED"
 PAUSE_HELP_TEXT   :: "Up and Down to choose, Enter to select, Esc to resume"
+PAUSE_HELP_PAD_TEXT :: "D-pad or stick to choose, A to select, B or Start to resume"
 PAUSE_TITLE_SIZE  :: 56
 PAUSE_OPTION_SIZE :: 28
 PAUSE_HELP_SIZE   :: 20
@@ -43,9 +40,10 @@ pause_option_labels := [Pause_Option]cstring {
 	.Exit     = "Exit game",
 }
 
-// Reports whether a playing game should pause this frame.
-should_pause :: proc() -> bool {
-	return rl.IsKeyPressed(PAUSE_KEY) || !rl.IsWindowFocused()
+// Reports whether a playing game should pause this frame: Esc or the
+// controller's Start, or the window losing focus.
+should_pause :: proc(input: Input) -> bool {
+	return .Pause in input.pressed || !rl.IsWindowFocused()
 }
 
 // Pauses the run with Resume highlighted.
@@ -57,18 +55,18 @@ pause_game :: proc(game: ^Game) {
 // Esc resumes straight away. Otherwise the arrows move the highlight, which
 // wraps round from the last option to the first, and Enter or a click picks.
 update_pause :: proc(game: ^Game) {
-	if rl.IsKeyPressed(PAUSE_KEY) {
+	pressed := game.input.pressed
+	if .Pause in pressed || .Back in pressed {
 		game.state = .Playing
 		return
 	}
-	up_keys, down_keys, choose_keys := PAUSE_UP_KEYS, PAUSE_DOWN_KEYS, PAUSE_CHOOSE_KEYS
-	if any_key_pressed(up_keys[:]) do move_pause_selection(game, -1)
-	if any_key_pressed(down_keys[:]) do move_pause_selection(game, 1)
+	if .Up in pressed do move_pause_selection(game, -1)
+	if .Down in pressed do move_pause_selection(game, 1)
 
 	hovered, on_option := pause_option_at(rl.GetMousePosition())
 	if on_option && rl.GetMouseDelta() != {} do game.pause_selection = hovered
 
-	if any_key_pressed(choose_keys[:]) {
+	if .Confirm in pressed {
 		choose_pause_option(game)
 	} else if on_option && rl.IsMouseButtonPressed(.LEFT) {
 		game.pause_selection = hovered
@@ -95,13 +93,6 @@ choose_pause_option :: proc(game: ^Game) {
 	case .Exit:
 		game.quit_requested = true
 	}
-}
-
-any_key_pressed :: proc(keys: []rl.KeyboardKey) -> bool {
-	for key in keys {
-		if rl.IsKeyPressed(key) do return true
-	}
-	return false
 }
 
 // Where each option's box sits, with the title above and the help line below,
@@ -152,5 +143,6 @@ draw_pause_screen :: proc(game: ^Game) {
 		last = box
 	}
 	help_y := i32(last.y + last.height) + PAUSE_HELP_GAP
-	draw_centered_text_color(PAUSE_HELP_TEXT, help_y, PAUSE_HELP_SIZE, TITLE_DIM_TEXT_COLOR)
+	help: cstring = game.input.using_gamepad ? PAUSE_HELP_PAD_TEXT : PAUSE_HELP_TEXT
+	draw_centered_text_color(help, help_y, PAUSE_HELP_SIZE, TITLE_DIM_TEXT_COLOR)
 }

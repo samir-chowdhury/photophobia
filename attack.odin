@@ -8,7 +8,6 @@ import rl "vendor:raylib"
 // bearers still have to be avoided.
 
 // --- Tunable values ---
-ATTACK_KEY      :: rl.KeyboardKey.J
 ATTACK_RANGE    :: 70.0 // reach from the player's center, in pixels
 ATTACK_HALF_ARC :: 60.0 // degrees either side of the aim that the swing covers
 ATTACK_DURATION :: 0.22 // seconds the swing animation lasts
@@ -25,8 +24,9 @@ update_attack :: proc(game: ^Game, dt: f32) {
 	update_finishing_strike(game)
 
 	aim: rl.Vector2
-	if rl.IsKeyPressed(ATTACK_KEY) {
-		aim = player.facing
+	if .Strike in game.input.pressed {
+		// Towards the controller's right stick if it is pushed, else the way the player faces.
+		aim = game.input.aim != {} ? game.input.aim : player.facing
 	} else if rl.IsMouseButtonPressed(.LEFT) {
 		aim = rl.GetScreenToWorld2D(rl.GetMousePosition(), room_camera(game)) - player.position
 	} else {

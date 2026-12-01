@@ -31,14 +31,8 @@ import rlgl "vendor:raylib/rlgl"
 // --- Tunable values ---
 START_RESOLUTION        :: Resolution.FHD_1080 // used until the player picks another, which is then saved
 SETTINGS_FILE           :: "settings.cfg"     // next to the game, in the folder it is started from
-SETTINGS_KEY            :: rl.KeyboardKey.S
-SETTINGS_BACK_KEY       :: rl.KeyboardKey.ESCAPE
 FULLSCREEN_KEY          :: rl.KeyboardKey.F
 FULLSCREEN_ANYWHERE_KEY :: rl.KeyboardKey.F11
-SETTINGS_UP_KEYS        :: [?]rl.KeyboardKey{.UP, .W}
-SETTINGS_DOWN_KEYS      :: [?]rl.KeyboardKey{.DOWN, .S}
-SETTINGS_CHANGE_KEYS    :: [?]rl.KeyboardKey{.ENTER, .KP_ENTER, .RIGHT, .D}
-SETTINGS_BACKWARD_KEYS  :: [?]rl.KeyboardKey{.LEFT, .A} // change an option the other way
 
 SETTINGS_TITLE       :: "SETTINGS"
 SETTINGS_TITLE_Y     :: 200
@@ -103,7 +97,8 @@ close_settings :: proc(game: ^Game) {
 }
 
 update_settings :: proc(game: ^Game, display: ^Display, audio: ^Audio) {
-	if rl.IsKeyPressed(SETTINGS_BACK_KEY) {
+	pressed := game.input.pressed
+	if .Back in pressed {
 		close_settings(game)
 		return
 	}
@@ -112,18 +107,16 @@ update_settings :: proc(game: ^Game, display: ^Display, audio: ^Audio) {
 		save_settings(display, audio)
 	}
 
-	up_keys, down_keys := SETTINGS_UP_KEYS, SETTINGS_DOWN_KEYS
-	change_keys, backward_keys := SETTINGS_CHANGE_KEYS, SETTINGS_BACKWARD_KEYS
-	if any_key_pressed(up_keys[:]) do move_settings_selection(game, -1)
-	if any_key_pressed(down_keys[:]) do move_settings_selection(game, 1)
+	if .Up in pressed do move_settings_selection(game, -1)
+	if .Down in pressed do move_settings_selection(game, 1)
 
 	hovered, on_row := settings_option_at(rl.GetMousePosition())
 	if on_row && rl.GetMouseDelta() != {} do game.settings_selection = hovered
 
 	changed := true
-	if any_key_pressed(change_keys[:]) {
+	if .Confirm in pressed || .Right in pressed {
 		change_setting(display, audio, game.settings_selection, 1)
-	} else if any_key_pressed(backward_keys[:]) {
+	} else if .Left in pressed {
 		change_setting(display, audio, game.settings_selection, -1)
 	} else if on_row && rl.IsMouseButtonPressed(.LEFT) {
 		game.settings_selection = hovered

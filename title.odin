@@ -5,7 +5,8 @@ import "core:math"
 import rl "vendor:raylib"
 
 // The screen the game opens on: the name, how to play, and the controls.
-// Enter or Space starts a run, S opens the settings, and Esc quits.
+// Enter or Space (A or Start on a controller) starts a run, S (Y) opens the
+// settings, and Esc quits.
 
 // --- Tunable values ---
 TITLE_TEXT    :: "PHOTOPHOBIA"
@@ -21,8 +22,17 @@ TITLE_CONTROLS :: [?][2]cstring {
 	{"Esc", "Pause (quits from this screen)"},
 	{"S", "Settings"},
 }
+// The same list for a controller, shown while the player is using one.
+TITLE_PAD_CONTROLS :: [?][2]cstring {
+	{"Left stick", "Move"},
+	{"A", "Dash"},
+	{"X or RB", "Strike (aim with the right stick)"},
+	{"D-pad, A", "Choose an upgrade"},
+	{"Start", "Pause"},
+	{"Y", "Settings"},
+}
 TITLE_PROMPT     :: "Press Enter to begin"
-TITLE_START_KEYS :: [?]rl.KeyboardKey{.ENTER, .SPACE}
+TITLE_PAD_PROMPT :: "Press A to begin"
 
 TITLE_Y               :: 120
 TITLE_NAME_SIZE       :: 80
@@ -53,22 +63,18 @@ TITLE_DIM_TEXT_COLOR     :: rl.Color{170, 170, 185, 255}
 
 // Starts a run when a start key is pressed, or opens the settings.
 update_title :: proc(game: ^Game) {
-	if rl.IsKeyPressed(SETTINGS_KEY) {
+	pressed := game.input.pressed
+	if .Settings in pressed {
 		open_settings(game)
-		return
-	}
-	keys := TITLE_START_KEYS
-	for key in keys {
-		if rl.IsKeyPressed(key) {
-			start_run(game)
-			return
-		}
+	} else if .Confirm in pressed || .Dash in pressed || .Pause in pressed && game.input.using_gamepad {
+		start_run(game) // Enter or Space, or A or Start on a controller
 	}
 }
 
 // Draws the title screen. `time` is seconds since the game started and drives
 // the breathing light and the fading prompt.
-draw_title_screen :: proc(time: f64, progress: Progress) {
+// `gamepad` shows the controller's buttons instead of the keys.
+draw_title_screen :: proc(time: f64, progress: Progress, gamepad: bool) {
 	breath := f32(math.sin(2 * math.PI * time / TITLE_LIGHT_PERIOD))
 	radius := TITLE_LIGHT_RADIUS + TITLE_LIGHT_BREATH * breath
 	rl.DrawCircleGradient(TITLE_LIGHT_CENTER, radius, TITLE_LIGHT_CENTER_COLOR, TITLE_LIGHT_EDGE_COLOR)
@@ -89,7 +95,7 @@ draw_title_screen :: proc(time: f64, progress: Progress) {
 	// left, what they do left-aligned on the right.
 	y += TITLE_CONTROLS_GAP - TITLE_LINE_GAP
 	center_x: i32 = WINDOW_WIDTH / 2
-	controls := TITLE_CONTROLS
+	controls := gamepad ? TITLE_PAD_CONTROLS : TITLE_CONTROLS
 	for control in controls {
 		key_width := rl.MeasureText(control[0], TITLE_CONTROLS_SIZE)
 		rl.DrawText(control[0], center_x - TITLE_COLUMN_GAP / 2 - key_width, y, TITLE_CONTROLS_SIZE, TITLE_KEY_COLOR)
@@ -99,7 +105,7 @@ draw_title_screen :: proc(time: f64, progress: Progress) {
 
 	// The prompt fades between half and full brightness so the eye finds it.
 	pulse := f32(0.75 + 0.25 * math.sin(2 * math.PI * time / TITLE_PROMPT_PULSE))
-	draw_centered_text_color(TITLE_PROMPT, TITLE_PROMPT_Y, TITLE_PROMPT_SIZE, rl.Fade(TEXT_COLOR, pulse))
+	draw_centered_text_color(gamepad ? TITLE_PAD_PROMPT : TITLE_PROMPT, TITLE_PROMPT_Y, TITLE_PROMPT_SIZE, rl.Fade(TEXT_COLOR, pulse))
 
 	// Progress across runs, once there has been one.
 	draw_centered_text_color(progress_summary(progress), TITLE_PROGRESS_Y, TITLE_PROGRESS_SIZE, TITLE_DIM_TEXT_COLOR)

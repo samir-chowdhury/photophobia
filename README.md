@@ -32,6 +32,20 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | R | Start a new run (end screens) |
 | T | Return to the title (end screens) |
 
+### Controller
+
+The first controller connected works alongside the keyboard and mouse (Xbox, PlayStation and most others; the names below are Xbox buttons). The title screen, hints and menus show controller buttons while you are using one.
+
+| Button | Action |
+| --- | --- |
+| Left stick or D-pad | Move; move through menus |
+| A | Dash; confirm in menus; start a run; start a new run from the end screens |
+| X, RB or RT | Strike (aims with the right stick when it is pushed, otherwise where you face) |
+| LB or LT | Dash |
+| Start | Pause and resume |
+| B | Back in menus; return to the title from the end screens |
+| Y or Select | Settings, from the title |
+
 ## Building
 
 You need the [Odin compiler](https://odin-lang.org/docs/install/). raylib comes with Odin's `vendor` library, so nothing else needs installing. The game was developed with Odin `dev-2026-11` on macOS.
@@ -50,6 +64,7 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | File | Contents |
 | --- | --- |
 | `main.odin` | Window, game loop, `Game` and game states |
+| `input.odin` | Keyboard and controller input, turned into the same actions |
 | `title.odin`, `pause.odin` | Title screen and pause menu |
 | `settings.odin` | Settings menu, fullscreen, resolution (drawing detail; the window keeps its size), music, saving them in `settings.cfg`, and fitting the picture to any window |
 | `player.odin`, `dash.odin` | Movement and the dash |
