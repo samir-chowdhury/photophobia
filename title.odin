@@ -94,14 +94,9 @@ draw_title_screen :: proc(time: f64, progress: Progress, gamepad: bool) {
 	// Two columns meeting at the screen's center: keys right-aligned on the
 	// left, what they do left-aligned on the right.
 	y += TITLE_CONTROLS_GAP - TITLE_LINE_GAP
-	center_x: i32 = WINDOW_WIDTH / 2
-	controls := gamepad ? TITLE_PAD_CONTROLS : TITLE_CONTROLS
-	for control in controls {
-		key_width := rl.MeasureText(control[0], TITLE_CONTROLS_SIZE)
-		rl.DrawText(control[0], center_x - TITLE_COLUMN_GAP / 2 - key_width, y, TITLE_CONTROLS_SIZE, TITLE_KEY_COLOR)
-		rl.DrawText(control[1], center_x + TITLE_COLUMN_GAP / 2, y, TITLE_CONTROLS_SIZE, TEXT_COLOR)
-		y += TITLE_CONTROLS_SIZE + TITLE_LINE_GAP
-	}
+	keyboard := TITLE_CONTROLS
+	pad := TITLE_PAD_CONTROLS
+	draw_control_rows(gamepad ? pad[:] : keyboard[:], y, TITLE_CONTROLS_SIZE, TITLE_LINE_GAP, TITLE_COLUMN_GAP)
 
 	// The prompt fades between half and full brightness so the eye finds it.
 	pulse := f32(0.75 + 0.25 * math.sin(2 * math.PI * time / TITLE_PROMPT_PULSE))
@@ -109,4 +104,19 @@ draw_title_screen :: proc(time: f64, progress: Progress, gamepad: bool) {
 
 	// Progress across runs, once there has been one.
 	draw_centered_text_color(progress_summary(progress), TITLE_PROGRESS_Y, TITLE_PROGRESS_SIZE, TITLE_DIM_TEXT_COLOR)
+}
+
+// Draws {key, what it does} rows from `y` down, in two columns meeting at the
+// screen's center: keys right-aligned on the left, what they do left-aligned
+// on the right. Returns the y just below the last row.
+draw_control_rows :: proc(controls: [][2]cstring, y: i32, size, line_gap, column_gap: i32) -> i32 {
+	y := y
+	center_x: i32 = WINDOW_WIDTH / 2
+	for control in controls {
+		key_width := rl.MeasureText(control[0], size)
+		rl.DrawText(control[0], center_x - column_gap / 2 - key_width, y, size, TITLE_KEY_COLOR)
+		rl.DrawText(control[1], center_x + column_gap / 2, y, size, TEXT_COLOR)
+		y += size + line_gap
+	}
+	return y
 }

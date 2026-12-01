@@ -36,6 +36,13 @@ when ODIN_TEST {
 		testing.expect_value(t, game.state, Game_State.Paused)
 		testing.expect_value(t, game.pause_selection, Pause_Option.Settings) // still where the player left it
 
+		game.pause_selection = .Controls
+		choose_pause_option(&game)
+		testing.expect(t, game.controls_open, "Controls should open the list of controls")
+		testing.expect_value(t, game.state, Game_State.Paused)
+		pause_game(&game)
+		testing.expect(t, !game.controls_open, "pausing again should start on the menu")
+
 		game.pause_selection = .Exit
 		choose_pause_option(&game)
 		testing.expect(t, game.quit_requested, "Exit game should quit")
@@ -46,6 +53,16 @@ when ODIN_TEST {
 		choose_pause_option(&game)
 		testing.expect_value(t, game.state, Game_State.Title)
 		testing.expect(t, !game.quit_requested, "returning to the title should not quit")
+	}
+
+	// The longer controls list (the controller's) fits on the screen with its
+	// title and help line. Widths are checked by eye: text cannot be measured
+	// without a window.
+	@(test)
+	test_controls_page_fits :: proc(t: ^testing.T) {
+		rows := max(len(PAUSE_CONTROLS), len(PAUSE_PAD_CONTROLS))
+		height := PAUSE_TITLE_SIZE + PAUSE_TITLE_GAP + rows * (CONTROLS_SIZE + CONTROLS_LINE_GAP) + PAUSE_HELP_GAP + PAUSE_HELP_SIZE
+		testing.expect(t, height <= WINDOW_HEIGHT, "the controls page is taller than the screen")
 	}
 
 	// Every option is on screen, below the title, and none overlap, so a click

@@ -27,7 +27,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | 1, 2, 3 or click | Choose an upgrade |
 | Esc | Pause and resume (the game also pauses when its window loses focus). Quits from the title and end screens, and goes back from the settings |
 | S | Settings, from the title (or Settings in the pause menu): Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |
-| Up/Down, Enter | Pause menu: choose Resume, Settings, Return to title or Exit game (W/S and the mouse work too) |
+| Up/Down, Enter | Pause menu: choose Resume, Settings, Controls (lists every key, or every button while using a controller), Return to title or Exit game (W/S and the mouse work too) |
 | F11 | Switch fullscreen at any time |
 | Enter | After a death: retry the room you died in, exactly as you entered it |
 | R | Start a new run (end screens) |

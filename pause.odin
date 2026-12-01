@@ -9,6 +9,10 @@ import rl "vendor:raylib"
 // The pause screen is a menu: the up and down arrows (or W and S) move the
 // highlight, and Enter picks the highlighted option. The mouse works too:
 // pointing at an option highlights it and clicking picks it.
+//
+// Controls opens a page listing every key (or every controller button, while
+// the player is using a controller) over the frozen room. Esc, Enter or a
+// click (B or A on a controller) goes back to the menu.
 
 // --- Tunable values ---
 PAUSE_TEXT        :: "PAUSED"
@@ -25,9 +29,36 @@ PAUSE_BOX_BORDER  :: 2.0
 
 PAUSE_OVERLAY_COLOR :: rl.Color{0, 0, 0, 170}
 
+CONTROLS_TITLE_TEXT    :: "CONTROLS"
+CONTROLS_HELP_TEXT     :: "Esc, Enter or click to go back"
+CONTROLS_HELP_PAD_TEXT :: "B or A to go back"
+CONTROLS_SIZE          :: 24
+CONTROLS_LINE_GAP      :: 12 // pixels between rows
+CONTROLS_COLUMN_GAP    :: 28 // pixels between a key and what it does
+
+// Every control while playing, shown from the pause menu.
+PAUSE_CONTROLS :: [?][2]cstring {
+	{"WASD", "Move"},
+	{"Space", "Dash (passes through shades and moths)"},
+	{"J or left click", "Strike (the mouse aims)"},
+	{"1  2  3 or arrows, Enter", "Choose an upgrade"},
+	{"Esc", "Pause, or go back"},
+	{"F11", "Fullscreen"},
+}
+PAUSE_PAD_CONTROLS :: [?][2]cstring {
+	{"Left stick or D-pad", "Move"},
+	{"A, LB or LT", "Dash (passes through shades and moths)"},
+	{"X, RB or RT", "Strike"},
+	{"Right stick", "Aim the strike"},
+	{"D-pad, A", "Choose an upgrade"},
+	{"Start", "Pause"},
+	{"B", "Go back"},
+}
+
 Pause_Option :: enum {
 	Resume,
 	Settings,
+	Controls,
 	Title,
 	Exit,
 }
@@ -36,6 +67,7 @@ Pause_Option :: enum {
 pause_option_labels := [Pause_Option]cstring {
 	.Resume   = "Resume",
 	.Settings = "Settings",
+	.Controls = "Controls",
 	.Title    = "Return to title",
 	.Exit     = "Exit game",
 }
@@ -50,12 +82,19 @@ should_pause :: proc(input: Input) -> bool {
 pause_game :: proc(game: ^Game) {
 	game.state = .Paused
 	game.pause_selection = .Resume
+	game.controls_open = false
 }
 
 // Esc resumes straight away. Otherwise the arrows move the highlight, which
 // wraps round from the last option to the first, and Enter or a click picks.
 update_pause :: proc(game: ^Game) {
 	pressed := game.input.pressed
+	if game.controls_open {
+		if .Pause in pressed || .Back in pressed || .Confirm in pressed || rl.IsMouseButtonPressed(.LEFT) {
+			game.controls_open = false
+		}
+		return
+	}
 	if .Pause in pressed || .Back in pressed {
 		game.state = .Playing
 		return
@@ -88,6 +127,8 @@ choose_pause_option :: proc(game: ^Game) {
 		game.state = .Playing
 	case .Settings:
 		open_settings(game)
+	case .Controls:
+		game.controls_open = true
 	case .Title:
 		return_to_title(game)
 	case .Exit:
@@ -127,6 +168,10 @@ draw_pause_screen :: proc(game: ^Game) {
 	draw_room(game)
 	draw_hud(game)
 	rl.DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, PAUSE_OVERLAY_COLOR)
+	if game.controls_open {
+		draw_controls_page(game.input.using_gamepad)
+		return
+	}
 
 	draw_centered_text(PAUSE_TEXT, pause_title_y(), PAUSE_TITLE_SIZE)
 	last: rl.Rectangle
@@ -145,4 +190,21 @@ draw_pause_screen :: proc(game: ^Game) {
 	help_y := i32(last.y + last.height) + PAUSE_HELP_GAP
 	help: cstring = game.input.using_gamepad ? PAUSE_HELP_PAD_TEXT : PAUSE_HELP_TEXT
 	draw_centered_text_color(help, help_y, PAUSE_HELP_SIZE, TITLE_DIM_TEXT_COLOR)
+}
+
+// The list of controls, centered on the screen with its title above and how
+// to go back below.
+draw_controls_page :: proc(gamepad: bool) {
+	keyboard := PAUSE_CONTROLS
+	pad := PAUSE_PAD_CONTROLS
+	controls := gamepad ? pad[:] : keyboard[:]
+	rows_height := len(controls) * (CONTROLS_SIZE + CONTROLS_LINE_GAP) - CONTROLS_LINE_GAP
+	block_height := PAUSE_TITLE_SIZE + PAUSE_TITLE_GAP + rows_height + PAUSE_HELP_GAP + PAUSE_HELP_SIZE
+	y := i32((WINDOW_HEIGHT - block_height) / 2)
+
+	draw_centered_text(CONTROLS_TITLE_TEXT, y, PAUSE_TITLE_SIZE)
+	y += PAUSE_TITLE_SIZE + PAUSE_TITLE_GAP
+	y = draw_control_rows(controls, y, CONTROLS_SIZE, CONTROLS_LINE_GAP, CONTROLS_COLUMN_GAP)
+	y += PAUSE_HELP_GAP - CONTROLS_LINE_GAP
+	draw_centered_text_color(gamepad ? CONTROLS_HELP_PAD_TEXT : CONTROLS_HELP_TEXT, y, PAUSE_HELP_SIZE, TITLE_DIM_TEXT_COLOR)
 }
