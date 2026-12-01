@@ -22,6 +22,9 @@ DETAIL_FONT_SIZE   :: 24
 RESTART_TEXT       :: "Press R to start a new run"
 TO_TITLE_TEXT      :: "Press T to return to the title"
 RESTART_PAD_TEXT   :: "Press A to start a new run"
+RESTART_AFTER_DEATH_PAD_TEXT :: "Press Start to start a new run" // A retries the room instead
+RETRY_TEXT         :: "Press Enter to retry room %d"
+RETRY_PAD_TEXT     :: "Press A to retry room %d"
 TO_TITLE_PAD_TEXT  :: "Press B to return to the title"
 END_SCREEN_LINE_GAP :: 24 // pixels between lines of text
 
@@ -165,7 +168,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 		draw_room(game, effects)
 		draw_upgrade_choice(game)
 	case .Game_Over:
-		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN), unlocked_summary(game.newly_unlocked), game.input.using_gamepad)
+		draw_end_screen(GAME_OVER_TEXT, fmt.ctprintf("You reached room %d of %d", game.room, ROOMS_PER_RUN), unlocked_summary(game.newly_unlocked), game.input.using_gamepad, game.room)
 	case .Run_Won:
 		draw_end_screen(RUN_WON_TEXT, RUN_WON_DETAIL, unlocked_summary(game.newly_unlocked), game.input.using_gamepad)
 	}
@@ -523,12 +526,15 @@ draw_upgrade_choice :: proc(game: ^Game) {
 	}
 }
 
-// Draws an end-of-run screen: a title, one line of detail, any new unlocks
-// and the two hints.
+// Draws an end-of-run screen: a title, one line of detail, any new unlocks,
+// the option to retry the room after a death, and the other two choices.
 // `unlocked` names any upgrades the run unlocked, in the highlight color, or
 // is "" when there were none. `gamepad` names controller buttons in the hints.
-draw_end_screen :: proc(title, detail, unlocked: cstring, gamepad: bool) {
+// `retry_room` is the room that can be retried after a death, or 0 when there
+// is none (after a win).
+draw_end_screen :: proc(title, detail, unlocked: cstring, gamepad: bool, retry_room := 0) {
 	lines: i32 = unlocked == "" ? 3 : 4
+	if retry_room > 0 do lines += 1
 	block_height: i32 = TITLE_FONT_SIZE + lines * (END_SCREEN_LINE_GAP + DETAIL_FONT_SIZE)
 	y := (WINDOW_HEIGHT - block_height) / 2
 
@@ -539,8 +545,15 @@ draw_end_screen :: proc(title, detail, unlocked: cstring, gamepad: bool) {
 		y += DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
 		draw_centered_text_color(unlocked, y, DETAIL_FONT_SIZE, TITLE_KEY_COLOR)
 	}
+	if retry_room > 0 {
+		y += DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
+		retry := fmt.ctprintf(gamepad ? RETRY_PAD_TEXT : RETRY_TEXT, retry_room)
+		draw_centered_text_color(retry, y, DETAIL_FONT_SIZE, TITLE_KEY_COLOR)
+	}
+	restart: cstring = RESTART_TEXT
+	if gamepad do restart = retry_room > 0 ? RESTART_AFTER_DEATH_PAD_TEXT : RESTART_PAD_TEXT
 	y += DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
-	draw_centered_text(gamepad ? RESTART_PAD_TEXT : RESTART_TEXT, y, DETAIL_FONT_SIZE)
+	draw_centered_text(restart, y, DETAIL_FONT_SIZE)
 	y += DETAIL_FONT_SIZE + END_SCREEN_LINE_GAP
 	draw_centered_text(gamepad ? TO_TITLE_PAD_TEXT : TO_TITLE_TEXT, y, DETAIL_FONT_SIZE)
 }

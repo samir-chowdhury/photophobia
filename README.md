@@ -5,7 +5,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 
 ## How to play
 
-- **Composure** is your health. It drains while you stand in any light and recovers in darkness. When it runs out, the run ends. Walls block light, so a wall between you and a light keeps you in darkness.
+- **Composure** is your health. It drains while you stand in any light and recovers in darkness. When it runs out, the run ends, but you can retry the room you died in: the same room, with the composure and upgrades you had when you entered it. Walls block light, so a wall between you and a light keeps you in darkness.
 - **Mazes:** every room is a randomly carved maze of narrow corridors, with a few loops so you can double back around danger. The first room fits on one screen. Each room after it adds more corridors, and the camera follows you.
 - **Shards:** each room hides 3 shards, each inside a pool of light in an open chamber. Collect them all to open the exit on the right edge of the maze, placed as far along the corridors from the start as possible. Arrows at the edge of the screen point to shards you cannot see, and to the exit once it opens.
 - **Lantern bearers** guard posts in the maze, patrolling back and forth along a short route with their own light. Rooms 1 to 4 have 1, 2, 3 and 4 of them. If they can see you standing in light, with no wall in the way, they chase you through the corridors. Stay out of sight in darkness for a moment to lose them. They cannot be fought.
@@ -29,6 +29,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | S | Settings, from the title (or Settings in the pause menu): Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |
 | Up/Down, Enter | Pause menu: choose Resume, Settings, Return to title or Exit game (W/S and the mouse work too) |
 | F11 | Switch fullscreen at any time |
+| Enter | After a death: retry the room you died in, exactly as you entered it |
 | R | Start a new run (end screens) |
 | T | Return to the title (end screens) |
 
@@ -39,7 +40,7 @@ The first controller connected works alongside the keyboard and mouse (Xbox, Pla
 | Button | Action |
 | --- | --- |
 | Left stick or D-pad | Move; move through menus |
-| A | Dash; confirm in menus; start a run; start a new run from the end screens |
+| A | Dash; confirm in menus; start a run; retry the room after a death (Start begins a new run instead) |
 | X, RB or RT | Strike (aims with the right stick when it is pushed, otherwise where you face) |
 | LB or LT | Dash |
 | Start | Pause and resume |

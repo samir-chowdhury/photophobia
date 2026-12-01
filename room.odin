@@ -41,12 +41,49 @@ Shard :: struct {
 	collected: bool,
 }
 
-// Builds a new random maze room for game.room: spawn on the left edge, exit
-// on the right edge as far along the maze as possible, lights in chambers in
-// between, one shard inside each of SHARDS_PER_ROOM lights, and lantern
-// bearers and shades placed away from the spawn. Each room is bigger than the
-// last. Composure is left alone so damage carries over between rooms.
+// What a room is built from, and the run as it stood when the room began.
+// Every room is built from its own random seed, so keeping the seed is
+// enough to build the very same room again when the player retries it.
+Room_Checkpoint :: struct {
+	seed:           u64,
+	room:           int,
+	composure:      f32,
+	stats:          Run_Stats,
+	upgrade_stacks: [Upgrade]int,
+}
+
+// Builds a new random room for game.room (see build_room).
 generate_room :: proc(game: ^Game) {
+	build_room(game, rand.uint64())
+}
+
+// Rebuilds the room the player died in, exactly as it was, and puts the run
+// back as it stood when the room began: the same composure, stats and
+// upgrades. A retried boss fight skips the Beacon's introduction.
+retry_room :: proc(game: ^Game) {
+	checkpoint := game.checkpoint
+	game.state = .Playing
+	game.room = checkpoint.room
+	game.composure = checkpoint.composure
+	game.stats = checkpoint.stats
+	game.upgrade_stacks = checkpoint.upgrade_stacks
+	build_room(game, checkpoint.seed)
+	if is_boss_room(game) do game.boss.intro_left = 0
+}
+
+// Builds the maze room for game.room from `seed`: spawn on the left edge,
+// exit on the right edge as far along the maze as possible, lights in
+// chambers in between, one shard inside each of SHARDS_PER_ROOM lights, and
+// lantern bearers and shades placed away from the spawn. Each room is bigger
+// than the last. Composure is left alone so damage carries over between
+// rooms. The same seed always gives the same room, because every random
+// choice here comes from a generator started from it, which leaves the
+// game's other random numbers alone.
+build_room :: proc(game: ^Game, seed: u64) {
+	game.checkpoint = Room_Checkpoint{seed, game.room, game.composure, game.stats, game.upgrade_stacks}
+	random_state := rand.create_u64(seed)
+	context.random_generator = rand.default_random_generator(&random_state)
+
 	game.finisher = {}
 	note_room_reached(game)
 	if is_boss_room(game) {

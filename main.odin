@@ -67,6 +67,7 @@ Game :: struct {
 	composure:        f32,       // 0 to stats.composure_max, carried from room to room
 	player:           Player,
 	room:             int, // 1 to ROOMS_PER_RUN
+	checkpoint:       Room_Checkpoint, // how the current room began, for retrying it
 	maze:             Maze, // the walls of the current room, or the pillars of the boss arena
 	light_zones:      [MAX_LIGHT_ZONES]Light_Zone,
 	light_zone_count: int, // only the first light_zone_count entries are used
@@ -164,8 +165,8 @@ return_to_title :: proc(game: ^Game) {
 // frame; while the finisher plays, the room runs on slowed-down game time.
 // The state decides what runs: the title screen waits for a start key, the
 // room freezes while paused, while choosing an upgrade and on the end screens,
-// and the end screens wait for R (new run) or T (title), or A or B on a
-// controller.
+// and the end screens wait for Enter (retry the room, after a death), R
+// (new run) or T (title).
 update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	game.events = {}
 	if rl.IsKeyPressed(QUIT_KEY) && game.state in QUIT_SCREENS {
@@ -215,8 +216,11 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	case .Choosing_Upgrade:
 		update_upgrade_choice(game)
 	case .Game_Over, .Run_Won:
+		// After a death, Enter (A on a controller) retries the room.
 		pressed := game.input.pressed
-		if .Restart in pressed {
+		if game.state == .Game_Over && .Confirm in pressed {
+			retry_room(game)
+		} else if .Restart in pressed || .Confirm in pressed {
 			start_run(game)
 		} else if .To_Title in pressed {
 			return_to_title(game)
