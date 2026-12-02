@@ -24,7 +24,7 @@ when ODIN_TEST {
 	}
 
 	// Every boss arena starts fair: the player in darkness and clear of walls,
-	// the boss, its route and its braziers clear of walls and of the HUD.
+	// the boss, its route and its candles clear of walls and of the HUD.
 	@(test)
 	test_boss_arenas_are_fair :: proc(t: ^testing.T) {
 		for room in ([3]int{BEACON_ROOM, LAMPLIGHTER_ROOM, HOLLOW_ROOM}) {
@@ -39,10 +39,10 @@ when ODIN_TEST {
 				if game.boss.kind != .Lamplighter do break
 				testing.expect(t, !rect_hits_wall(&game.maze, box_around(route_point(i), ENEMY_HALF_SIZE)), "route point inside a wall")
 			}
-			for brazier in game.boss.hollow.braziers {
+			for candle in game.boss.hollow.candles {
 				if game.boss.kind != .Hollow do break
-				testing.expect(t, !rect_hits_wall(&game.maze, box_around(brazier.position, BRAZIER_RADIUS)), "brazier inside a wall")
-				testing.expect(t, !rl.CheckCollisionPointRec(brazier.position, HIDDEN_BY_HUD), "brazier behind the HUD")
+				testing.expect(t, !rect_hits_wall(&game.maze, box_around(candle.position, CANDLE_RADIUS)), "candle inside a wall")
+				testing.expect(t, !rl.CheckCollisionPointRec(candle.position, HIDDEN_BY_HUD), "candle behind the HUD")
 			}
 			// Every cell can be walked to.
 			distances := maze_distances(&game.maze, cell_of(&game.maze, game.player.position))
@@ -147,21 +147,21 @@ when ODIN_TEST {
 	}
 
 	@(test)
-	test_hollow_braziers_and_strikes :: proc(t: ^testing.T) {
+	test_hollow_candles_and_strikes :: proc(t: ^testing.T) {
 		game := test_game_in_room(HOLLOW_ROOM)
 		game.boss.intro_left = 0
-		brazier := game.boss.hollow.braziers[2].position // the middle one
+		candle := game.boss.hollow.candles[2].position // the middle one
 
-		// A strike lights a brazier, which burns for a while and then goes out.
-		game.player.position = brazier - {50, 0}
+		// A strike lights a candle, which burns for a while and then goes out.
+		game.player.position = candle - {50, 0}
 		try_start_attack(&game.player, {1, 0})
 		strike_boss(&game)
-		testing.expect(t, .Brazier_Lit in game.events, "no lit event")
-		testing.expect(t, game.boss.hollow.braziers[2].burn_left > 0, "the brazier should burn")
-		testing.expect(t, is_lit(&game, brazier + {40, 0}), "a burning brazier should light the floor")
+		testing.expect(t, .Candle_Lit in game.events, "no lit event")
+		testing.expect(t, game.boss.hollow.candles[2].burn_left > 0, "the candle should burn")
+		testing.expect(t, is_lit(&game, candle + {40, 0}), "a burning candle should light the floor")
 
 		// In darkness, strikes pass through the Hollow.
-		game.boss.position = brazier + {0, 300}
+		game.boss.position = candle + {0, 300}
 		game.player.position = game.boss.position - {50, 0}
 		game.player.attack_cooldown = 0
 		try_start_attack(&game.player, {1, 0})
@@ -169,24 +169,24 @@ when ODIN_TEST {
 		testing.expect_value(t, game.boss.health, HOLLOW_HEALTH)
 		testing.expect(t, .Boss_Blocked in game.events, "no blocked event")
 
-		// In the brazier's light it is solid: the strike lands, it swallows
+		// In the candle's light it is solid: the strike lands, it swallows
 		// that light and is thrown back.
 		game.events = {}
-		game.boss.position = brazier + {40, 0}
-		game.player.position = brazier - {20, 0}
+		game.boss.position = candle + {40, 0}
+		game.player.position = candle - {20, 0}
 		game.player.attack_cooldown = 0
 		try_start_attack(&game.player, {1, 0})
 		strike_boss(&game)
 		testing.expect_value(t, game.boss.health, HOLLOW_HEALTH - 1)
-		testing.expect_value(t, game.boss.hollow.braziers[2].burn_left, f32(0))
+		testing.expect_value(t, game.boss.hollow.candles[2].burn_left, f32(0))
 		testing.expect(t, game.boss.hollow.knockback != {}, "it should be thrown back")
 
-		// A lit brazier burns out on its own.
-		game.boss.hollow.braziers[0].burn_left = BRAZIER_BURN_TIME
+		// A lit candle burns out on its own.
+		game.boss.hollow.candles[0].burn_left = CANDLE_BURN_TIME
 		game.boss.position = HOLLOW_START
 		game.player.position = HOLLOW_SPAWN
 		for _ in 0 ..< 60 * 10 do update_hollow(&game, TEST_DT)
-		testing.expect_value(t, game.boss.hollow.braziers[0].burn_left, f32(0))
+		testing.expect_value(t, game.boss.hollow.candles[0].burn_left, f32(0))
 	}
 
 	// It hunts the player across the arena without getting stuck.

@@ -134,8 +134,8 @@ event_tones := [Game_Event][]Tone {
 		{.Noise, 0, 0, 0, 0.35, 0.3, 0.01},
 		{.Sine, 220, 110, 0, 0.4, 0.3, 0.005},
 	},
-	// A soft rising whoosh as a brazier catches.
-	.Brazier_Lit = {
+	// A soft rising whoosh as a candle catches.
+	.Candle_Lit = {
 		{.Noise, 0, 0, 0, 0.4, 0.3, 0.03},
 		{.Triangle, 150, 300, 0, 0.4, 0.22, 0.02},
 	},

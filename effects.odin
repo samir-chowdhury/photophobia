@@ -171,14 +171,14 @@ update_effects :: proc(effects: ^Effects, game: ^Game, dt: f32) {
 		}
 		start_fade(effects, rl.WHITE, BOSS_SHATTER_FLASH)
 	}
-	// The Hollow's braziers, which have no list of their own here: the boss
+	// The Hollow's candles, which have no list of their own here: the boss
 	// notes where the change happened.
 	if game.boss.kind == .Hollow && is_boss_room(game) {
 		if .Wick_Snuffed in game.events {
 			burst(effects, game.boss.spark_at, WICK_SPARK_COUNT, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, WICK_FLAME_COLOR)
 		}
-		if .Brazier_Lit in game.events {
-			burst(effects, game.boss.spark_at, WICK_SPARK_COUNT, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, BRAZIER_FLAME_CORE)
+		if .Candle_Lit in game.events {
+			burst(effects, game.boss.spark_at, WICK_SPARK_COUNT, WICK_SPARK_SPEED, WICK_SPARK_LIFE, WICK_SPARK_SIZE, CANDLE_FLAME_CORE)
 			spawn_particle(effects, Particle{kind = .Ring, position = game.boss.spark_at, life = WICK_RING_LIFE, max_life = WICK_RING_LIFE, size = WICK_RING_RADIUS, color = WICK_FLAME_COLOR})
 		}
 	}

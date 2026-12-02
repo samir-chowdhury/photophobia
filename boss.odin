@@ -9,7 +9,7 @@ import rl "vendor:raylib"
 // - Act 1, the Beacon (beacon.odin): snuff its four wicks, then strike it.
 // - Act 2, the Lamplighter (lamplighter.odin): strike it from behind without
 //   being seen.
-// - Act 3, the Hollow (hollow.odin): light braziers and catch it in their
+// - Act 3, the Hollow (hollow.odin): light candles and catch it in their
 //   light, the only place it can be struck.
 //
 // Every fight opens with an intro and ends with a defeat scene
@@ -42,7 +42,7 @@ Boss_Info :: struct {
 boss_info := [Boss_Kind]Boss_Info {
 	.Beacon      = {"THE BEACON", "Snuff its four wicks", "The Beacon is exposed. Strike it!", BEACON_HEALTH, 2},
 	.Lamplighter = {"THE LAMPLIGHTER", "Strike it from behind, unseen", "Its back is turned. Strike!", LAMPLIGHTER_HEALTH, LAMPLIGHTER_SHADES},
-	.Hollow      = {"THE HOLLOW", "Light the braziers: only light makes it solid", "The Hollow is solid. Strike it!", HOLLOW_HEALTH, 2},
+	.Hollow      = {"THE HOLLOW", "Light the candles: only light makes it solid", "The Hollow is solid. Strike it!", HOLLOW_HEALTH, 2},
 }
 
 // --- Data ---
@@ -51,7 +51,7 @@ Boss :: struct {
 	position:    rl.Vector2, // its body; the Beacon stays at BOSS_CENTER, the others move
 	health:      int,        // strikes left before it falls
 	hit_flash:   f32,        // seconds left of the flash after a strike
-	spark_at:    rl.Vector2, // where its latest brazier changed, for the sparks
+	spark_at:    rl.Vector2, // where its latest candle changed, for the sparks
 	intro_left:  f32,  // seconds of the intro still to play (see boss_cinematics.odin)
 	defeated:    bool, // struck down, and the defeat is playing
 	defeat_time: f32,  // seconds since it was struck down

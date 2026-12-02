@@ -45,8 +45,8 @@ Game_Event :: enum {
 	Moth_Killed,
 	Last_Shade_Killed, // the last living shade in the room, which starts the slow-motion finisher
 	Player_Hurt,
-	Wick_Snuffed,   // a wick snuffed, or a brazier gone out
-	Brazier_Lit,
+	Wick_Snuffed,   // a wick snuffed, or a candle gone out
+	Candle_Lit,
 	Boss_Alerted,   // the Lamplighter spotted the player
 	Boss_Blocked,   // a strike reached the boss but could not hurt it
 	Boss_Exposed,   // the last wick went out, so the Beacon can be struck
