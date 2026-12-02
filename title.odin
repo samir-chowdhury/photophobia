@@ -16,6 +16,7 @@ TITLE_RULE_LIGHT :: "Light drains your health. Darkness restores it."
 TITLE_RULE_GOAL  :: "Collect the shards hidden in the light to open the exit. Survive %d rooms."
 TITLE_HELP_TEXT     :: "Up and Down to choose, Enter to select, Esc to quit"
 TITLE_HELP_PAD_TEXT :: "D-pad or stick to choose, A to select"
+TITLE_CREDIT        :: "- by Samir"
 
 TITLE_Y               :: 90
 TITLE_NAME_SIZE       :: 80
@@ -27,6 +28,8 @@ TITLE_LINE_GAP        :: 10
 TITLE_MENU_GAP        :: 44 // pixels between the rules and the menu
 TITLE_PROGRESS_Y      :: 676
 TITLE_PROGRESS_SIZE   :: 18
+TITLE_CREDIT_SIZE     :: 18
+TITLE_CREDIT_MARGIN   :: 20 // pixels from the bottom right corner
 
 // The light behind the title grows and shrinks slowly, like breathing.
 TITLE_LIGHT_CENTER     :: rl.Vector2{WINDOW_WIDTH / 2, TITLE_Y + TITLE_NAME_SIZE / 2}
@@ -118,4 +121,8 @@ draw_title_screen :: proc(game: ^Game, time: f64) {
 
 	// Progress across runs, once there has been one.
 	draw_centered_text_color(progress_summary(game.progress), TITLE_PROGRESS_Y, TITLE_PROGRESS_SIZE, TITLE_DIM_TEXT_COLOR)
+
+	// The credit, tucked in the bottom right corner.
+	credit_x := WINDOW_WIDTH - TITLE_CREDIT_MARGIN - rl.MeasureText(TITLE_CREDIT, TITLE_CREDIT_SIZE)
+	rl.DrawText(TITLE_CREDIT, credit_x, WINDOW_HEIGHT - TITLE_CREDIT_MARGIN - TITLE_CREDIT_SIZE, TITLE_CREDIT_SIZE, TITLE_DIM_TEXT_COLOR)
 }
