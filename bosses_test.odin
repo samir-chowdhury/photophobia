@@ -206,4 +206,33 @@ when ODIN_TEST {
 		}
 		testing.expect(t, caught, "the Hollow never reached the player")
 	}
+
+	// The Lamplighter and the Hollow say how to beat them under their health
+	// as soon as the intro ends, until a strike would land.
+	@(test)
+	test_boss_hint_from_the_start :: proc(t: ^testing.T) {
+		for room in ([2]int{LAMPLIGHTER_ROOM, HOLLOW_ROOM}) {
+			game := test_game_in_room(room)
+			line, _ := boss_header_line(&game)
+			testing.expect_value(t, line, cstring("")) // the intro card says it instead
+			game.boss.intro_left = 0
+			flashing: bool
+			line, flashing = boss_header_line(&game)
+			testing.expect_value(t, line, boss_info[game.boss.kind].subtitle)
+			testing.expect(t, !flashing, "the hint should not flash")
+		}
+
+		// It gives way to the strike prompt.
+		game: Game
+		test_lamplighter_at(&game, {-50, 0})
+		line, flashing := boss_header_line(&game)
+		testing.expect_value(t, line, boss_info[.Lamplighter].prompt)
+		testing.expect(t, flashing, "the strike prompt should flash")
+
+		// The Beacon keeps its wick pips instead.
+		game = test_game_in_room(BEACON_ROOM)
+		game.boss.intro_left = 0
+		line, _ = boss_header_line(&game)
+		testing.expect_value(t, line, cstring(""))
+	}
 }

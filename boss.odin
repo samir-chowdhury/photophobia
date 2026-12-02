@@ -32,7 +32,7 @@ Boss_Kind :: enum {
 
 Boss_Info :: struct {
 	name:     cstring,
-	subtitle: cstring, // under the name during the intro: how to beat it
+	subtitle: cstring, // how to beat it: under the name during the intro, then under its health
 	prompt:   cstring, // flashes under its health while it can be struck
 	health:   int,     // strikes that land before it falls
 	shades:   int,     // shades sharing its arena
@@ -191,8 +191,9 @@ draw_boss :: proc(game: ^Game) {
 }
 
 // Draws the boss's name at the top center with its health under it. The
-// Beacon shows a pip per wick still burning until it is exposed. While a
-// strike would land, a prompt flashes under the health.
+// Beacon shows a pip per wick still burning until it is exposed, and the
+// other bosses show how to beat them under their health. While a strike
+// would land, a flashing prompt takes that line's place.
 draw_boss_header :: proc(game: ^Game) {
 	boss := game.boss
 	info := boss_info[boss.kind]
@@ -218,9 +219,21 @@ draw_boss_header :: proc(game: ^Game) {
 		rl.DrawRectangleRec(pip, i < boss.health ? BOSS_EYE_COLOR : DASH_PIP_BACK_COLOR)
 		rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
 	}
-	if can_boss_be_struck(game) {
-		pulse := 0.7 + 0.3 * math.sin(seconds() * 4)
-		prompt_y := i32(pip_y + BOSS_HEALTH_PIP_SIZE.y) + BOSS_PROMPT_GAP
-		draw_centered_text_color(info.prompt, prompt_y, BOSS_PROMPT_SIZE, rl.Fade(WICK_FLAME_COLOR, pulse))
-	}
+	line, flashing := boss_header_line(game)
+	if line == "" do return
+	prompt_y := i32(pip_y + BOSS_HEALTH_PIP_SIZE.y) + BOSS_PROMPT_GAP
+	color := TITLE_DIM_TEXT_COLOR
+	if flashing do color = rl.Fade(WICK_FLAME_COLOR, 0.7 + 0.3 * math.sin(seconds() * 4))
+	draw_centered_text_color(line, prompt_y, BOSS_PROMPT_SIZE, color)
+}
+
+// The line under the boss's health: the flashing strike prompt while a strike
+// would land, otherwise how to beat it from the moment the fight starts (the
+// intro card says it before that), as the wick pips do for the Beacon.
+boss_header_line :: proc(game: ^Game) -> (line: cstring, flashing: bool) {
+	boss := game.boss
+	info := boss_info[boss.kind]
+	if can_boss_be_struck(game) do return info.prompt, true
+	if boss.kind != .Beacon && !boss.defeated && boss.intro_left <= 0 do return info.subtitle, false
+	return "", false
 }
