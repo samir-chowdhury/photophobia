@@ -84,6 +84,7 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `boss.odin` | What every boss shares: which boss each act has, health, strikes, the header |
 | `beacon.odin`, `lamplighter.odin`, `hollow.odin` | The three bosses |
 | `boss_cinematics.odin` | Every boss's introduction and defeat, and moving on to the next act |
+| `debug.odin` | Testing shortcuts (the boss picker), left out of the build when `DEBUG_KEYS` is false |
 | `draw.odin` | Drawing for rooms, HUD and menus |
 | `indicators.odin` | Arrows at the screen edge pointing to shards, the exit and wicks out of sight |
 | `sprites.odin` | Character art (player, shades, moths, lantern bearers, the Beacon; the Lamplighter and the Hollow are giant bearers and shades), drawn from curves in code |
@@ -98,4 +99,4 @@ Gameplay numbers are constants at the top of each file, under `Tunable values`.
 
 ## Debug key
 
-While `DEBUG_KEYS` is `true` in `main.odin`, pressing **B** during a maze room jumps straight to the end of its act's boss. Set it to `false` to remove the shortcut from the build.
+While `DEBUG_KEYS` is `true` in `main.odin`, pressing **B** during any room opens a menu of the three bosses (`debug.odin`): pick one to jump straight to its fight, keeping your stats and composure, or press B or Esc to close it. Set it to `false` to remove the shortcut from the build.

@@ -19,7 +19,7 @@ QUIT_SCREENS :: bit_set[Game_State]{.Title, .Game_Over, .Run_Won}
 
 // Testing shortcuts. Set DEBUG_KEYS to false to remove them from the build.
 DEBUG_KEYS     :: true
-DEBUG_BOSS_KEY :: rl.KeyboardKey.B // jump straight to the next boss room
+DEBUG_BOSS_KEY :: rl.KeyboardKey.B // opens a menu to jump to any boss (debug.odin)
 
 // --- Data ---
 Game_State :: enum {
@@ -66,6 +66,8 @@ Game :: struct {
 	pause_selection:  Pause_Option, // the highlighted option on the pause screen
 	title_selection:  Title_Option, // the highlighted option on the title screen
 	controls_open:    bool, // the title or pause screen is showing the list of controls
+	boss_picker_open: bool, // the debug menu of bosses is open over the room (debug.odin)
+	boss_picker_selection: Boss_Kind,
 	settings_selection: Settings_Option, // the highlighted option on the settings screen
 	quit_requested:   bool,       // set when the player presses QUIT_KEY to leave the game
 	events:           bit_set[Game_Event], // cleared at the start of every update
@@ -183,18 +185,15 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	case .Title:
 		update_title(game)
 	case .Playing:
+		// `when` is decided at compile time, so with DEBUG_KEYS off this code
+		// is not in the game at all. The boss picker freezes the room while
+		// it is open, and comes before pausing so its Esc closes it.
+		when DEBUG_KEYS {
+			if update_boss_picker(game) do return
+		}
 		if should_pause(game.input) {
 			pause_game(game)
 			return
-		}
-		// `when` is decided at compile time, so with DEBUG_KEYS off this code
-		// is not in the game at all. Stats and composure are kept as they are.
-		when DEBUG_KEYS {
-			if rl.IsKeyPressed(DEBUG_BOSS_KEY) && !is_boss_room(game) {
-				game.room = act_of_room(game.room) * ROOMS_PER_ACT
-				generate_room(game)
-				return
-			}
 		}
 		// The boss intro and defeat freeze the room while they play.
 		if is_boss_room(game) && update_boss_cinematics(game, dt, .Skip in game.input.pressed) do return

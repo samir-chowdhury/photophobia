@@ -157,6 +157,9 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 		if is_boss_room(game) do draw_boss_intro_card(game.boss)
 		draw_hud(game)
 		draw_hint(hints, game.input.using_gamepad)
+		when DEBUG_KEYS {
+			if game.boss_picker_open do draw_boss_picker(game)
+		}
 	case .Paused:
 		draw_pause_screen(game)
 	case .Settings:
