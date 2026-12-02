@@ -106,7 +106,7 @@ event_tones := [Game_Event][]Tone {
 		{.Noise, 0, 0, 0, 0.05, 0.2, 0.002},
 	},
 	// A falling wail as the shade fades, then a soft rising note for the
-	// composure it gives back.
+	// health it gives back.
 	.Shade_Killed = {
 		{.Triangle, 440, 150, 0, 0.3, 0.3, 0.005},
 		{.Noise, 0, 0, 0, 0.2, 0.15, 0.01},

@@ -63,7 +63,7 @@ when ODIN_TEST {
 		test_one_shade(&game, {600, 360}, {600, 360})
 		apply_upgrade(&game, .Thick_Skin)
 		update_shades(&game, TEST_DT)
-		testing.expect_value(t, game.composure, game.stats.composure_max - SHADE_DAMAGE * 0.65)
+		testing.expect_value(t, game.health, game.stats.health_max - SHADE_DAMAGE * 0.65)
 
 		// Shroud: no drain from light while dashing, but drain as usual otherwise.
 		test_one_shade(&game, {1000, 600}, {300, 300})
@@ -71,11 +71,11 @@ when ODIN_TEST {
 		game.light_zones[0] = Light_Zone{center = {300, 300}, radius = 100}
 		apply_upgrade(&game, .Shroud)
 		try_start_dash(&game.player, {1, 0})
-		update_composure(&game, TEST_DT)
-		testing.expect_value(t, game.composure, game.stats.composure_max)
+		update_health(&game, TEST_DT)
+		testing.expect_value(t, game.health, game.stats.health_max)
 		game.player.dash_time_left = 0
-		update_composure(&game, TEST_DT)
-		testing.expect(t, game.composure < game.stats.composure_max, "light should drain when not dashing")
+		update_health(&game, TEST_DT)
+		testing.expect(t, game.health < game.stats.health_max, "light should drain when not dashing")
 	}
 
 	@(test)

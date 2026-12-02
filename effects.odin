@@ -13,10 +13,10 @@ import rl "vendor:raylib"
 MAX_PARTICLES :: 256
 
 // The glow creeps in from the screen edges while the player is lit, and gets
-// stronger as composure runs out.
+// stronger as health runs out.
 GLOW_SIZE         :: 90.0  // pixels the glow reaches in from each edge
 GLOW_MAX_ALPHA    :: 60.0  // 0..255, at full strength; playtesting found 150 and 100 too strong
-GLOW_MIN_STRENGTH :: 0.2   // strength while lit with full composure
+GLOW_MIN_STRENGTH :: 0.2   // strength while lit with full health
 GLOW_FADE_RATE    :: 6.0   // how fast the glow follows the light, per second
 GLOW_COLOR        :: rl.Color{255, 230, 170, 255}
 
@@ -37,7 +37,7 @@ WICK_RING_LIFE   :: 0.5
 WICK_RING_WIDTH  :: 3.0
 
 // A struck-down shade bursts into violet sparks, and a ring closes in on the
-// player to show the composure it gave back.
+// player to show the health it gave back.
 SHADE_SPARK_COUNT  :: 18
 SHADE_SPARK_SPEED  :: [2]f32{70, 200}
 SHADE_SPARK_LIFE   :: 0.6
@@ -148,7 +148,7 @@ update_effects :: proc(effects: ^Effects, game: ^Game, dt: f32) {
 
 	target: f32 = 0
 	if game.state == .Playing && is_lit(game, game.player.position) {
-		danger := 1 - game.composure / game.stats.composure_max
+		danger := 1 - game.health / game.stats.health_max
 		target = GLOW_MIN_STRENGTH + (1 - GLOW_MIN_STRENGTH) * danger
 	}
 	effects.glow += (target - effects.glow) * min(1, GLOW_FADE_RATE * dt)

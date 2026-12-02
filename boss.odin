@@ -14,7 +14,7 @@ import rl "vendor:raylib"
 //
 // Every fight opens with an intro and ends with a defeat scene
 // (boss_cinematics.odin). Beating the last boss wins the run. Beating the
-// others restores composure and offers an upgrade before the next act.
+// others restores health and offers an upgrade before the next act.
 //
 // This file holds what every boss shares and hands the rest to its own file.
 

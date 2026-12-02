@@ -124,9 +124,9 @@ hint_text :: proc(hint: Hint, gamepad := false) -> cstring {
 	case .None:    return ""
 	case .Move:    return gamepad ? "Move with the left stick" : "Move with WASD"
 	case .Shards:  return fmt.ctprintf("Collect the %d shards hidden in the light", SHARDS_PER_ROOM)
-	case .Light:   return "Light drains your composure. Darkness restores it."
+	case .Light:   return "Light drains your health. Darkness restores it."
 	case .Spotted: return gamepad ? "Spotted! Hide in darkness, or dash away with A" : "Spotted! Hide in darkness, or dash away with Space"
-	case .Shade:   return gamepad ? "A shade! Strike it with X to steal composure" : "A shade! Strike it with J or click to steal composure"
+	case .Shade:   return gamepad ? "A shade! Strike it with X to steal health" : "A shade! Strike it with J or click to steal health"
 	case .Exit:    return "The exit is open. Head for the door on the right."
 	}
 	return ""

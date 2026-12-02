@@ -13,7 +13,7 @@ import rl "vendor:raylib"
 // The defeat plays when the boss is struck down: its lights fade, it shakes
 // harder and harder while the camera closes in, then it bursts in a white
 // flash. Nothing can hurt the player meanwhile. After the last boss the run
-// is won; after the others, composure is restored and an upgrade is offered
+// is won; after the others, health is restored and an upgrade is offered
 // before the next act.
 
 // --- Tunable values ---
@@ -52,7 +52,7 @@ update_boss_cinematics :: proc(game: ^Game, dt: f32, skip: bool) -> (playing: bo
 }
 
 // After the defeat: the last boss wins the run. Any other clears its act,
-// restoring composure, and offers an upgrade before the next act begins.
+// restoring health, and offers an upgrade before the next act begins.
 finish_boss_fight :: proc(game: ^Game) {
 	if game.room >= ROOMS_PER_RUN {
 		game.state = .Run_Won
@@ -60,7 +60,7 @@ finish_boss_fight :: proc(game: ^Game) {
 		note_run_won(game)
 		return
 	}
-	game.composure = game.stats.composure_max
+	game.health = game.stats.health_max
 	game.events += {.Act_Cleared}
 	roll_upgrade_offers(game)
 	game.state = .Choosing_Upgrade

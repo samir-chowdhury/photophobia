@@ -55,7 +55,7 @@ when ODIN_TEST {
 		testing.expect(t, rl.Vector2Distance(game.moths[0].position, game.player.position) < start, "did not move closer")
 
 		for _ in 0 ..< 240 do update_moths(&game, TEST_DT)
-		testing.expect_value(t, game.composure, game.stats.composure_max - MOTH_DAMAGE) // once, thanks to the hurt timer
+		testing.expect_value(t, game.health, game.stats.health_max - MOTH_DAMAGE) // once, thanks to the hurt timer
 
 		game.light_zone_count = 1 // the player's light goes out
 		game.player.hurt_time = 100 // ignore any more contact

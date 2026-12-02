@@ -21,15 +21,15 @@ Run_Stats :: struct {
 	dash_distance:      f32,
 	dash_charges_max:   int,
 	dash_recharge_time: f32,
-	composure_max:      f32,
+	health_max:         f32,
 	drain_rate:         f32,
 	recovery_rate:      f32,
 	enemy_sight_range:  f32,
-	lifesteal:          f32, // composure restored per shade struck down
+	lifesteal:          f32, // health restored per shade struck down
 	attack_range:       f32, // how far a strike reaches from the player's center
 	attack_cooldown:    f32, // seconds from one strike to the next
-	contact_damage:     f32, // multiplies the composure shades and moths take on contact
-	shroud:             bool, // light does not drain composure while dashing
+	contact_damage:     f32, // multiplies the health shades and moths take on contact
+	shroud:             bool, // light does not drain health while dashing
 }
 
 Upgrade :: enum {
@@ -70,12 +70,12 @@ upgrade_info := [Upgrade]Upgrade_Info {
 	.Quick_Recharge = {"Restless", "Dash charges recover\n25% faster", 2, {}},
 	.Long_Dash      = {"Long Stride", "Dashes go 35% further", 2, {}},
 	.Steady_Nerves  = {"Steady Nerves", "Light drains you\n20% slower", 3, {}},
-	.Nights_Embrace = {"Night's Embrace", "Recover composure\n40% faster in darkness", 3, {}},
+	.Nights_Embrace = {"Night's Embrace", "Recover health\n40% faster in darkness", 3, {}},
 	.Light_Feet     = {"Light Feet", "Move 12% faster", 2, {}},
-	.Deep_Reserves  = {"Deep Reserves", "+25 max composure", 2, {}},
+	.Deep_Reserves  = {"Deep Reserves", "+25 max health", 2, {}},
 	.Dim_Presence   = {"Dim Presence", "Lantern bearers spot\nyou from 20% closer", 2, {}},
 	.Devour         = {"Devour", "Striking down a shade\nrestores 50% more", 2, {}},
-	.Calm           = {"Calm", "Restore composure\nto full", 0, {}},
+	.Calm           = {"Calm", "Restore health\nto full", 0, {}},
 	.Long_Reach     = {"Long Reach", "Strikes reach\n25% further", 2, {room = 2}},
 	.Swift_Strike   = {"Swift Strike", "Strike again\n20% sooner", 1, {room = 3}},
 	.Thick_Skin     = {"Thick Skin", "Shades and moths\nhurt 35% less", 2, {room = 4}},
@@ -88,9 +88,9 @@ default_run_stats :: proc() -> Run_Stats {
 		dash_distance      = DASH_DISTANCE,
 		dash_charges_max   = DASH_CHARGES_MAX,
 		dash_recharge_time = DASH_RECHARGE_TIME,
-		composure_max      = COMPOSURE_MAX,
-		drain_rate         = COMPOSURE_DRAIN_RATE,
-		recovery_rate      = COMPOSURE_RECOVERY_RATE,
+		health_max         = HEALTH_MAX,
+		drain_rate         = HEALTH_DRAIN_RATE,
+		recovery_rate      = HEALTH_RECOVERY_RATE,
 		enemy_sight_range  = ENEMY_SIGHT_RANGE,
 		lifesteal          = SHADE_LIFESTEAL,
 		attack_range       = ATTACK_RANGE,
@@ -197,14 +197,14 @@ apply_upgrade :: proc(game: ^Game, upgrade: Upgrade) {
 		stats.move_speed *= 1.12
 	case .Deep_Reserves:
 		// The new capacity arrives full, so the upgrade also heals by that much.
-		stats.composure_max += 25
-		game.composure += 25
+		stats.health_max += 25
+		game.health += 25
 	case .Dim_Presence:
 		stats.enemy_sight_range *= 0.8
 	case .Devour:
 		stats.lifesteal *= 1.5
 	case .Calm:
-		game.composure = stats.composure_max
+		game.health = stats.health_max
 	case .Long_Reach:
 		stats.attack_range *= 1.25
 	case .Swift_Strike:

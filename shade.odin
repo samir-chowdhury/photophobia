@@ -5,7 +5,7 @@ import rl "vendor:raylib"
 // Shades live in the darkness. They hunt the player through the maze once
 // they can see them, but can never step into light, so light is the one
 // place they cannot follow. Unlike
-// lantern bearers they can be fought: striking one down restores composure
+// lantern bearers they can be fought: striking one down restores health
 // (see attack.odin).
 
 // --- Tunable values ---
@@ -18,8 +18,8 @@ SHADE_HEALTH       :: 2      // strikes needed to bring one down
 SHADE_WANDER_SPEED :: 50.0   // pixels per second
 SHADE_HUNT_SPEED   :: 150.0  // slower than PLAYER_SPEED, so the player can get away
 SHADE_SENSE_RANGE  :: 240.0  // a shade hunts the player while they are this close
-SHADE_DAMAGE       :: 15.0   // composure lost when a shade touches the player
-SHADE_LIFESTEAL    :: 20.0   // composure restored by striking one down, at the start of a run
+SHADE_DAMAGE       :: 15.0   // health lost when a shade touches the player
+SHADE_LIFESTEAL    :: 20.0   // health restored by striking one down, at the start of a run
 
 SHADE_KNOCKBACK_SPEED :: 420.0 // pixels per second, when struck or after touching the player
 SHADE_KNOCKBACK_DRAG  :: 10.0  // knockback loses this fraction of its speed per second
@@ -75,7 +75,7 @@ shades_for_room :: proc(room: int) -> int {
 
 // Moves each shade: knocked back if it was just struck, otherwise hunting the
 // player when close and in sight, or wandering the maze when not. A shade that touches the player
-// costs them composure, then backs off.
+// costs them health, then backs off.
 update_shades :: proc(game: ^Game, dt: f32) {
 	player := &game.player
 	for &shade in game.shades[:game.shade_count] {
@@ -113,7 +113,7 @@ update_shades :: proc(game: ^Game, dt: f32) {
 		// Dashing passes straight through shades.
 		touching := rl.CheckCollisionCircleRec(shade.position, SHADE_RADIUS, player_rectangle(player^))
 		if touching && player.hurt_time <= 0 && !is_dashing(player^) {
-			game.composure -= SHADE_DAMAGE * game.stats.contact_damage // update_composure clamps it and ends the run at 0
+			game.health -= SHADE_DAMAGE * game.stats.contact_damage // update_health clamps it and ends the run at 0
 			player.hurt_time = PLAYER_HURT_TIME
 			game.events += {.Player_Hurt}
 			push_shade(&shade, shade.position - player.position)

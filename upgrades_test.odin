@@ -34,10 +34,10 @@ when ODIN_TEST {
 		apply_upgrade(&game, .Extra_Charge)
 		testing.expect_value(t, game.stats.dash_charges_max, base.dash_charges_max + 1)
 
-		game.composure = 50
+		game.health = 50
 		apply_upgrade(&game, .Deep_Reserves)
-		testing.expect_value(t, game.stats.composure_max, base.composure_max + 25)
-		testing.expect_value(t, game.composure, f32(75))
+		testing.expect_value(t, game.stats.health_max, base.health_max + 25)
+		testing.expect_value(t, game.health, f32(75))
 
 		apply_upgrade(&game, .Long_Dash)
 		p := new_player({100, 300}, game.stats.dash_charges_max)
@@ -46,7 +46,7 @@ when ODIN_TEST {
 		testing.expectf(t, math.abs(p.position.x - (100 + DASH_DISTANCE * 1.35)) < 0.01, "Long Stride dashed to %v", p.position.x)
 
 		apply_upgrade(&game, .Calm)
-		testing.expect_value(t, game.composure, game.stats.composure_max)
+		testing.expect_value(t, game.health, game.stats.health_max)
 	}
 
 	@(test)

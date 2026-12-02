@@ -57,10 +57,10 @@ when ODIN_TEST {
 	test_beating_a_boss_moves_on :: proc(t: ^testing.T) {
 		for room in ([2]int{BEACON_ROOM, LAMPLIGHTER_ROOM}) {
 			game := test_game_in_room(room)
-			game.composure = 10
+			game.health = 10
 			finish_boss_fight(&game)
 			testing.expect_value(t, game.state, Game_State.Choosing_Upgrade)
-			testing.expect_value(t, game.composure, game.stats.composure_max)
+			testing.expect_value(t, game.health, game.stats.health_max)
 			choose_upgrade(&game, 0)
 			testing.expect_value(t, game.room, room + 1)
 			testing.expect(t, !is_boss_room(&game), "the next act should start with a maze room")

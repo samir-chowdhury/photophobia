@@ -11,7 +11,7 @@ import rl "vendor:raylib"
 // --- Tunable values ---
 TITLE_TEXT    :: "PHOTOPHOBIA"
 TITLE_TAGLINE :: "A place where light causes pain, and darkness brings solace."
-TITLE_RULE_LIGHT :: "Light drains your composure. Darkness restores it."
+TITLE_RULE_LIGHT :: "Light drains your health. Darkness restores it."
 // %d is filled in with ROOMS_PER_RUN, so the text follows the constant.
 TITLE_RULE_GOAL  :: "Collect the shards hidden in the light to open the exit. Survive %d rooms."
 TITLE_HELP_TEXT     :: "Up and Down to choose, Enter to select, Esc to quit"

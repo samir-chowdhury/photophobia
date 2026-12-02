@@ -23,12 +23,12 @@ when ODIN_TEST {
 	test_retry_rebuilds_the_room :: proc(t: ^testing.T) {
 		game := test_game_in_room(3)
 		apply_upgrade(&game, .Light_Feet)
-		game.composure = 70
+		game.health = 70
 		generate_room(&game) // enter the room with this run
 		entered := game
 
 		// Play badly: take damage, collect a shard, gain an upgrade, then die.
-		game.composure = 0
+		game.health = 0
 		game.shards[0].collected = true
 		game.shards_collected = 1
 		apply_upgrade(&game, .Deep_Reserves)
@@ -38,7 +38,7 @@ when ODIN_TEST {
 		retry_room(&game)
 		testing.expect_value(t, game.state, Game_State.Playing)
 		testing.expect_value(t, game.room, 3)
-		testing.expect_value(t, game.composure, f32(70))
+		testing.expect_value(t, game.health, f32(70))
 		testing.expect_value(t, game.stats, entered.stats)
 		testing.expect_value(t, game.upgrade_stacks, entered.upgrade_stacks)
 		testing.expect_value(t, game.shards_collected, 0)

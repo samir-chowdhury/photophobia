@@ -14,7 +14,7 @@ ENEMIES_IN_FIRST_ROOM   :: 1
 ROOMS_PER_EXTRA_ENEMY   :: 1 // difficulty 1 to 5 has 1 to 5, as the mazes grow (see room_difficulty)
 MAX_ENEMIES             :: ENEMIES_IN_FIRST_ROOM + (MAX_DIFFICULTY - 1) / ROOMS_PER_EXTRA_ENEMY
 
-ENEMY_LIGHT_RADIUS :: 85.0  // the lantern's light, which drains composure
+ENEMY_LIGHT_RADIUS :: 85.0  // the lantern's light, which drains health
 ENEMY_WANDER_SPEED :: 70.0  // pixels per second, while patrolling
 ENEMY_CHASE_SPEED  :: 180.0 // slower than PLAYER_SPEED, so the player can escape
 ENEMY_SIGHT_RANGE  :: 280.0 // how far away a lit player is noticed, at the start of a run

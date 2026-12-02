@@ -5,7 +5,7 @@ import rl "vendor:raylib"
 // A short burst of speed on Space. The player has a few charges, and charges
 // only come back in darkness, so a dash can cut through a light but the player
 // has to retreat to the dark before dashing again. Light still drains
-// composure during a dash; there is no invincibility.
+// health during a dash; there is no invincibility.
 
 // --- Tunable values ---
 // Distance, charges and recharge time are starting values; upgrades change

@@ -4,23 +4,23 @@ import rl "vendor:raylib"
 
 // --- Tunable values ---
 // Starting values; upgrades change the copies in Run_Stats.
-COMPOSURE_MAX           :: 100.0
-COMPOSURE_DRAIN_RATE    :: 25.0 // points lost per second in light
-COMPOSURE_RECOVERY_RATE :: 12.0 // points regained per second in darkness
+HEALTH_MAX           :: 100.0
+HEALTH_DRAIN_RATE    :: 25.0 // points lost per second in light
+HEALTH_RECOVERY_RATE :: 12.0 // points regained per second in darkness
 
-// Drains composure in light and restores it in darkness. This is the core
+// Drains health in light and restores it in darkness. This is the core
 // mechanic. Rates are per second, so they are multiplied by dt. The clamp keeps
 // the value in range and makes the comparison with 0 reliable.
-update_composure :: proc(game: ^Game, dt: f32) {
+update_health :: proc(game: ^Game, dt: f32) {
 	shrouded := game.stats.shroud && is_dashing(game.player)
 	if is_lit(game, game.player.position) {
-		if !shrouded do game.composure -= game.stats.drain_rate * dt
+		if !shrouded do game.health -= game.stats.drain_rate * dt
 	} else {
-		game.composure += game.stats.recovery_rate * dt
+		game.health += game.stats.recovery_rate * dt
 	}
-	game.composure = clamp(game.composure, 0, game.stats.composure_max)
+	game.health = clamp(game.health, 0, game.stats.health_max)
 
-	if game.composure <= 0 {
+	if game.health <= 0 {
 		game.state = .Game_Over
 		game.events += {.Game_Over}
 	}
@@ -38,7 +38,7 @@ is_lit :: proc(game: ^Game, point: rl.Vector2) -> bool {
 // Reports whether a point is inside any light zone. Walls of `maze` block
 // light, so the point must also be in plain sight of the light's center; a
 // nil maze has no walls. It returns on the first hit, so overlapping zones
-// would not drain composure twice as fast.
+// would not drain health twice as fast.
 is_in_light :: proc(point: rl.Vector2, zones: []Light_Zone, maze: ^Maze = nil) -> bool {
 	for zone in zones {
 		if is_lit_by(point, zone.center, zone.radius, maze) do return true

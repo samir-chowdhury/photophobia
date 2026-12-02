@@ -81,7 +81,7 @@ when ODIN_TEST {
 	}
 
 	@(test)
-	test_glow_follows_light_and_composure :: proc(t: ^testing.T) {
+	test_glow_follows_light_and_health :: proc(t: ^testing.T) {
 		game: Game
 		e: Effects
 		start_run(&game)
@@ -91,10 +91,10 @@ when ODIN_TEST {
 		game.light_zone_count = 1
 		game.light_zones[0] = Light_Zone{center = game.player.position, radius = 100}
 		for _ in 0 ..< 120 do update_effects(&e, &game, TEST_DT)
-		testing.expect(t, abs(e.glow - GLOW_MIN_STRENGTH) < 0.01, "glow at full composure")
+		testing.expect(t, abs(e.glow - GLOW_MIN_STRENGTH) < 0.01, "glow at full health")
 
-		game.composure = 0.01 * game.stats.composure_max
+		game.health = 0.01 * game.stats.health_max
 		for _ in 0 ..< 120 do update_effects(&e, &game, TEST_DT)
-		testing.expect(t, e.glow > 0.98, "glow near empty composure")
+		testing.expect(t, e.glow > 0.98, "glow near empty health")
 	}
 }

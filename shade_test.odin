@@ -41,7 +41,7 @@ when ODIN_TEST {
 			testing.expect(t, !is_lit(&game, game.shades[0].position), "shade stepped into light")
 		}
 		testing.expect(t, game.shades[0].hunting, "shade should hunt the nearby player")
-		testing.expect_value(t, game.composure, game.stats.composure_max)
+		testing.expect_value(t, game.health, game.stats.health_max)
 	}
 
 	@(test)
@@ -49,19 +49,19 @@ when ODIN_TEST {
 		game: Game
 		test_one_shade(&game, {600, 360}, {600, 360})
 		update_shades(&game, TEST_DT)
-		testing.expect_value(t, game.composure, game.stats.composure_max - SHADE_DAMAGE)
+		testing.expect_value(t, game.health, game.stats.health_max - SHADE_DAMAGE)
 		testing.expect(t, .Player_Hurt in game.events, "no hurt event")
 
 		// Still overlapping, but the player cannot be hurt again so soon.
 		game.shades[0].position = game.player.position
 		game.shades[0].stun_time = 0
 		update_shades(&game, TEST_DT)
-		testing.expect_value(t, game.composure, game.stats.composure_max - SHADE_DAMAGE)
+		testing.expect_value(t, game.health, game.stats.health_max - SHADE_DAMAGE)
 
 		test_one_shade(&game, {600, 360}, {600, 360})
 		try_start_dash(&game.player, {1, 0})
 		update_shades(&game, TEST_DT)
-		testing.expect_value(t, game.composure, game.stats.composure_max)
+		testing.expect_value(t, game.health, game.stats.health_max)
 	}
 
 	@(test)
@@ -98,10 +98,10 @@ when ODIN_TEST {
 	}
 
 	@(test)
-	test_striking_down_a_shade_restores_composure :: proc(t: ^testing.T) {
+	test_striking_down_a_shade_restores_health :: proc(t: ^testing.T) {
 		game: Game
 		test_one_shade(&game, {650, 360}, {600, 360})
-		game.composure = 50
+		game.health = 50
 		for _ in 0 ..< SHADE_HEALTH {
 			game.shades[0].position = {650, 360} // undo the knockback
 			game.player.attack_cooldown = 0
@@ -110,16 +110,16 @@ when ODIN_TEST {
 		}
 		testing.expect(t, !is_shade_alive(game.shades[0]), "shade should be struck down")
 		testing.expect(t, .Shade_Killed in game.events, "no kill event")
-		testing.expect_value(t, game.composure, 50 + SHADE_LIFESTEAL)
+		testing.expect_value(t, game.health, 50 + SHADE_LIFESTEAL)
 
 		// Lifesteal never goes over the maximum, and Devour adds 50%.
 		apply_upgrade(&game, .Devour)
 		testing.expect_value(t, game.stats.lifesteal, SHADE_LIFESTEAL * 1.5)
-		game.composure = game.stats.composure_max - 1
+		game.health = game.stats.health_max - 1
 		game.shades[0] = Shade{position = {650, 360}, health = 1}
 		game.player.attack_cooldown = 0
 		try_start_attack(&game.player, {1, 0})
 		strike_shades(&game)
-		testing.expect_value(t, game.composure, game.stats.composure_max)
+		testing.expect_value(t, game.health, game.stats.health_max)
 	}
 }

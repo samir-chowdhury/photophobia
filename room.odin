@@ -75,7 +75,7 @@ room_difficulty :: proc(room: int) -> int {
 Room_Checkpoint :: struct {
 	seed:           u64,
 	room:           int,
-	composure:      f32,
+	health:         f32,
 	stats:          Run_Stats,
 	upgrade_stacks: [Upgrade]int,
 }
@@ -86,13 +86,13 @@ generate_room :: proc(game: ^Game) {
 }
 
 // Rebuilds the room the player died in, exactly as it was, and puts the run
-// back as it stood when the room began: the same composure, stats and
+// back as it stood when the room began: the same health, stats and
 // upgrades. A retried boss fight skips the boss's introduction.
 retry_room :: proc(game: ^Game) {
 	checkpoint := game.checkpoint
 	game.state = .Playing
 	game.room = checkpoint.room
-	game.composure = checkpoint.composure
+	game.health = checkpoint.health
 	game.stats = checkpoint.stats
 	game.upgrade_stacks = checkpoint.upgrade_stacks
 	build_room(game, checkpoint.seed)
@@ -103,12 +103,12 @@ retry_room :: proc(game: ^Game) {
 // exit on the right edge as far along the maze as possible, lights in
 // chambers in between, one shard inside each of SHARDS_PER_ROOM lights, and
 // lantern bearers and shades placed away from the spawn. Each room is bigger
-// than the last within an act (see room_difficulty). Composure is left alone so damage carries over between
+// than the last within an act (see room_difficulty). Health is left alone so damage carries over between
 // rooms. The same seed always gives the same room, because every random
 // choice here comes from a generator started from it, which leaves the
 // game's other random numbers alone.
 build_room :: proc(game: ^Game, seed: u64) {
-	game.checkpoint = Room_Checkpoint{seed, game.room, game.composure, game.stats, game.upgrade_stacks}
+	game.checkpoint = Room_Checkpoint{seed, game.room, game.health, game.stats, game.upgrade_stacks}
 	random_state := rand.create_u64(seed)
 	context.random_generator = rand.default_random_generator(&random_state)
 

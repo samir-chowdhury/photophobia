@@ -72,7 +72,7 @@ Game :: struct {
 	quit_requested:   bool,       // set when the player presses QUIT_KEY to leave the game
 	events:           bit_set[Game_Event], // cleared at the start of every update
 	stats:            Run_Stats, // changed by upgrades, reset each run
-	composure:        f32,       // 0 to stats.composure_max, carried from room to room
+	health:           f32,       // 0 to stats.health_max, carried from room to room
 	player:           Player,
 	room:             int, // 1 to ROOMS_PER_RUN
 	checkpoint:       Room_Checkpoint, // how the current room began, for retrying it
@@ -150,13 +150,13 @@ main :: proc() {
 	}
 }
 
-// Starts a fresh run from room 1 with full composure and no upgrades.
+// Starts a fresh run from room 1 with full health and no upgrades.
 start_run :: proc(game: ^Game) {
 	stats := default_run_stats()
 	game^ = Game {
 		state     = .Playing,
 		stats     = stats,
-		composure = stats.composure_max,
+		health = stats.health_max,
 		room      = 1,
 		progress  = game.progress,
 	}
@@ -205,7 +205,7 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 		update_shades(game, game_dt)
 		update_moths(game, game_dt)
 		if is_boss_room(game) do update_boss(game, game_dt)
-		update_composure(game, game_dt)
+		update_health(game, game_dt)
 		if game.state != .Playing do return
 		recharge_dash(&game.player, game.stats, is_lit(game, game.player.position), game_dt)
 		if !is_boss_room(game) {

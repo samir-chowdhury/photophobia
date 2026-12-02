@@ -123,9 +123,9 @@ when ODIN_TEST {
 
 		// Struck down from just outside its shrunken core light, it starts
 		// the defeat scene. When that ends, with the Beacon bursting partway
-		// through, act 1 is cleared: composure comes back and an upgrade is
+		// through, act 1 is cleared: health comes back and an upgrade is
 		// offered.
-		game.composure = 30
+		game.health = 30
 		test_strike_beacon_down(&game)
 		testing.expect(t, game.boss.defeated, "the defeat should have started")
 		testing.expect(t, .Boss_Defeated in game.events, "no defeat event")
@@ -142,7 +142,7 @@ when ODIN_TEST {
 		testing.expect(t, shattered, "the Beacon never burst")
 		testing.expect_value(t, game.state, Game_State.Choosing_Upgrade)
 		testing.expect(t, .Act_Cleared in game.events, "no act cleared event")
-		testing.expect_value(t, game.composure, game.stats.composure_max)
+		testing.expect_value(t, game.health, game.stats.health_max)
 		testing.expectf(t, math.abs(f32(frames) * TEST_DT - BOSS_DEFEAT_TIME) <= 1.5 * TEST_DT, "the defeat took %v s", f32(frames) * TEST_DT)
 	}
 

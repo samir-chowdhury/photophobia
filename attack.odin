@@ -60,7 +60,7 @@ try_start_attack :: proc(player: ^Player, aim: rl.Vector2, cooldown: f32 = ATTAC
 }
 
 // Hits every living shade inside the swing. A shade that is struck down
-// restores composure, which is the player's lifesteal.
+// restores health, which is the player's lifesteal.
 strike_shades :: proc(game: ^Game) {
 	for &shade in game.shades[:game.shade_count] {
 		if can_strike(game, shade) do hit_shade(game, &shade)
@@ -84,7 +84,7 @@ hit_shade :: proc(game: ^Game, shade: ^Shade) {
 		game.events += {.Shade_Hit}
 		return
 	}
-	game.composure = min(game.stats.composure_max, game.composure + game.stats.lifesteal)
+	game.health = min(game.stats.health_max, game.health + game.stats.lifesteal)
 	game.events += {.Shade_Killed}
 	if !any_shade_alive(game) {
 		game.events += {.Last_Shade_Killed}

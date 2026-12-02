@@ -17,7 +17,7 @@ import rl "vendor:raylib"
 // - A strike from behind lands, then it staggers, turns and chases. A strike
 //   while it is chasing, or to its face, is blocked and gives the player
 //   away. Every strike that lands makes it walk faster.
-// - Shades roam the arena. Striking them down gives composure back, as in
+// - Shades roam the arena. Striking them down gives health back, as in
 //   the maze rooms, for a player who needs it.
 //
 // The arena has a walled island in the middle, open at the top and bottom,
@@ -36,7 +36,7 @@ LAMPLIGHTER_SIGHT_RANGE  :: 380.0 // how far away a lit player in front of it is
 LAMPLIGHTER_LOSE_TIME    :: 2.0   // seconds out of its sight before it gives up a chase
 LAMPLIGHTER_STAGGER_TIME :: 0.7   // seconds it reels after a strike lands, before it chases
 LAMPLIGHTER_TOUCH_PAUSE  :: 0.6   // seconds it stands still after touching the player
-LAMPLIGHTER_DAMAGE       :: 20.0  // composure lost when it touches the player
+LAMPLIGHTER_DAMAGE       :: 20.0  // health lost when it touches the player
 LAMPLIGHTER_BODY_RADIUS  :: 22.0  // how big it is to strike and to touch
 LAMPLIGHTER_BACK_DOT     :: 0.0   // behind it means facing·(towards the player) below this
 LAMPLIGHTER_ART_SCALE    :: 1.3
@@ -44,7 +44,7 @@ LAMPLIGHTER_ART_SCALE    :: 1.3
 LAMPLIGHTER_CONE_LENGTH  :: 250.0
 LAMPLIGHTER_CONE_HALF    :: 30.0  // degrees either side of where it faces
 LAMPLIGHTER_GLOW_RADIUS  :: 45.0  // the small light all round the lantern
-LAMPLIGHTER_SHADES       :: 3     // shades roaming its arena, for composure
+LAMPLIGHTER_SHADES       :: 3     // shades roaming its arena, for health
 
 #assert(LAMPLIGHTER_CHASE_SPEED < PLAYER_SPEED)
 #assert(LAMPLIGHTER_WALK_SPEED + LAMPLIGHTER_HEALTH * LAMPLIGHTER_SPEED_PER_HIT < LAMPLIGHTER_CHASE_SPEED)
@@ -142,7 +142,7 @@ update_lamplighter :: proc(game: ^Game, dt: f32) {
 	// Touching it hurts, unless dashing through.
 	touching := rl.CheckCollisionCircleRec(boss.position, LAMPLIGHTER_BODY_RADIUS, player_rectangle(player^))
 	if touching && player.hurt_time <= 0 && !is_dashing(player^) && lamplighter.state != .Stagger {
-		game.composure -= LAMPLIGHTER_DAMAGE * game.stats.contact_damage // update_composure clamps it and ends the run at 0
+		game.health -= LAMPLIGHTER_DAMAGE * game.stats.contact_damage // update_health clamps it and ends the run at 0
 		player.hurt_time = PLAYER_HURT_TIME
 		game.events += {.Player_Hurt}
 		lamplighter.timer = LAMPLIGHTER_TOUCH_PAUSE

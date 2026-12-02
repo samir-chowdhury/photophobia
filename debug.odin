@@ -6,7 +6,7 @@ import rl "vendor:raylib"
 //
 // During any room, B (DEBUG_BOSS_KEY) freezes the room and opens a menu of
 // the bosses (see menu.odin for how menus work). Picking one jumps straight
-// to its room, keeping the run's stats and composure. B or Esc (B on a
+// to its room, keeping the run's stats and health. B or Esc (B on a
 // controller) closes the menu and goes back to the room.
 
 // --- Tunable values ---

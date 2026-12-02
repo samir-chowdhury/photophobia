@@ -3,7 +3,7 @@ package main
 import rl "vendor:raylib"
 
 // Esc pauses and resumes. The game also pauses by itself when its window loses
-// focus, so the player cannot lose composure while switching to another app.
+// focus, so the player cannot lose health while switching to another app.
 // Nothing in the room updates while paused, so every timer stops with it.
 //
 // The pause screen is a menu (see menu.odin for how menus work): Resume,

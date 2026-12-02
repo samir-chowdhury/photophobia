@@ -7,7 +7,7 @@ import rl "vendor:raylib"
 // the lights themselves are guarded. When the player stands in any light
 // within a moth's sight, it leaves its light and dives at them through the
 // maze; once the player is back in darkness it flutters home. A moth's touch
-// costs a little composure, and one strike swats it. They are faster than
+// costs a little health, and one strike swats it. They are faster than
 // shades but still slower than the player.
 
 // --- Tunable values ---
@@ -21,7 +21,7 @@ MOTH_ORBIT_FRACTION :: 0.55  // how far out it circles, as a fraction of the lig
 MOTH_DIVE_SPEED     :: 210.0 // pixels per second while diving at the player
 MOTH_RETURN_SPEED   :: 140.0 // pixels per second flying home
 MOTH_SENSE_RANGE    :: 320.0 // how far away a lit player draws it out
-MOTH_DAMAGE         :: 10.0  // composure lost when a moth touches the player
+MOTH_DAMAGE         :: 10.0  // health lost when a moth touches the player
 
 MOTH_KNOCKBACK_SPEED :: 380.0
 MOTH_KNOCKBACK_DRAG  :: 9.0
@@ -99,7 +99,7 @@ update_moths :: proc(game: ^Game, dt: f32) {
 		// Dashing passes straight through moths, as through shades.
 		touching := rl.CheckCollisionCircleRec(moth.position, MOTH_RADIUS, player_rectangle(player^))
 		if touching && player.hurt_time <= 0 && !is_dashing(player^) {
-			game.composure -= MOTH_DAMAGE * game.stats.contact_damage // update_composure clamps it and ends the run at 0
+			game.health -= MOTH_DAMAGE * game.stats.contact_damage // update_health clamps it and ends the run at 0
 			player.hurt_time = PLAYER_HURT_TIME
 			game.events += {.Player_Hurt}
 			push_moth(&moth, moth.position - player.position)

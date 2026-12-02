@@ -13,7 +13,7 @@ import rl "vendor:raylib"
 //   struck. Every strike that lands knocks it back and it swallows that
 //   candle's light, so the next blow needs another candle.
 // - The light drains the player as usual, so waiting by a candle for the Hollow
-//   to come costs composure. Touching it hurts, and it gets faster with every
+//   to come costs health. Touching it hurts, and it gets faster with every
 //   strike that lands. Two shades share its arena, kept off by the light.
 
 // --- Tunable values ---
@@ -26,7 +26,7 @@ HOLLOW_START           :: rl.Vector2{15.5 * MAZE_CELL, 4.5 * MAZE_CELL} // the H
 HOLLOW_SPEED           :: 140.0 // pixels per second in darkness, at the start
 HOLLOW_SPEED_PER_HIT   :: 12.0  // added by each strike that lands
 HOLLOW_SOLID_SLOW      :: 0.55  // its speed is multiplied by this in light
-HOLLOW_DAMAGE          :: 20.0  // composure lost when it touches the player
+HOLLOW_DAMAGE          :: 20.0  // health lost when it touches the player
 HOLLOW_BODY_RADIUS     :: 24.0  // how big it is to strike and to touch
 HOLLOW_KNOCKBACK_SPEED :: 520.0
 HOLLOW_KNOCKBACK_DRAG  :: 6.0
@@ -114,7 +114,7 @@ update_hollow :: proc(game: ^Game, dt: f32) {
 
 	touching := rl.CheckCollisionCircleRec(boss.position, HOLLOW_BODY_RADIUS, player_rectangle(player^))
 	if touching && player.hurt_time <= 0 && !is_dashing(player^) {
-		game.composure -= HOLLOW_DAMAGE * game.stats.contact_damage // update_composure clamps it and ends the run at 0
+		game.health -= HOLLOW_DAMAGE * game.stats.contact_damage // update_health clamps it and ends the run at 0
 		player.hurt_time = PLAYER_HURT_TIME
 		game.events += {.Player_Hurt}
 		push_hollow(hollow, boss.position - player.position)

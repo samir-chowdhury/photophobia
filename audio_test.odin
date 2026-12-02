@@ -67,8 +67,8 @@ when ODIN_TEST {
 		testing.expect(t, .Enemy_Spotted not_in game.events, "spotted fired again")
 
 		game.events = {}
-		game.composure = 0.01
-		update_composure(&game, 1)
+		game.health = 0.01
+		update_health(&game, 1)
 		testing.expect(t, .Game_Over in game.events, "no game over event")
 	}
 }

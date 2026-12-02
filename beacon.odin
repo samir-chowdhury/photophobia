@@ -170,7 +170,7 @@ angle_difference :: proc(a, b: f32) -> f32 {
 
 // Fills a wick's snuff timer while the player is anywhere in its pool of
 // light, from the moment they step in, and resets it when they leave. That
-// is the same moment the pool starts draining composure. The last wick
+// is the same moment the pool starts draining health. The last wick
 // snuffed exposes the Beacon.
 update_wicks :: proc(game: ^Game, dt: f32) {
 	for &wick in game.boss.wicks {

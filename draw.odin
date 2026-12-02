@@ -7,8 +7,8 @@ import rlgl "vendor:raylib/rlgl"
 // --- Tunable values ---
 EXIT_BORDER :: 3.0
 
-COMPOSURE_BAR        :: rl.Rectangle{20, 20, 300, 24} // x, y, width, height
-COMPOSURE_BAR_BORDER :: 2.0
+HEALTH_BAR           :: rl.Rectangle{20, 20, 300, 24} // x, y, width, height
+HEALTH_BAR_BORDER    :: 2.0
 HUD_TEXT_X           :: 20
 HUD_TEXT_Y           :: 54
 HUD_FONT_SIZE        :: 20
@@ -34,13 +34,13 @@ DASH_PIP_BORDER :: 2.0
 
 // The screen corner the HUD covers, plus some clearance. Room generation keeps
 // shards out of it so they are never hidden behind the HUD. Everything in the
-// HUD is at most as wide as the composure bar (the text is about 250 px, and
+// HUD is at most as wide as the health bar (the text is about 250 px, and
 // four dash pips are 184 px), and the pips are the lowest element.
 HUD_CLEARANCE :: 20.0
 HUD_AREA :: rl.Rectangle {
 	0,
 	0,
-	COMPOSURE_BAR.x + COMPOSURE_BAR.width + HUD_CLEARANCE,
+	HEALTH_BAR.x + HEALTH_BAR.width + HUD_CLEARANCE,
 	DASH_PIP_Y + DASH_PIP_SIZE.y + HUD_CLEARANCE,
 }
 
@@ -316,10 +316,10 @@ draw_exit :: proc(exit: rl.Rectangle, unlocked: bool) {
 	}
 }
 
-// Draws the composure bar, the room and shard counts, and the dash pips. In
+// Draws the health bar, the room and shard counts, and the dash pips. In
 // the boss room the shard count is replaced by the boss header.
 draw_hud :: proc(game: ^Game) {
-	draw_composure_bar(game.composure, game.stats.composure_max)
+	draw_health_bar(game.health, game.stats.health_max)
 	text: cstring
 	if is_boss_room(game) {
 		text = fmt.ctprintf("Room %d/%d", game.room, ROOMS_PER_RUN)
@@ -411,7 +411,7 @@ draw_wick :: proc(wick: Wick) {
 draw_dash_pips :: proc(player: Player, stats: Run_Stats) {
 	for i in 0 ..< stats.dash_charges_max {
 		pip := rl.Rectangle {
-			x      = COMPOSURE_BAR.x + f32(i) * (DASH_PIP_SIZE.x + DASH_PIP_GAP),
+			x      = HEALTH_BAR.x + f32(i) * (DASH_PIP_SIZE.x + DASH_PIP_GAP),
 			y      = DASH_PIP_Y,
 			width  = DASH_PIP_SIZE.x,
 			height = DASH_PIP_SIZE.y,
@@ -431,16 +431,16 @@ draw_dash_pips :: proc(player: Player, stats: Run_Stats) {
 	}
 }
 
-// Draws the composure bar. The fill width is the fraction of composure left,
+// Draws the health bar. The fill width is the fraction of health left,
 // so the player can read their remaining safety at a glance. The bar keeps
-// the same size when max composure goes up; only the fraction matters.
-draw_composure_bar :: proc(composure, composure_max: f32) {
-	fill := COMPOSURE_BAR
-	fill.width *= composure / composure_max
+// the same size when max health goes up; only the fraction matters.
+draw_health_bar :: proc(health, health_max: f32) {
+	fill := HEALTH_BAR
+	fill.width *= health / health_max
 
-	rl.DrawRectangleRec(COMPOSURE_BAR, BAR_BACK_COLOR)
+	rl.DrawRectangleRec(HEALTH_BAR, BAR_BACK_COLOR)
 	rl.DrawRectangleRec(fill, BAR_FILL_COLOR)
-	rl.DrawRectangleLinesEx(COMPOSURE_BAR, COMPOSURE_BAR_BORDER, BAR_BORDER_COLOR)
+	rl.DrawRectangleLinesEx(HEALTH_BAR, HEALTH_BAR_BORDER, BAR_BORDER_COLOR)
 }
 
 // Dims the room and draws one card per upgrade offer, each with the key that
