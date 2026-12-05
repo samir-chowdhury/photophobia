@@ -23,8 +23,7 @@ try_exit :: proc(game: ^Game) {
 	if !rl.CheckCollisionRecs(player_rectangle(game.player), game.exit) do return
 
 	if game.room >= ROOMS_PER_RUN {
-		game.state = .Run_Won
-		game.events += {.Run_Won}
+		win_run(game)
 		return
 	}
 	roll_upgrade_offers(game)

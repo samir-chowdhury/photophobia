@@ -27,9 +27,10 @@ update_boss_picker :: proc(game: ^Game) -> (open: bool) {
 	pressed := game.input.pressed
 	if rl.IsKeyPressed(DEBUG_BOSS_KEY) || .Pause in pressed || .Back in pressed {
 		game.boss_picker_open = false
+		game.events += {.Menu_Back}
 		return true // swallows the key so it does not also pause
 	}
-	if update_menu(&game.boss_picker_selection, game.input, boss_picker_top()) {
+	if update_menu(game, &game.boss_picker_selection, boss_picker_top()) {
 		game.boss_picker_open = false
 		jump_to_boss(game, game.boss_picker_selection)
 	}

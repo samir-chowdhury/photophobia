@@ -21,8 +21,7 @@ update_health :: proc(game: ^Game, dt: f32) {
 	game.health = clamp(game.health, 0, game.stats.health_max)
 
 	if game.health <= 0 {
-		game.state = .Game_Over
-		game.events += {.Game_Over}
+		die(game)
 	}
 }
 

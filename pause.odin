@@ -55,9 +55,10 @@ update_pause :: proc(game: ^Game) {
 	pressed := game.input.pressed
 	if .Pause in pressed || .Back in pressed {
 		game.state = .Playing
+		game.events += {.Menu_Back}
 		return
 	}
-	if update_menu(&game.pause_selection, game.input, pause_menu_top()) do choose_pause_option(game)
+	if update_menu(game, &game.pause_selection, pause_menu_top()) do choose_pause_option(game)
 }
 
 // Moves the highlight by `step` options, wrapping round at either end.

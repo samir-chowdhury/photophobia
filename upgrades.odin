@@ -133,6 +133,8 @@ update_upgrade_choice :: proc(game: ^Game) {
 	}
 	count := game.upgrade_offer_count
 	pressed := game.input.pressed
+	before := game.upgrade_selection
+	defer if game.state == .Choosing_Upgrade && game.upgrade_selection != before do game.events += {.Menu_Move}
 	if .Left in pressed do game.upgrade_selection = (game.upgrade_selection - 1 + count) % count
 	if .Right in pressed do game.upgrade_selection = (game.upgrade_selection + 1) % count
 

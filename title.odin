@@ -28,7 +28,7 @@ TITLE_LINE_GAP        :: 10
 TITLE_MENU_GAP        :: 44 // pixels between the rules and the menu
 TITLE_PROGRESS_Y      :: 676
 TITLE_PROGRESS_SIZE   :: 18
-TITLE_CREDIT_SIZE     :: 18
+TITLE_CREDIT_SIZE     :: 24
 TITLE_CREDIT_MARGIN   :: 20 // pixels from the bottom right corner
 
 // The light behind the title grows and shrinks slowly, like breathing.
@@ -64,7 +64,7 @@ update_title :: proc(game: ^Game) {
 		update_controls_page(game)
 		return
 	}
-	if !update_menu(&game.title_selection, game.input, title_menu_top()) do return
+	if !update_menu(game, &game.title_selection, title_menu_top()) do return
 	switch game.title_selection {
 	case .Start:
 		start_run(game)

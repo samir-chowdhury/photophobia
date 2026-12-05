@@ -83,8 +83,10 @@ step_menu :: proc(index, step, count: int) -> int {
 
 // Moves a menu's highlight, an enum value with one option per value, with the
 // arrows, the D-pad, the stick or the mouse. Returns true when the
-// highlighted option is picked, with Enter, A or a click.
-update_menu :: proc(selection: ^$T, input: Input, top: f32) -> (chosen: bool) where intrinsics.type_is_enum(T) {
+// highlighted option is picked, with Enter, A or a click. Moving and picking
+// each send an event, so the menu sounds play.
+update_menu :: proc(game: ^Game, selection: ^$T, top: f32) -> (chosen: bool) where intrinsics.type_is_enum(T) {
+	input := game.input
 	count := len(T)
 	index := int(selection^)
 	if .Up in input.pressed do index = step_menu(index, -1, count)
@@ -97,6 +99,8 @@ update_menu :: proc(selection: ^$T, input: Input, top: f32) -> (chosen: bool) wh
 		index = hovered
 		chosen = true
 	}
+	if index != int(selection^) do game.events += {.Menu_Move}
+	if chosen do game.events += {.Menu_Select}
 	selection^ = T(index)
 	return
 }
@@ -106,6 +110,7 @@ update_controls_page :: proc(game: ^Game) {
 	pressed := game.input.pressed
 	if .Pause in pressed || .Back in pressed || .Confirm in pressed || rl.IsMouseButtonPressed(.LEFT) {
 		game.controls_open = false
+		game.events += {.Menu_Back}
 	}
 }
 

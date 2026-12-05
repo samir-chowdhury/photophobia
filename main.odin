@@ -12,10 +12,10 @@ WINDOW_TITLE  :: "Photophobia"
 TARGET_FPS    :: 60
 
 // Esc does what fits the screen: it pauses and resumes a run (PAUSE_KEY),
-// goes back from the settings, and quits from the title and end screens.
+// goes back from the settings, and quits from the title screen.
 // raylib's own Esc-to-quit is turned off so the game can decide.
 QUIT_KEY :: rl.KeyboardKey.ESCAPE
-QUIT_SCREENS :: bit_set[Game_State]{.Title, .Game_Over, .Run_Won}
+QUIT_SCREENS :: bit_set[Game_State]{.Title}
 
 // Testing shortcuts. Set DEBUG_KEYS to false to remove them from the build.
 DEBUG_KEYS     :: true
@@ -57,6 +57,9 @@ Game_Event :: enum {
 	Upgrade_Chosen,
 	Game_Over,
 	Run_Won,
+	Menu_Move,   // the highlight moved to another option in a menu
+	Menu_Select, // an option in a menu was picked
+	Menu_Back,   // a menu or page was closed with Esc or B
 }
 
 Game :: struct {
@@ -64,6 +67,8 @@ Game :: struct {
 	input:            Input, // this frame's keyboard and controller actions, read by main (see input.odin)
 	settings_return:  Game_State, // the screen the settings were opened from
 	pause_selection:  Pause_Option, // the highlighted option on the pause screen
+	death_selection:  Death_Option, // the highlighted option on the death screen
+	win_selection:    Win_Option,   // the highlighted option on the win screen
 	title_selection:  Title_Option, // the highlighted option on the title screen
 	controls_open:    bool, // the title or pause screen is showing the list of controls
 	boss_picker_open: bool, // the debug menu of bosses is open over the room (debug.odin)
@@ -173,8 +178,7 @@ return_to_title :: proc(game: ^Game) {
 // frame; while the finisher plays, the room runs on slowed-down game time.
 // The state decides what runs: the title screen waits for a start key, the
 // room freezes while paused, while choosing an upgrade and on the end screens,
-// and the end screens wait for Enter (retry the room, after a death), R
-// (new run) or T (title).
+// and the end screens are menus (end_screens.odin).
 update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	game.events = {}
 	if rl.IsKeyPressed(QUIT_KEY) && game.state in QUIT_SCREENS && !game.controls_open {
@@ -218,15 +222,9 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 		update_settings(game, display, audio)
 	case .Choosing_Upgrade:
 		update_upgrade_choice(game)
-	case .Game_Over, .Run_Won:
-		// After a death, Enter (A on a controller) retries the room.
-		pressed := game.input.pressed
-		if game.state == .Game_Over && .Confirm in pressed {
-			retry_room(game)
-		} else if .Restart in pressed || .Confirm in pressed {
-			start_run(game)
-		} else if .To_Title in pressed {
-			return_to_title(game)
-		}
+	case .Game_Over:
+		update_death_screen(game)
+	case .Run_Won:
+		update_win_screen(game)
 	}
 }

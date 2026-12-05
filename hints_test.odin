@@ -1,6 +1,7 @@
 package main
 
 @(require) import "core:testing"
+@(require) import rl "vendor:raylib"
 
 when ODIN_TEST {
 	// Runs `frames` frames of hint updates without moving the game.
@@ -32,7 +33,13 @@ when ODIN_TEST {
 		testing.expect_value(t, hints.status[.Light], Hint_Status.Done)
 		testing.expect_value(t, hints.shown, Hint.Shards)
 
-		// Collecting every shard swaps to the exit hint.
+		// Collecting the first shard finishes the shard hint.
+		game.shards_collected = 1
+		test_hint_frames(&hints, &game, 30)
+		testing.expect_value(t, hints.status[.Shards], Hint_Status.Done)
+		testing.expect_value(t, hints.shown, Hint.None)
+
+		// Collecting every shard brings up the exit hint.
 		game.shards_collected = SHARDS_PER_ROOM
 		test_hint_frames(&hints, &game, 30)
 		testing.expect_value(t, hints.status[.Shards], Hint_Status.Done)
@@ -92,5 +99,30 @@ when ODIN_TEST {
 		before := hints
 		test_hint_frames(&hints, &game, 120)
 		testing.expect_value(t, hints, before)
+	}
+
+	// The hint box sits under the player, flips above them near the bottom of
+	// the screen, and always stays on screen and off the HUD.
+	@(test)
+	test_hint_box_follows_the_player :: proc(t: ^testing.T) {
+		size := rl.Vector2{500, 46}
+		on_screen :: proc(box: rl.Rectangle) -> bool {
+			return box.x >= 0 && box.y >= 0 && box.x + box.width <= WINDOW_WIDTH && box.y + box.height <= WINDOW_HEIGHT
+		}
+
+		middle := rl.Vector2{640, 360}
+		box := hint_box_rect(middle, size)
+		testing.expect(t, box.y > middle.y, "the box should be under the player")
+		testing.expect_value(t, box.x + box.width / 2, middle.x)
+
+		bottom := rl.Vector2{640, WINDOW_HEIGHT - 20}
+		box = hint_box_rect(bottom, size)
+		testing.expect(t, box.y + box.height < bottom.y, "near the bottom the box should be above the player")
+
+		for corner in ([4]rl.Vector2{{5, 5}, {WINDOW_WIDTH - 5, 5}, {5, WINDOW_HEIGHT - 5}, {WINDOW_WIDTH - 5, WINDOW_HEIGHT - 5}}) {
+			box = hint_box_rect(corner, size)
+			testing.expect(t, on_screen(box), "the box went off screen")
+			testing.expect(t, !rl.CheckCollisionRecs(box, HUD_AREA), "the box covers the HUD")
+		}
 	}
 }

@@ -31,8 +31,6 @@ Action :: enum {
 	Down,
 	Left,
 	Right,
-	Restart,  // a new run, from the end screens
-	To_Title, // from the end screens
 	Skip,     // the boss intro
 }
 
@@ -72,8 +70,6 @@ read_input :: proc(history: ^Input_History) -> (input: Input) {
 	keys(&input, .Down, .DOWN, .S)
 	keys(&input, .Left, .LEFT, .A)
 	keys(&input, .Right, .RIGHT, .D)
-	keys(&input, .Restart, .R)
-	keys(&input, .To_Title, .T)
 	keys(&input, .Skip, .SPACE, .J, .ENTER)
 	if rl.GetKeyPressed() != .KEY_NULL || rl.IsMouseButtonPressed(.LEFT) || rl.GetMouseDelta() != {} {
 		history.using_gamepad = false
@@ -122,8 +118,6 @@ read_gamepad :: proc(input: ^Input, history: ^Input_History) {
 	buttons(input, .Down, .LEFT_FACE_DOWN)
 	buttons(input, .Left, .LEFT_FACE_LEFT)
 	buttons(input, .Right, .LEFT_FACE_RIGHT)
-	buttons(input, .Restart, .RIGHT_FACE_DOWN, .MIDDLE_RIGHT)
-	buttons(input, .To_Title, .RIGHT_FACE_RIGHT)
 	buttons(input, .Skip, .RIGHT_FACE_DOWN, .RIGHT_FACE_LEFT, .MIDDLE_RIGHT)
 
 	// Pushing the stick also moves through menus, once per push.

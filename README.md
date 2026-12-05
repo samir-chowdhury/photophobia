@@ -29,13 +29,10 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | Space | Dash |
 | J or left click | Strike (J aims where you face, a click aims at the mouse); hurts shades, moths and bosses when they can be struck, and lights the Hollow's candles |
 | 1, 2, 3 or click | Choose an upgrade |
-| Esc | Pause and resume (the game also pauses when its window loses focus). Quits from the title and end screens, and goes back from the settings |
+| Esc | Pause and resume (the game also pauses when its window loses focus). Quits from the title screen, and goes back from the settings |
 | Settings | Settings, from the title or pause menu: Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |
-| Up/Down, Enter | Menus. Title: Start run, Controls, Settings or Exit game. Pause: Resume, Settings, Controls, Return to title or Exit game. Controls lists every key, or every button while using a controller (W/S and the mouse work too) |
+| Up/Down, Enter | Menus. Title: Start run, Controls, Settings or Exit game. Pause: Resume, Settings, Controls, Return to title or Exit game. After a death: Retry room (the room you died in, exactly as you entered it), New run, Return to title or Exit game. After a win: New run, Return to title or Exit game. Controls lists every key, or every button while using a controller (W/S and the mouse work too) |
 | F11 | Switch fullscreen at any time |
-| Enter | After a death: retry the room you died in, exactly as you entered it |
-| R | Start a new run (end screens) |
-| T | Return to the title (end screens) |
 
 ### Controller
 
@@ -44,11 +41,11 @@ The first controller connected works alongside the keyboard and mouse (Xbox, Pla
 | Button | Action |
 | --- | --- |
 | Left stick or D-pad | Move; move through menus |
-| A | Dash; confirm in menus; start a run; retry the room after a death (Start begins a new run instead) |
+| A | Dash; confirm in menus; start a run |
 | X, RB or RT | Strike (aims with the right stick when it is pushed, otherwise where you face) |
 | LB or LT | Dash |
 | Start | Pause and resume |
-| B | Back in menus; return to the title from the end screens |
+| B | Back in menus |
 
 ## Building
 

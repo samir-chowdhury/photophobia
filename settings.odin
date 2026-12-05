@@ -100,12 +100,16 @@ update_settings :: proc(game: ^Game, display: ^Display, audio: ^Audio) {
 	pressed := game.input.pressed
 	if .Back in pressed {
 		close_settings(game)
+		game.events += {.Menu_Back}
 		return
 	}
 	if rl.IsKeyPressed(FULLSCREEN_KEY) {
 		change_setting(display, audio, .Fullscreen, 1)
 		save_settings(display, audio)
 	}
+
+	before := game.settings_selection
+	defer if game.settings_selection != before do game.events += {.Menu_Move}
 
 	if .Up in pressed do move_settings_selection(game, -1)
 	if .Down in pressed do move_settings_selection(game, 1)
@@ -124,7 +128,10 @@ update_settings :: proc(game: ^Game, display: ^Display, audio: ^Audio) {
 	} else {
 		changed = false
 	}
-	if changed do save_settings(display, audio)
+	if changed {
+		save_settings(display, audio)
+		game.events += {.Menu_Select}
+	}
 }
 
 // Moves the highlight by `step` options, wrapping round at either end.

@@ -3,8 +3,10 @@ package main
 import "core:fmt"
 import rl "vendor:raylib"
 
-// Short tips shown in room 1, one at a time at the top of the screen, each at
-// the moment it is useful. They stop for the rest of the session once the
+// Short tips shown in room 1, one at a time, each at the moment it is useful.
+// They appear in a box just under the player and follow them around, since
+// that is where the player is looking (text at the top of the screen went
+// unread). They stop for the rest of the session once the
 // player has cleared room 1. Like Audio and Effects, this lives outside Game,
 // so starting a new run does not forget what the player has already learned.
 
@@ -13,13 +15,13 @@ HINT_MOVE_DISTANCE :: 60.0 // pixels moved before the movement hint is done
 HINT_TIMED_SECONDS :: 4.0  // how long the light, spotted and shade hints stay up
 HINT_FADE_RATE     :: 4.0  // fade speed, in full fades per second
 
-// The widest hint is about 579 px at this size, which keeps it clear of the
-// HUD area in the top-left corner (it must stay under 2 * (640 - 340) = 600 px).
-HINT_Y             :: 24
-HINT_FONT_SIZE     :: 22
-HINT_SHADOW_OFFSET :: 2
+HINT_FONT_SIZE     :: 26
+HINT_PLAYER_GAP    :: 36.0 // screen pixels between the player's center and the box
+HINT_PADDING       :: rl.Vector2{16, 10} // inside the box, around the text
+HINT_SCREEN_MARGIN :: 16.0 // the box always stays this far inside the screen
 HINT_COLOR         :: rl.Color{255, 250, 235, 255}
-HINT_SHADOW_COLOR  :: rl.Color{0, 0, 0, 255}
+HINT_BOX_COLOR     :: rl.Color{0, 0, 0, 200}
+HINT_BOX_BORDER    :: rl.Color{255, 250, 235, 90}
 
 // --- Data ---
 Hint :: enum {
@@ -96,7 +98,8 @@ update_hint_statuses :: proc(hints: ^Hints, game: ^Game, dt: f32) {
 
 	all_shards := game.shards_collected >= SHARDS_PER_ROOM
 	if s[.Shards] == .Waiting && s[.Move] == .Done do s[.Shards] = .Active
-	if s[.Shards] == .Active && all_shards do s[.Shards] = .Done
+	// Once the first shard is found the player knows what to look for.
+	if s[.Shards] == .Active && game.shards_collected >= 1 do s[.Shards] = .Done
 
 	if s[.Light] == .Waiting && is_lit(game, game.player.position) do start_timed_hint(hints, .Light)
 	if s[.Spotted] == .Waiting && .Enemy_Spotted in game.events do start_timed_hint(hints, .Spotted)
@@ -132,12 +135,29 @@ hint_text :: proc(hint: Hint, gamepad := false) -> cstring {
 	return ""
 }
 
-// Draws the current hint centered at the top, with a drop shadow instead of a
-// background panel so it hides as little of the room as possible.
-draw_hint :: proc(hints: ^Hints, gamepad: bool) {
+// Where the hint box goes, for a box of `size` with the player at
+// `player_screen`: centered under the player, or above them when that would
+// run off the bottom of the screen. It stays inside the screen and never
+// covers the HUD in the top-left corner.
+hint_box_rect :: proc(player_screen, size: rl.Vector2) -> rl.Rectangle {
+	box := rl.Rectangle{player_screen.x - size.x / 2, player_screen.y + HINT_PLAYER_GAP, size.x, size.y}
+	if box.y + box.height > WINDOW_HEIGHT - HINT_SCREEN_MARGIN do box.y = player_screen.y - HINT_PLAYER_GAP - size.y
+	box.x = clamp(box.x, HINT_SCREEN_MARGIN, WINDOW_WIDTH - HINT_SCREEN_MARGIN - size.x)
+	box.y = clamp(box.y, HINT_SCREEN_MARGIN, WINDOW_HEIGHT - HINT_SCREEN_MARGIN - size.y)
+	if rl.CheckCollisionRecs(box, HUD_AREA) do box.y = HUD_AREA.y + HUD_AREA.height
+	return box
+}
+
+// Draws the current hint in a dark box under the player, so it reads over
+// both light and darkness.
+draw_hint :: proc(hints: ^Hints, game: ^Game) {
 	if hints.shown == .None || hints.alpha <= 0 do return
-	text := hint_text(hints.shown, gamepad)
-	x := (WINDOW_WIDTH - rl.MeasureText(text, HINT_FONT_SIZE)) / 2
-	rl.DrawText(text, x + HINT_SHADOW_OFFSET, HINT_Y + HINT_SHADOW_OFFSET, HINT_FONT_SIZE, rl.Fade(HINT_SHADOW_COLOR, hints.alpha))
-	rl.DrawText(text, x, HINT_Y, HINT_FONT_SIZE, rl.Fade(HINT_COLOR, hints.alpha))
+	text := hint_text(hints.shown, game.input.using_gamepad)
+	text_size := rl.Vector2{f32(rl.MeasureText(text, HINT_FONT_SIZE)), HINT_FONT_SIZE}
+	player_screen := rl.GetWorldToScreen2D(game.player.position, room_camera(game))
+	box := hint_box_rect(player_screen, text_size + 2 * HINT_PADDING)
+
+	rl.DrawRectangleRec(box, rl.Fade(HINT_BOX_COLOR, hints.alpha))
+	rl.DrawRectangleLinesEx(box, 1, rl.Fade(HINT_BOX_BORDER, hints.alpha))
+	rl.DrawText(text, i32(box.x + HINT_PADDING.x), i32(box.y + HINT_PADDING.y), HINT_FONT_SIZE, rl.Fade(HINT_COLOR, hints.alpha))
 }

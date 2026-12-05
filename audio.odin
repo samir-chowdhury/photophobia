@@ -195,6 +195,19 @@ event_tones := [Game_Event][]Tone {
 		{.Triangle, 784, 784, 0.24, 0.5, 0.25, 0.005},
 		{.Triangle, 1047, 1047, 0.36, 0.7, 0.25, 0.005},
 	},
+	// A short, soft tick, quiet enough to hear on every step through a menu.
+	.Menu_Move = {
+		{.Sine, 1100, 1000, 0, 0.05, 0.16, 0.002},
+	},
+	// A bright two-note click.
+	.Menu_Select = {
+		{.Triangle, 660, 660, 0, 0.08, 0.22, 0.002},
+		{.Triangle, 990, 990, 0.05, 0.12, 0.22, 0.002},
+	},
+	// A soft falling note, the reverse of picking.
+	.Menu_Back = {
+		{.Triangle, 660, 440, 0, 0.12, 0.2, 0.002},
+	},
 }
 
 // Opens the audio device and builds every sound. If there is no audio device,

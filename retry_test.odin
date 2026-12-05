@@ -60,20 +60,79 @@ when ODIN_TEST {
 		testing.expect_value(t, game.boss.health, BEACON_HEALTH)
 	}
 
-	// On the game over screen, confirming retries the room; restart still
-	// starts a new run from room 1.
+	// Dying highlights Retry, so confirming retries the room straight away.
+	// The other options start a new run, go to the title or quit.
 	@(test)
-	test_game_over_choices :: proc(t: ^testing.T) {
+	test_death_menu_choices :: proc(t: ^testing.T) {
 		game := test_game_in_room(2)
-		game.state = .Game_Over
+		game.death_selection = .Exit
+		die(&game)
+		testing.expect_value(t, game.state, Game_State.Game_Over)
+		testing.expect_value(t, game.death_selection, Death_Option.Retry)
 		game.input.pressed = {.Confirm}
 		update_game(&game, nil, nil, TEST_DT)
 		testing.expect_value(t, game.state, Game_State.Playing)
 		testing.expect_value(t, game.room, 2)
 
-		game.state = .Game_Over
-		game.input.pressed = {.Restart}
-		update_game(&game, nil, nil, TEST_DT)
+		die(&game)
+		game.death_selection = .New_Run
+		choose_death_option(&game)
+		testing.expect_value(t, game.state, Game_State.Playing)
 		testing.expect_value(t, game.room, 1)
+
+		die(&game)
+		game.death_selection = .Title
+		choose_death_option(&game)
+		testing.expect_value(t, game.state, Game_State.Title)
+
+		die(&game)
+		game.death_selection = .Exit
+		choose_death_option(&game)
+		testing.expect(t, game.quit_requested, "Exit game should quit")
+	}
+
+	// Winning highlights New run. The options start a new run, go to the
+	// title or quit.
+	@(test)
+	test_win_menu_choices :: proc(t: ^testing.T) {
+		game := test_game_in_room(ROOMS_PER_RUN)
+		game.win_selection = .Exit
+		win_run(&game)
+		testing.expect_value(t, game.state, Game_State.Run_Won)
+		testing.expect_value(t, game.win_selection, Win_Option.New_Run)
+		game.input.pressed = {.Confirm}
+		update_game(&game, nil, nil, TEST_DT)
+		testing.expect_value(t, game.state, Game_State.Playing)
+		testing.expect_value(t, game.room, 1)
+
+		win_run(&game)
+		game.win_selection = .Title
+		choose_win_option(&game)
+		testing.expect_value(t, game.state, Game_State.Title)
+
+		win_run(&game)
+		game.win_selection = .Exit
+		choose_win_option(&game)
+		testing.expect(t, game.quit_requested, "Exit game should quit")
+	}
+
+	// On both end screens every option is on screen, below the lines under the
+	// title, and none overlap, with or without a line of new unlocks.
+	@(test)
+	test_end_menu_layout :: proc(t: ^testing.T) {
+		game := test_game_in_room(2)
+		for count in ([2]int{len(Death_Option), len(Win_Option)}) {
+			for unlocked in ([2]bit_set[Upgrade]{{}, {.Light_Feet}}) {
+				game.newly_unlocked = unlocked
+				testing.expect(t, end_title_y(&game, count) >= 0, "title off screen")
+				previous_bottom := f32(end_title_y(&game, count) + MENU_TITLE_SIZE + MENU_TITLE_GAP + end_details_height(&game))
+				for i in 0 ..< count {
+					box := menu_option_rect(end_menu_top(&game, count), i)
+					testing.expect(t, box.y >= previous_bottom, "options overlap")
+					testing.expect(t, box.y + box.height <= WINDOW_HEIGHT, "option off screen")
+					previous_bottom = box.y + box.height
+				}
+			}
+		}
 	}
 }

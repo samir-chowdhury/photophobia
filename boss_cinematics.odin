@@ -55,8 +55,7 @@ update_boss_cinematics :: proc(game: ^Game, dt: f32, skip: bool) -> (playing: bo
 // restoring health, and offers an upgrade before the next act begins.
 finish_boss_fight :: proc(game: ^Game) {
 	if game.room >= ROOMS_PER_RUN {
-		game.state = .Run_Won
-		game.events += {.Run_Won}
+		win_run(game)
 		note_run_won(game)
 		return
 	}

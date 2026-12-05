@@ -80,4 +80,37 @@ when ODIN_TEST {
 			previous_bottom = box.y + box.height
 		}
 	}
+
+	// Moving through a menu, picking an option and backing out each send the
+	// event for their sound.
+	@(test)
+	test_menu_sound_events :: proc(t: ^testing.T) {
+		game := test_game_in_room(1)
+		pause_game(&game)
+
+		game.events = {}
+		game.input.pressed = {.Down}
+		update_pause(&game)
+		testing.expect_value(t, game.events, bit_set[Game_Event]{.Menu_Move})
+
+		game.events = {}
+		game.input.pressed = {.Confirm} // Settings
+		update_pause(&game)
+		testing.expect_value(t, game.events, bit_set[Game_Event]{.Menu_Select})
+
+		game.events = {}
+		game.input.pressed = {.Back}
+		update_settings(&game, nil, nil)
+		testing.expect_value(t, game.events, bit_set[Game_Event]{.Menu_Back})
+
+		game.events = {}
+		game.input.pressed = {}
+		update_pause(&game)
+		testing.expect_value(t, game.events, bit_set[Game_Event]{}) // nothing pressed, no sound
+
+		game.input.pressed = {.Back}
+		update_pause(&game)
+		testing.expect_value(t, game.events, bit_set[Game_Event]{.Menu_Back})
+		testing.expect_value(t, game.state, Game_State.Playing)
+	}
 }
