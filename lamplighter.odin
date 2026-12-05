@@ -21,7 +21,9 @@ import rl "vendor:raylib"
 //   the maze rooms, for a player who needs it.
 //
 // The arena has a walled island in the middle, open at the top and bottom,
-// to hide in while the Lamplighter walks round it.
+// to hide in while the Lamplighter walks round it. Around its loop, short
+// walls break the rest of the arena into corridors, nooks and dead ends, so
+// there is always a corner to slip behind as its lantern turns.
 
 // --- Tunable values ---
 LAMPLIGHTER_HEALTH       :: 4
@@ -65,6 +67,25 @@ LAMPLIGHTER_WALLS := [?]rl.Rectangle {
 	{540, 92, 40, 40}, {1324, 92, 40, 40}, {540, 876, 40, 40}, {1324, 876, 40, 40}, // corner posts
 }
 #assert(len(LAMPLIGHTER_WALLS) <= MAX_PILLARS)
+
+// The maze walls round the loop, as maze cells with a wall on their east or
+// south side. None of them crosses the loop, so its route stays open, and
+// every cell can still be walked to (test_boss_arenas_are_fair checks both).
+@(rodata)
+LAMPLIGHTER_EAST_WALLS := [?]Cell {
+	{1, 1}, {3, 1}, {7, 0}, {9, 1}, {12, 0}, {14, 1}, // above the loop
+	{1, 7}, {3, 7}, {7, 8}, {9, 7}, {12, 8}, {14, 7}, // below it
+	{6, 4}, {9, 4}, // inside the island
+}
+@(rodata)
+LAMPLIGHTER_SOUTH_WALLS := [?]Cell {
+	// Along the top and bottom of the loop, with gaps to step through.
+	{0, 1}, {1, 1}, {4, 1}, {5, 1}, {7, 1}, {9, 1}, {11, 1}, {12, 1}, {15, 1}, {16, 1},
+	{0, 6}, {1, 6}, {4, 6}, {5, 6}, {7, 6}, {9, 6}, {11, 6}, {12, 6}, {15, 6}, {16, 6},
+	{2, 0}, {14, 0}, {2, 7}, {14, 7}, // nooks in the corners
+	{4, 3}, {12, 4}, // between the loop and the island
+	{5, 4}, {6, 4}, {10, 3}, {11, 3}, // inside the island
+}
 #assert(LAMPLIGHTER_COLS <= MAZE_MAX_COLS && LAMPLIGHTER_ROWS <= MAZE_MAX_ROWS)
 
 // --- Data ---
@@ -86,6 +107,8 @@ Lamplighter :: struct {
 // the player starts.
 build_lamplighter_arena :: proc(game: ^Game) -> (spawn: rl.Vector2) {
 	open_maze(&game.maze, LAMPLIGHTER_COLS, LAMPLIGHTER_ROWS)
+	for cell in LAMPLIGHTER_EAST_WALLS do game.maze.wall_east[cell.y][cell.x] = true
+	for cell in LAMPLIGHTER_SOUTH_WALLS do game.maze.wall_south[cell.y][cell.x] = true
 	build_walls(&game.maze, LAMPLIGHTER_WALLS[:])
 	lamplighter := &game.boss.lamplighter
 	game.boss.position = route_point(LAMPLIGHTER_START)
@@ -260,9 +283,11 @@ draw_lamplighter :: proc(boss: Boss) {
 	look := lamplighter.facing
 	if lamplighter.state == .Stagger do look = {math.cos(seconds() * 14), 0} // it reels from side to side
 	outline: rl.Color = chasing ? ENEMY_OUTLINE_CHASE : LAMPLIGHTER_OUTLINE_COLOR
-	head_top := draw_bearer_figure(figure, figure.position + look * 10, outline, 0, LAMPLIGHTER_ART_SCALE)
+	flash := boss.hit_flash / BOSS_HIT_FLASH_TIME // its whole body flashes red when a strike lands
+	head_top := draw_bearer_figure(figure, figure.position + look * 10, outline, 0, LAMPLIGHTER_ART_SCALE, flash)
+	// A red flash when a strike lands, like the Beacon's.
 	if boss.hit_flash > 0 {
-		rl.DrawCircleV(boss.position, LAMPLIGHTER_BODY_RADIUS * 1.4, rl.Fade(rl.WHITE, 0.8 * boss.hit_flash / BOSS_HIT_FLASH_TIME))
+		rl.DrawCircleV(figure.position, LAMPLIGHTER_BODY_RADIUS * 1.4, rl.Fade(rl.RED, 0.8 * boss.hit_flash / BOSS_HIT_FLASH_TIME))
 	}
 	if chasing {
 		text_width := rl.MeasureText(ENEMY_ALERT_TEXT, ENEMY_ALERT_FONT_SIZE)

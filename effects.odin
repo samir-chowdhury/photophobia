@@ -13,12 +13,14 @@ import rl "vendor:raylib"
 MAX_PARTICLES :: 256
 
 // The glow creeps in from the screen edges while the player is lit, and gets
-// stronger as health runs out.
+// stronger as health runs out. A red layer over it says health is draining.
 GLOW_SIZE         :: 90.0  // pixels the glow reaches in from each edge
 GLOW_MAX_ALPHA    :: 60.0  // 0..255, at full strength; playtesting found 150 and 100 too strong
 GLOW_MIN_STRENGTH :: 0.2   // strength while lit with full health
 GLOW_FADE_RATE    :: 6.0   // how fast the glow follows the light, per second
 GLOW_COLOR        :: rl.Color{255, 230, 170, 255}
+GLOW_DRAIN_COLOR  :: rl.Color{220, 40, 40, 255} // the red layer, as strong as the glow
+GLOW_DRAIN_ALPHA  :: 50.0  // 0..255, the red layer at full strength
 
 DASH_GHOST_LIFE  :: 0.18 // seconds each afterimage lasts
 DASH_GHOST_ALPHA :: 0.5
@@ -312,6 +314,7 @@ draw_particles :: proc(effects: ^Effects) {
 // Draws the light glow and the red hurt flash at the screen edges.
 draw_glow :: proc(effects: ^Effects) {
 	draw_edge_glow(GLOW_COLOR, GLOW_MAX_ALPHA * effects.glow)
+	draw_edge_glow(GLOW_DRAIN_COLOR, GLOW_DRAIN_ALPHA * effects.glow)
 	draw_edge_glow(HURT_COLOR, HURT_FLASH_ALPHA * effects.hurt)
 }
 

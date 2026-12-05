@@ -11,13 +11,15 @@ import rl "vendor:raylib"
 //   burns for a while before going out (striking it again keeps it going).
 // - Inside a candle's light the Hollow turns solid and slow, and can be
 //   struck. Every strike that lands knocks it back and it swallows that
-//   candle's light, so the next blow needs another candle.
+//   candle whole: the candle is gone for the rest of the fight, so each blow
+//   needs one of the candles still standing. There is one candle per strike
+//   it takes to bring down, so none can be wasted.
 // - The light drains the player as usual, so waiting by a candle for the Hollow
 //   to come costs health. Touching it hurts, and it gets faster with every
 //   strike that lands. Two shades share its arena, kept off by the light.
 
 // --- Tunable values ---
-HOLLOW_HEALTH          :: 6
+HOLLOW_HEALTH          :: 5 // one strike per candle
 HOLLOW_COLS            :: 17 // in maze cells
 HOLLOW_ROWS            :: 9
 HOLLOW_SPAWN           :: rl.Vector2{MAZE_CELL / 2, 4.5 * MAZE_CELL} // the player, on the left
@@ -41,6 +43,7 @@ CANDLE_BURN_TIME       :: 9.0 // seconds a candle burns once lit
 CANDLE_GUTTER_TIME     :: 2.0 // its light flickers this many seconds before going out
 
 #assert(HOLLOW_SPEED + HOLLOW_HEALTH * HOLLOW_SPEED_PER_HIT < PLAYER_SPEED)
+#assert(CANDLE_COUNT >= HOLLOW_HEALTH) // each strike uses up a candle
 #assert(HOLLOW_COLS <= MAZE_MAX_COLS && HOLLOW_ROWS <= MAZE_MAX_ROWS)
 
 CANDLE_CELLS :: [CANDLE_COUNT]Cell{{3, 2}, {13, 2}, {8, 4}, {3, 6}, {13, 6}} // kept off the top row, where the HUD sits
@@ -57,12 +60,14 @@ HOLLOW_WALLS := [?]rl.Rectangle {
 // --- Data ---
 Candle :: struct {
 	position:  rl.Vector2,
-	burn_left: f32, // seconds until it goes out, 0 while cold
+	burn_left: f32,  // seconds until it goes out, 0 while cold
+	used:      bool, // swallowed by the Hollow: gone for the rest of the fight
 }
 
 Hollow :: struct {
 	candles:   [CANDLE_COUNT]Candle,
 	solid:     bool, // standing in a candle's light, so it can be struck
+	candle_lit_once: bool, // the player has lit a candle, so the hint to do so is done
 	knockback: rl.Vector2, // velocity in pixels per second, fading out
 	stun_time: f32,
 }
@@ -136,39 +141,52 @@ push_hollow :: proc(hollow: ^Hollow, direction: rl.Vector2) {
 	hollow.stun_time = HOLLOW_STUN_TIME
 }
 
-// A swing lights (or stokes) every candle it reaches, then hurts the Hollow
-// if it is solid, or passes through it if not.
+// A swing hurts the Hollow if a candle that was already burning makes it
+// solid, or passes through it if not. Only then does it light (or stoke)
+// every candle it reaches, so a candle lit by this swing cannot make the
+// Hollow solid for the same swing: it has to be burning first.
 strike_hollow :: proc(game: ^Game) {
+	strike_hollow_body(game)
+	light_candles_in_swing(game)
+}
+
+strike_hollow_body :: proc(game: ^Game) {
+	boss := &game.boss
+	hollow := &boss.hollow
+	player := game.player
+	if !is_in_swing(player, boss.position, HOLLOW_BODY_RADIUS, game.stats.attack_range) do return
+	if !has_line_of_sight(&game.maze, player.position, boss.position) do return
+	// It swallows the candle it was caught by, which is gone for good, and
+	// is thrown back.
+	swallowed := lit_candle_at(game, boss.position)
+	if swallowed < 0 {
+		game.events += {.Boss_Blocked}
+		return
+	}
+	hollow.candles[swallowed].burn_left = 0
+	hollow.candles[swallowed].used = true
+	boss.spark_at = hollow.candles[swallowed].position
+	game.events += {.Wick_Snuffed}
+	damage_boss(game)
+	push_hollow(hollow, boss.position - player.position)
+	hollow.solid = false
+}
+
+light_candles_in_swing :: proc(game: ^Game) {
 	boss := &game.boss
 	hollow := &boss.hollow
 	player := game.player
 	for &candle in hollow.candles {
+		if candle.used do continue
 		if !is_in_swing(player, candle.position, CANDLE_RADIUS, game.stats.attack_range) do continue
 		if !has_line_of_sight(&game.maze, player.position, candle.position) do continue
 		if candle.burn_left <= 0 {
 			boss.spark_at = candle.position
 			game.events += {.Candle_Lit}
+			hollow.candle_lit_once = true
 		}
 		candle.burn_left = CANDLE_BURN_TIME
 	}
-	hollow.solid = lit_candle_at(game, boss.position) >= 0
-
-	if !is_in_swing(player, boss.position, HOLLOW_BODY_RADIUS, game.stats.attack_range) do return
-	if !has_line_of_sight(&game.maze, player.position, boss.position) do return
-	if !hollow.solid {
-		game.events += {.Boss_Blocked}
-		return
-	}
-	// It swallows the light it was caught in, and is thrown back.
-	swallowed := lit_candle_at(game, boss.position)
-	if swallowed >= 0 {
-		hollow.candles[swallowed].burn_left = 0
-		boss.spark_at = hollow.candles[swallowed].position
-		game.events += {.Wick_Snuffed}
-	}
-	damage_boss(game)
-	push_hollow(hollow, boss.position - player.position)
-	hollow.solid = false
 }
 
 // Reports whether a point is in a burning candle's light.
@@ -204,7 +222,7 @@ draw_hollow_lights :: proc(boss: Boss, maze: ^Maze) {
 // The candles, then the Hollow: a faint shadow in darkness, a solid shape
 // with a bright outline in light. It is gone once it bursts.
 draw_hollow :: proc(boss: Boss, player_position: rl.Vector2) {
-	for candle in boss.hollow.candles do draw_candle(candle)
+	for candle in boss.hollow.candles do if !candle.used do draw_candle(candle)
 	if has_boss_shattered(boss) do return
 
 	hollow := boss.hollow

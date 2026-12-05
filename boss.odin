@@ -189,10 +189,10 @@ draw_boss :: proc(game: ^Game) {
 	}
 }
 
-// Draws the boss's name at the top center with its health under it. The
-// Beacon shows a pip per wick still burning until it is exposed, and the
-// other bosses show how to beat them under their health. While a strike
-// would land, a flashing prompt takes that line's place.
+// Draws the boss's name at the top center with its health under it (the
+// Beacon shows a pip per wick still burning until it is exposed), and under
+// that how to beat it. While a strike would land, a flashing prompt takes
+// that line's place.
 draw_boss_header :: proc(game: ^Game) {
 	boss := game.boss
 	info := boss_info[boss.kind]
@@ -207,19 +207,20 @@ draw_boss_header :: proc(game: ^Game) {
 			rl.DrawRectangleRec(pip, wick.snuffed ? DASH_PIP_BACK_COLOR : WICK_FLAME_COLOR)
 			rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
 		}
-		return
-	}
-
-	health := info.health
-	row_width := f32(health) * BOSS_HEALTH_PIP_SIZE.x + f32(health - 1) * BOSS_PIP_GAP
-	row_x := (WINDOW_WIDTH - row_width) / 2
-	for i in 0 ..< health {
-		pip := rl.Rectangle{row_x + f32(i) * (BOSS_HEALTH_PIP_SIZE.x + BOSS_PIP_GAP), pip_y, BOSS_HEALTH_PIP_SIZE.x, BOSS_HEALTH_PIP_SIZE.y}
-		rl.DrawRectangleRec(pip, i < boss.health ? BOSS_EYE_COLOR : DASH_PIP_BACK_COLOR)
-		rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
+	} else {
+		health := info.health
+		row_width := f32(health) * BOSS_HEALTH_PIP_SIZE.x + f32(health - 1) * BOSS_PIP_GAP
+		row_x := (WINDOW_WIDTH - row_width) / 2
+		for i in 0 ..< health {
+			pip := rl.Rectangle{row_x + f32(i) * (BOSS_HEALTH_PIP_SIZE.x + BOSS_PIP_GAP), pip_y, BOSS_HEALTH_PIP_SIZE.x, BOSS_HEALTH_PIP_SIZE.y}
+			rl.DrawRectangleRec(pip, i < boss.health ? BOSS_EYE_COLOR : DASH_PIP_BACK_COLOR)
+			rl.DrawRectangleLinesEx(pip, DASH_PIP_BORDER, BAR_BORDER_COLOR)
+		}
 	}
 	line, flashing := boss_header_line(game)
 	if line == "" do return
+	// Both rows of pips are the same height, so the line sits in the same place.
+	#assert(BOSS_PIP_SIZE.y == BOSS_HEALTH_PIP_SIZE.y)
 	prompt_y := i32(pip_y + BOSS_HEALTH_PIP_SIZE.y) + BOSS_PROMPT_GAP
 	// Both lines are in the flame color, like the Beacon's: the strike prompt
 	// flashes, how to beat the boss stays steady.
@@ -230,11 +231,19 @@ draw_boss_header :: proc(game: ^Game) {
 
 // The line under the boss's health: the flashing strike prompt while a strike
 // would land, otherwise how to beat it from the moment the fight starts (the
-// intro card says it before that), as the wick pips do for the Beacon.
+// intro card says it before that). Once the player has done what a line
+// says, it is not shown again: the Beacon's hint goes once the first wick is
+// out, the Lamplighter's hint and strike prompt both once a strike has
+// landed, and the Hollow's hint once a candle has been lit and its strike
+// prompt once a strike has landed.
 boss_header_line :: proc(game: ^Game) -> (line: cstring, flashing: bool) {
 	boss := game.boss
 	info := boss_info[boss.kind]
-	if can_boss_be_struck(game) do return info.prompt, true
-	if boss.kind != .Beacon && !boss.defeated && boss.intro_left <= 0 do return info.subtitle, false
+	struck_once := boss.health < info.health
+	if boss.kind == .Lamplighter && struck_once do return "", false
+	if can_boss_be_struck(game) && !(boss.kind == .Hollow && struck_once) do return info.prompt, true
+	if boss.kind == .Beacon && boss.wicks_snuffed > 0 do return "", false
+	if boss.kind == .Hollow && boss.hollow.candle_lit_once do return "", false
+	if !boss.defeated && boss.intro_left <= 0 do return info.subtitle, false
 	return "", false
 }
