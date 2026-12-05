@@ -21,7 +21,7 @@ BOSS_INTRO_TIME      :: 2.6  // seconds
 BOSS_INTRO_HOLD      :: 1.1  // seconds the camera stays on the Beacon before panning to the player
 BOSS_INTRO_ZOOM      :: 1.25
 BOSS_TITLE_SIZE      :: 64
-BOSS_SUBTITLE_SIZE   :: 24
+BOSS_SUBTITLE_SIZE   :: 30
 BOSS_TITLE_GAP       :: 16 // pixels between the name and the subtitle
 BOSS_TITLE_FADE      :: 0.4 // seconds the name takes to fade in and out
 

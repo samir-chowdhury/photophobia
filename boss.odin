@@ -6,7 +6,7 @@ import rl "vendor:raylib"
 // The last room of each act is a boss, and each one is beaten a different
 // way:
 //
-// - Act 1, the Beacon (beacon.odin): snuff its four wicks, then strike it.
+// - Act 1, the Beacon (beacon.odin): strike out its four wicks, then strike it.
 // - Act 2, the Lamplighter (lamplighter.odin): strike it from behind without
 //   being seen.
 // - Act 3, the Hollow (hollow.odin): light candles and catch it in their
@@ -40,7 +40,7 @@ Boss_Info :: struct {
 
 @(rodata)
 boss_info := [Boss_Kind]Boss_Info {
-	.Beacon      = {"THE BEACON", "Snuff its four wicks", "The Beacon is exposed. Strike it!", BEACON_HEALTH, 2},
+	.Beacon      = {"THE BEACON", "Strike its four wicks", "The Beacon is exposed. Strike it!", BEACON_HEALTH, 2},
 	.Lamplighter = {"THE LAMPLIGHTER", "Strike it from behind, unseen", "Its back is turned. Strike!", LAMPLIGHTER_HEALTH, LAMPLIGHTER_SHADES},
 	.Hollow      = {"THE HOLLOW", "Light the candles: only light makes it solid", "The Hollow is solid. Strike it!", HOLLOW_HEALTH, 2},
 }
@@ -98,7 +98,6 @@ update_boss :: proc(game: ^Game, dt: f32) {
 	switch game.boss.kind {
 	case .Beacon:
 		rotate_boss_beams(&game.boss, dt)
-		update_wicks(game, dt)
 	case .Lamplighter:
 		update_lamplighter(game, dt)
 	case .Hollow:
@@ -222,7 +221,9 @@ draw_boss_header :: proc(game: ^Game) {
 	line, flashing := boss_header_line(game)
 	if line == "" do return
 	prompt_y := i32(pip_y + BOSS_HEALTH_PIP_SIZE.y) + BOSS_PROMPT_GAP
-	color := TITLE_DIM_TEXT_COLOR
+	// Both lines are in the flame color, like the Beacon's: the strike prompt
+	// flashes, how to beat the boss stays steady.
+	color := WICK_FLAME_COLOR
 	if flashing do color = rl.Fade(WICK_FLAME_COLOR, 0.7 + 0.3 * math.sin(seconds() * 4))
 	draw_centered_text_color(line, prompt_y, BOSS_PROMPT_SIZE, color)
 }
