@@ -5,9 +5,10 @@ import rl "vendor:raylib"
 
 // The first boss, at the end of act 1: the Beacon, a great lamp in the middle
 // of the arena that sweeps beams of light around the room. The player cannot
-// fight it directly. Instead they snuff out its wicks by staying in each
-// wick's pool of light for a moment. Every wick snuffed makes the beams turn faster, and after
-// BOSS_SECOND_BEAM_AFTER wicks a second beam appears opposite the first.
+// fight it directly. Instead they strike out its wicks, one strike each,
+// timing the run to each wick between the beams. Every wick snuffed makes the
+// beams turn faster, and after BOSS_SECOND_BEAM_AFTER wicks a second beam
+// appears opposite the first.
 // Snuffing the last wick exposes the Beacon: its core light shrinks, and
 // the player can then strike it. Its beams keep sweeping, so getting close
 // still means timing the approach between them. Striking it down plays its
@@ -55,13 +56,11 @@ BOSS_WICK_POSITIONS    :: [BOSS_WICK_COUNT]rl.Vector2{{280, 280}, {1400, 280}, {
 BOSS_BEAM_SPEEDS       :: [BOSS_WICK_COUNT]f32{40, 55, 60, 75}
 WICK_RADIUS            :: 14.0
 WICK_LIGHT_RADIUS      :: 70.0 // each lit wick sits in its own pool of light
-WICK_SNUFF_TIME        :: 1.0  // seconds in a wick's pool of light to put it out
 
 // --- Data ---
 Wick :: struct {
-	position:       rl.Vector2,
-	snuff_progress: f32, // seconds stood on it; resets when the player steps off
-	snuffed:        bool,
+	position: rl.Vector2,
+	snuffed:  bool,
 }
 
 // Sets up the Beacon's arena: an open floor with pillars and the four wicks.
@@ -168,41 +167,25 @@ angle_difference :: proc(a, b: f32) -> f32 {
 	return difference
 }
 
-// Fills a wick's snuff timer while the player is anywhere in its pool of
-// light, from the moment they step in, and resets it when they leave. That
-// is the same moment the pool starts draining health. The last wick
-// snuffed exposes the Beacon.
-update_wicks :: proc(game: ^Game, dt: f32) {
-	for &wick in game.boss.wicks {
-		if update_snuffing(&wick, game.player.position, WICK_LIGHT_RADIUS, dt) {
-			game.boss.wicks_snuffed += 1
-			game.events += {.Wick_Snuffed}
-		}
-	}
-	if game.boss.wicks_snuffed >= BOSS_WICK_COUNT && !game.boss.exposed {
-		game.boss.exposed = true
-		game.events += {.Boss_Exposed}
-	}
-}
-
-// Fills a snuff timer while `player` stands in the light of radius `radius`
-// around a wick, and resets it when they leave. Returns true on the
-// frame it goes out.
-update_snuffing :: proc(wick: ^Wick, player: rl.Vector2, radius, dt: f32) -> (snuffed_now: bool) {
-	if wick.snuffed do return false
-	if !rl.CheckCollisionPointCircle(player, wick.position, radius) {
-		wick.snuff_progress = 0
-		return false
-	}
-	wick.snuff_progress += dt
-	if wick.snuff_progress < WICK_SNUFF_TIME do return false
-	wick.snuffed = true
-	return true
-}
-
-// Strikes the Beacon if it is exposed and within the swing.
+// A swing puts out every burning wick it reaches that no pillar hides, and
+// the last wick out exposes the Beacon. Once exposed, a swing that reaches
+// the Beacon itself hurts it.
 strike_beacon :: proc(game: ^Game) {
-	if !game.boss.exposed do return
+	boss := &game.boss
+	for &wick in boss.wicks {
+		if wick.snuffed do continue
+		if !is_in_swing(game.player, wick.position, WICK_RADIUS, game.stats.attack_range) do continue
+		if !has_line_of_sight(&game.maze, game.player.position, wick.position) do continue
+		wick.snuffed = true
+		boss.wicks_snuffed += 1
+		game.events += {.Wick_Snuffed}
+	}
+	if boss.wicks_snuffed >= BOSS_WICK_COUNT && !boss.exposed {
+		boss.exposed = true
+		game.events += {.Boss_Exposed}
+		return
+	}
+	if !boss.exposed do return
 	if !is_in_swing(game.player, BOSS_CENTER, BOSS_BODY_RADIUS, game.stats.attack_range) do return
 	damage_boss(game)
 }

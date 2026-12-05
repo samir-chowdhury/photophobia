@@ -90,17 +90,10 @@ BOSS_PIP_SIZE         :: rl.Vector2{50, 12}
 BOSS_PIP_GAP          :: 8.0
 BOSS_PIP_TOP_GAP      :: 10
 BOSS_HEALTH_PIP_SIZE  :: rl.Vector2{38, 12}
-BOSS_PROMPT_SIZE      :: 20
+BOSS_PROMPT_SIZE      :: 26
 BOSS_PROMPT_GAP       :: 10
 
 WICK_FLAME_RADIUS  :: 6.0
-// The snuffing progress runs round the edge of the wick's pool of light,
-// where the player stands from the moment snuffing starts.
-WICK_RING_INNER    :: WICK_LIGHT_RADIUS - 6
-WICK_RING_OUTER    :: WICK_LIGHT_RADIUS - 1
-WICK_RING_START    :: -90.0 // top of the circle, in raylib's clockwise degrees
-WICK_RING_SEGMENTS :: 64
-WICK_RING_TRACK_ALPHA :: 0.25 // the faint full ring the progress fills
 
 BOSS_LIGHT_CENTER_COLOR :: rl.Color{255, 250, 225, 240}
 BOSS_LIGHT_EDGE_COLOR   :: rl.Color{255, 230, 160, 40}
@@ -113,7 +106,6 @@ BOSS_EYE_DIM_COLOR      :: rl.Color{90, 75, 60, 255}
 WICK_BASE_COLOR         :: rl.Color{35, 25, 20, 255}
 WICK_FLAME_COLOR        :: rl.Color{255, 170, 60, 255}
 WICK_SNUFFED_COLOR      :: rl.Color{70, 65, 70, 255}
-WICK_RING_COLOR         :: rl.Color{170, 140, 230, 255}
 
 EXIT_LOCKED_COLOR   :: rl.Color{60, 60, 75, 255}
 EXIT_UNLOCKED_FILL  :: rl.Color{0, 0, 0, 255}
@@ -142,7 +134,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 		draw_cinematic_bars(game)
 		if is_boss_room(game) do draw_boss_intro_card(game.boss)
 		draw_hud(game)
-		draw_hint(hints, game)
+		draw_hint(hints, game.input.using_gamepad)
 		when DEBUG_KEYS {
 			if game.boss_picker_open do draw_boss_picker(game)
 		}
@@ -372,24 +364,14 @@ draw_beacon :: proc(boss: Boss, player_position: rl.Vector2) {
 	rlgl.PopMatrix()
 }
 
-// Draws a wick as a flame on a dark base, or a cold stub once snuffed. While
-// the player is in its light, a ring round the edge of the pool fills
-// clockwise from the top to show how close it is to going out, and the flame
-// shrinks.
+// Draws a wick as a flame on a dark base, or a cold stub once snuffed.
 draw_wick :: proc(wick: Wick) {
 	if wick.snuffed {
 		rl.DrawCircleV(wick.position, WICK_RADIUS, WICK_SNUFFED_COLOR)
 		return
 	}
-	progress := wick.snuff_progress / WICK_SNUFF_TIME // 0 to 1
 	rl.DrawCircleV(wick.position, WICK_RADIUS, WICK_BASE_COLOR)
-	rl.DrawCircleV(wick.position, WICK_FLAME_RADIUS * (1 - 0.7 * progress), WICK_FLAME_COLOR) // the flame gutters as it goes out
-
-	if progress > 0 {
-		rl.DrawRing(wick.position, WICK_RING_INNER, WICK_RING_OUTER, 0, 360, WICK_RING_SEGMENTS, rl.Fade(WICK_RING_COLOR, WICK_RING_TRACK_ALPHA))
-		end_angle := WICK_RING_START + 360 * progress
-		rl.DrawRing(wick.position, WICK_RING_INNER, WICK_RING_OUTER, WICK_RING_START, end_angle, WICK_RING_SEGMENTS, WICK_RING_COLOR)
-	}
+	rl.DrawCircleV(wick.position, WICK_FLAME_RADIUS, WICK_FLAME_COLOR)
 }
 
 // Draws one pip per dash charge: full pips are filled, and the next pip to

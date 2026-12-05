@@ -76,45 +76,60 @@ when ODIN_TEST {
 		testing.expect(t, !is_in_boss_light(boss, BOSS_SPAWN), "the spawn should be shaded")
 	}
 
-	// Snuffing starts the moment the player steps into a wick's pool of light,
-	// at its edge, not only on the wick itself, and is the same moment the
-	// pool starts to light them.
+	// Swings at the wick `i` from beside it, on the side away from the Beacon.
+	test_strike_wick :: proc(game: ^Game, i: int) {
+		wick := game.boss.wicks[i].position
+		away := rl.Vector2Normalize(wick - BOSS_CENTER)
+		game.player.position = wick + away * (WICK_RADIUS + PLAYER_SIZE)
+		game.player.attack_cooldown = 0
+		game.events = {}
+		try_start_attack(&game.player, -away)
+		strike_boss(game)
+	}
+
+	// Standing in a wick's light no longer puts it out: only a strike does,
+	// and a swing that misses it, aimed away or from too far, leaves it lit.
 	@(test)
-	test_snuffing_starts_at_the_pool_edge :: proc(t: ^testing.T) {
+	test_striking_a_wick_snuffs_it :: proc(t: ^testing.T) {
 		game := test_game_in_room(BEACON_ROOM)
+		game.boss.intro_left = 0
 		wick := game.boss.wicks[0].position
-		away := rl.Vector2Normalize(BOSS_SPAWN - wick) // towards open floor, away from the beams' center
+		away := rl.Vector2Normalize(wick - BOSS_CENTER)
 
-		game.player.position = wick + away * (WICK_LIGHT_RADIUS + 2) // just outside
-		update_wicks(&game, TEST_DT)
-		testing.expect_value(t, game.boss.wicks[0].snuff_progress, f32(0))
+		game.player.position = wick
+		for _ in 0 ..< 120 do update_boss(&game, TEST_DT)
+		testing.expect(t, !game.boss.wicks[0].snuffed, "standing on a wick snuffed it")
 
-		game.player.position = wick + away * (WICK_LIGHT_RADIUS - 2) // just inside
-		testing.expect(t, is_in_wick_pool(game.boss.wicks[0], game.player.position), "should be in the pool")
-		update_wicks(&game, TEST_DT)
-		testing.expect_value(t, game.boss.wicks[0].snuff_progress, TEST_DT)
+		game.player.position = wick + away * (WICK_RADIUS + PLAYER_SIZE)
+		try_start_attack(&game.player, away) // facing away
+		strike_boss(&game)
+		testing.expect(t, !game.boss.wicks[0].snuffed, "a swing aimed away snuffed it")
+
+		game.player.position = wick + away * (ATTACK_RANGE + WICK_RADIUS + 10)
+		game.player.attack_cooldown = 0
+		try_start_attack(&game.player, -away)
+		strike_boss(&game)
+		testing.expect(t, !game.boss.wicks[0].snuffed, "a swing from too far snuffed it")
+
+		test_strike_wick(&game, 0)
+		testing.expect(t, game.boss.wicks[0].snuffed, "the strike should snuff it")
+		testing.expect_value(t, game.boss.wicks_snuffed, 1)
+		testing.expect(t, .Wick_Snuffed in game.events, "no snuffed event")
+
+		// Striking it again does nothing more.
+		test_strike_wick(&game, 0)
+		testing.expect_value(t, game.boss.wicks_snuffed, 1)
+		testing.expect(t, .Wick_Snuffed not_in game.events, "snuffed twice")
 	}
 
 	@(test)
 	test_snuffing_wicks_wins :: proc(t: ^testing.T) {
 		game := test_game_in_room(BEACON_ROOM)
-
-		// Stepping off early resets the timer.
-		game.player.position = game.boss.wicks[0].position
-		for _ in 0 ..< 30 do update_wicks(&game, TEST_DT)
-		game.player.position = {640, 650}
-		update_wicks(&game, TEST_DT)
-		testing.expect_value(t, game.boss.wicks[0].snuff_progress, f32(0))
-
+		game.boss.intro_left = 0
 		for i in 0 ..< BOSS_WICK_COUNT {
-			game.player.position = game.boss.wicks[i].position
-			frames := 0
-			for !game.boss.wicks[i].snuffed && frames < 600 {
-				update_wicks(&game, TEST_DT)
-				frames += 1
-			}
-			testing.expectf(t, math.abs(f32(frames) * TEST_DT - WICK_SNUFF_TIME) <= 1.5 * TEST_DT, "wick %d took %v s", i, f32(frames) * TEST_DT)
-			if i < BOSS_WICK_COUNT - 1 do testing.expect_value(t, game.state, Game_State.Playing)
+			test_strike_wick(&game, i)
+			testing.expectf(t, game.boss.wicks[i].snuffed, "wick %d was not snuffed", i)
+			if i < BOSS_WICK_COUNT - 1 do testing.expect(t, !game.boss.exposed, "exposed too early")
 		}
 		// The last wick exposes the Beacon rather than beating it.
 		testing.expect(t, game.boss.exposed, "the Beacon should be exposed")

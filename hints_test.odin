@@ -19,10 +19,18 @@ when ODIN_TEST {
 		testing.expect_value(t, hints.shown, Hint.Move)
 		testing.expect_value(t, hints.alpha, f32(1))
 
-		// Moving finishes it and brings up the shard hint.
+		// Moving finishes it and brings up the dash hint.
 		game.player.position.x += HINT_MOVE_DISTANCE + 1
 		test_hint_frames(&hints, &game, 30)
 		testing.expect_value(t, hints.status[.Move], Hint_Status.Done)
+		testing.expect_value(t, hints.shown, Hint.Dash)
+
+		// Dashing finishes it and brings up the shard hint.
+		game.events = {.Dash}
+		update_hints(&hints, &game, TEST_DT)
+		game.events = {}
+		test_hint_frames(&hints, &game, 30)
+		testing.expect_value(t, hints.status[.Dash], Hint_Status.Done)
 		testing.expect_value(t, hints.shown, Hint.Shards)
 
 		// Stepping into light shows the light hint over it for a few seconds.
@@ -45,14 +53,66 @@ when ODIN_TEST {
 		testing.expect_value(t, hints.status[.Shards], Hint_Status.Done)
 		testing.expect_value(t, hints.shown, Hint.Exit)
 
-		// Clearing room 1 ends the tutorial; hints fade and never return.
+		// Clearing room 1 ends the tutorial for this run: the hints fade.
 		game.state = .Choosing_Upgrade
 		test_hint_frames(&hints, &game, 30)
-		testing.expect(t, hints.tutorial_done, "tutorial not marked done")
 		testing.expect_value(t, hints.alpha, f32(0))
-		start_run(&game)
+		testing.expect_value(t, hints.shown, Hint.None)
+	}
+
+	// Each time room 1 starts again, from a new run or a retry after dying
+	// there, the tutorial starts over from the movement hint.
+	@(test)
+	test_hints_start_over_each_time_room_1_starts :: proc(t: ^testing.T) {
+		test_learn_everything :: proc(hints: ^Hints, game: ^Game) {
+			test_hint_frames(hints, game, 2)
+			game.player.position.x += HINT_MOVE_DISTANCE + 1
+			test_hint_frames(hints, game, 2)
+			game.events = {.Dash}
+			update_hints(hints, game, TEST_DT)
+			game.events = {}
+			game.shards_collected = 1
+			test_hint_frames(hints, game, 30)
+		}
+		// Back to room 1 by way of `state`, as the game does.
+		test_back_to_room_1 :: proc(hints: ^Hints, game: ^Game, state: Game_State, retry: bool) {
+			game.state = state
+			test_hint_frames(hints, game, 2)
+			if retry do retry_room(game)
+			else do start_run(game)
+			test_hint_frames(hints, game, 30)
+		}
+
+		game := test_game_in_room(1)
+		hints: Hints
+		test_learn_everything(&hints, &game)
+		testing.expect_value(t, hints.status[.Move], Hint_Status.Done)
+
+		test_back_to_room_1(&hints, &game, .Game_Over, retry = true)
+		testing.expect_value(t, hints.status[.Move], Hint_Status.Active)
+		testing.expect_value(t, hints.shown, Hint.Move)
+
+		test_learn_everything(&hints, &game)
+		test_back_to_room_1(&hints, &game, .Title, retry = false)
+		testing.expect_value(t, hints.shown, Hint.Move)
+
+		// After clearing room 1 and moving on, a new run brings the hints back.
+		test_learn_everything(&hints, &game)
+		game.room = 2
+		generate_room(&game)
 		test_hint_frames(&hints, &game, 30)
 		testing.expect_value(t, hints.shown, Hint.None)
+		test_back_to_room_1(&hints, &game, .Game_Over, retry = false)
+		testing.expect_value(t, hints.shown, Hint.Move)
+
+		// Pausing and resuming does not start them over.
+		game.player.position.x += HINT_MOVE_DISTANCE + 1
+		test_hint_frames(&hints, &game, 2)
+		game.state = .Paused
+		test_hint_frames(&hints, &game, 2)
+		game.state = .Playing
+		test_hint_frames(&hints, &game, 2)
+		testing.expect_value(t, hints.status[.Move], Hint_Status.Done)
 	}
 
 	@(test)
@@ -65,25 +125,6 @@ when ODIN_TEST {
 		game.events = {}
 		test_hint_frames(&hints, &game, 30)
 		testing.expect_value(t, hints.shown, Hint.Spotted)
-	}
-
-	@(test)
-	test_dying_in_room_1_keeps_learned_hints :: proc(t: ^testing.T) {
-		game := test_game_in_room(1)
-		hints: Hints
-		test_hint_frames(&hints, &game, 2)
-		game.player.position.x += HINT_MOVE_DISTANCE + 1
-		game.shards_collected = SHARDS_PER_ROOM
-		test_hint_frames(&hints, &game, 30)
-		testing.expect_value(t, hints.shown, Hint.Exit)
-
-		// A new run in room 1: movement stays learned, and the exit hint goes
-		// away because no shards are collected yet.
-		start_run(&game)
-		test_hint_frames(&hints, &game, 30)
-		testing.expect_value(t, hints.status[.Move], Hint_Status.Done)
-		testing.expect_value(t, hints.status[.Exit], Hint_Status.Waiting)
-		testing.expect(t, hints.shown != .Exit, "exit hint shown with no shards")
 	}
 
 	@(test)
@@ -101,28 +142,17 @@ when ODIN_TEST {
 		testing.expect_value(t, hints, before)
 	}
 
-	// The hint box sits under the player, flips above them near the bottom of
-	// the screen, and always stays on screen and off the HUD.
+	// A player who never dashes still moves on to the shard hint.
 	@(test)
-	test_hint_box_follows_the_player :: proc(t: ^testing.T) {
-		size := rl.Vector2{500, 46}
-		on_screen :: proc(box: rl.Rectangle) -> bool {
-			return box.x >= 0 && box.y >= 0 && box.x + box.width <= WINDOW_WIDTH && box.y + box.height <= WINDOW_HEIGHT
-		}
-
-		middle := rl.Vector2{640, 360}
-		box := hint_box_rect(middle, size)
-		testing.expect(t, box.y > middle.y, "the box should be under the player")
-		testing.expect_value(t, box.x + box.width / 2, middle.x)
-
-		bottom := rl.Vector2{640, WINDOW_HEIGHT - 20}
-		box = hint_box_rect(bottom, size)
-		testing.expect(t, box.y + box.height < bottom.y, "near the bottom the box should be above the player")
-
-		for corner in ([4]rl.Vector2{{5, 5}, {WINDOW_WIDTH - 5, 5}, {5, WINDOW_HEIGHT - 5}, {WINDOW_WIDTH - 5, WINDOW_HEIGHT - 5}}) {
-			box = hint_box_rect(corner, size)
-			testing.expect(t, on_screen(box), "the box went off screen")
-			testing.expect(t, !rl.CheckCollisionRecs(box, HUD_AREA), "the box covers the HUD")
-		}
+	test_dash_hint_times_out :: proc(t: ^testing.T) {
+		game := test_game_in_room(1)
+		hints: Hints
+		test_hint_frames(&hints, &game, 2)
+		game.player.position.x += HINT_MOVE_DISTANCE + 1
+		test_hint_frames(&hints, &game, 30)
+		testing.expect_value(t, hints.shown, Hint.Dash)
+		test_hint_frames(&hints, &game, int(HINT_DASH_SECONDS * 60) + 30)
+		testing.expect_value(t, hints.status[.Dash], Hint_Status.Done)
+		testing.expect_value(t, hints.shown, Hint.Shards)
 	}
 }
