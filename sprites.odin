@@ -68,6 +68,7 @@ BEARER_HOOK_AT       :: rl.Vector2{18, 4}    // where the lantern hangs from
 BEARER_LANTERN_SIZE  :: 1.6 // the lantern is drawn this much bigger than in the concept, to read at game scale
 
 BEARER_CLOAK_COLOR   :: rl.Color{42, 26, 20, 255}
+BEARER_FLASH_COLOR   :: rl.Color{220, 40, 40, 255} // the whole figure, struck
 BEARER_FACE_COLOR    :: rl.Color{10, 6, 5, 255}
 BEARER_EYE_COLOR     :: rl.Color{255, 176, 96, 255}
 BEARER_LANTERN_COLOR :: rl.Color{255, 207, 122, 255}
@@ -295,26 +296,29 @@ draw_shade_figure :: proc(shade: Shade, target: rl.Vector2, index: int, s: f32 =
 // Draws a lantern bearer as a tall cloaked figure holding out a swinging
 // lantern. The lantern sits at the enemy's position, where its light is.
 // Returns the top of the hood, so the "!" can be drawn above it. `s` sizes
-// it (the Lamplighter is a giant bearer).
-draw_bearer_figure :: proc(enemy: Enemy, target: rl.Vector2, outline: rl.Color, index: int, s: f32 = BEARER_ART_SCALE) -> (head_top: rl.Vector2) {
+// it (the Lamplighter is a giant bearer). `flash`, 0 to 1, tints the whole
+// figure red, for a strike that hurt it.
+draw_bearer_figure :: proc(enemy: Enemy, target: rl.Vector2, outline: rl.Color, index: int, s: f32 = BEARER_ART_SCALE, flash: f32 = 0) -> (head_top: rl.Vector2) {
 	mirror: f32 = target.x < enemy.position.x ? -1 : 1 // hold the lantern out on the side it walks towards
 	scale := rl.Vector2{s * mirror, s}
 	origin := enemy.position - BEARER_LANTERN_AT * scale
+	cloak_color := rl.ColorLerp(BEARER_CLOAK_COLOR, BEARER_FLASH_COLOR, flash)
+	outline := rl.ColorLerp(outline, BEARER_FLASH_COLOR, flash)
 
 	fill_ellipse(origin + rl.Vector2{-2, 32} * scale, {18 * s, 4 * s}, 0, ART_SHADOW_COLOR)
 	cloak := build_shape(bearer_cloak[:], origin, scale)
-	fill_shape(cloak, origin + BEARER_CLOAK_CENTER * scale, BEARER_CLOAK_COLOR)
+	fill_shape(cloak, origin + BEARER_CLOAK_CENTER * scale, cloak_color)
 	outline_shape(cloak, 1.5 * s, outline)
 
-	fill_ellipse(origin + rl.Vector2{-3, -23} * scale, {6 * s, 5 * s}, 0, BEARER_FACE_COLOR)
+	fill_ellipse(origin + rl.Vector2{-3, -23} * scale, {6 * s, 5 * s}, 0, rl.ColorLerp(BEARER_FACE_COLOR, BEARER_FLASH_COLOR, flash))
 	eye_color := enemy.state == .Chase ? ENEMY_OUTLINE_CHASE : BEARER_EYE_COLOR
 	rl.DrawCircleV(origin + rl.Vector2{-1, -23} * scale, max(1, 1.6 * s), eye_color)
 
 	// The arm reaches out to the hook, and the lantern rocks below it.
 	elbow := origin + rl.Vector2{14, -5} * scale
 	hook := origin + BEARER_HOOK_AT * scale
-	rl.DrawLineEx(origin + rl.Vector2{6, -8} * scale, elbow, 4 * s, BEARER_CLOAK_COLOR)
-	rl.DrawLineEx(elbow, hook, 4 * s, BEARER_CLOAK_COLOR)
+	rl.DrawLineEx(origin + rl.Vector2{6, -8} * scale, elbow, 4 * s, cloak_color)
+	rl.DrawLineEx(elbow, hook, 4 * s, cloak_color)
 
 	swing := math.sin(seconds() * BEARER_SWING_SPEED + f32(index) * 1.3) * BEARER_SWING_DEGREES
 	down := rl.Vector2Rotate({0, 1}, swing * math.RAD_PER_DEG)
@@ -397,10 +401,14 @@ draw_beacon_figure :: proc(boss: Boss, player_position: rl.Vector2) {
 
 // --- The blade ---
 
-// The player's weapon: a classic straight sword with a crossguard, wrapped
-// grip and round pommel. It swings from one side of the arc to the other,
-// easing out so it snaps fast and settles, and leaves a crescent smear behind
-// it before fading.
+// The player's weapon: a sword of dark light, the only kind of blade that
+// can cut a shade. A blade of pure darkness that shines: pitch black, edged
+// in bright violet light, inside a soft pulsing aura, with a shimmer running
+// up it and motes of light drifting off it. The guard, grip and pommel are
+// blackened iron. It swings from one side of the arc to the other, easing out
+// so it snaps fast and settles, and leaves a crescent of darkness rimmed with
+// light behind it before fading. Its shape (reach,
+// arc, timing) is the same as any sword's; only the look is its own.
 
 // --- Tunable values ---
 BLADE_SWEEP_PART    :: 0.55 // fraction of the swing spent sweeping; the rest it lingers and fades
@@ -409,7 +417,6 @@ BLADE_GRIP_BEHIND   :: 4.0  // pixels of grip between the pommel and the hand
 BLADE_GRIP_AHEAD    :: 5.0  // pixels of grip between the hand and the guard
 BLADE_HALF_WIDTH    :: 2.8  // pixels from the middle of the blade to each edge
 BLADE_SHOULDER      :: 0.8  // fraction of the blade's length where it starts narrowing to the point
-BLADE_FULLER_END    :: 0.65 // fraction of the blade's length the groove runs down
 GUARD_HALF_WIDTH    :: 8.0  // pixels the crossguard reaches either side
 GUARD_THICKNESS     :: 3.5
 POMMEL_RADIUS       :: 2.6
@@ -418,16 +425,27 @@ BLADE_LUNGE         :: 3.0  // pixels the figure leans into the swing
 TRAIL_DEGREES       :: 110.0 // how far behind the blade the smear reaches
 TRAIL_SLICES        :: 36
 
-BLADE_LIGHT_COLOR   :: rl.Color{232, 236, 246, 255} // the bevel facing the light
-BLADE_SHADE_COLOR   :: rl.Color{150, 158, 186, 255} // the other bevel
-BLADE_FULLER_COLOR  :: rl.Color{110, 116, 146, 255}
-BLADE_OUTLINE_COLOR :: rl.Color{18, 14, 32, 255}
-BLADE_GLINT_COLOR   :: rl.Color{255, 255, 255, 255}
-GUARD_COLOR         :: rl.Color{206, 170, 86, 255}
-GUARD_SHADE_COLOR   :: rl.Color{132, 100, 44, 255}
-GRIP_COLOR          :: rl.Color{96, 60, 38, 255}
-GRIP_WRAP_COLOR     :: rl.Color{56, 34, 22, 255}
-TRAIL_COLOR         :: rl.Color{200, 190, 245, 115}
+AURA_LAYERS         :: 3    // soft rings of light round the blade, each wider and fainter
+AURA_WIDTH          :: 2.2  // pixels each ring adds round the blade
+AURA_PULSE_SPEED    :: 6.0  // radians per second of the aura's slow pulse
+SHIMMER_SPEED       :: 2.5  // shimmers per second running from the guard to the tip
+MOTE_COUNT          :: 6    // motes of light drifting off the trailing edge
+MOTE_DRIFT          :: 9.0  // pixels a mote drifts before it is gone
+
+BLADE_CORE_COLOR    :: rl.Color{4, 2, 10, 255}      // pure darkness
+BLADE_RIM_COLOR     :: rl.Color{200, 170, 255, 255} // the light that edges it
+AURA_COLOR          :: rl.Color{130, 80, 220, 255}
+SHIMMER_COLOR       :: rl.Color{225, 205, 255, 255}
+MOTE_COLOR          :: rl.Color{190, 150, 255, 255}
+BLADE_OUTLINE_COLOR :: rl.Color{12, 8, 20, 255}
+BLADE_FLARE_COLOR   :: rl.Color{215, 190, 255, 255} // the flare at the tip while it moves
+GUARD_COLOR         :: rl.Color{60, 54, 72, 255}    // blackened iron
+GUARD_SHADE_COLOR   :: rl.Color{30, 26, 38, 255}
+GRIP_COLOR          :: rl.Color{58, 36, 28, 255}
+GRIP_WRAP_COLOR     :: rl.Color{30, 18, 14, 255}
+TRAIL_COLOR         :: rl.Color{14, 6, 28, 150}     // the crescent of darkness it leaves
+TRAIL_RIM_COLOR     :: rl.Color{170, 120, 255, 170} // the light along its outer edge
+TRAIL_RIM_WIDTH     :: 2.0
 
 // How far through the swing the blade is: `sweep` goes 0 to 1 while it moves,
 // and `fade` goes 1 to 0 once it has stopped.
@@ -479,6 +497,8 @@ draw_blade_swing :: proc(player: Player, alpha: f32 = 1, reach: f32 = ATTACK_RAN
 		inner := outer - (outer - BLADE_HAND_DISTANCE - BLADE_GRIP_AHEAD) * t1 * 0.85
 		color := rl.Fade(TRAIL_COLOR, a * t1 * t1)
 		rl.DrawRing(center, inner, outer, tail + (angle - tail) * t0, tail + (angle - tail) * t1, 2, color)
+		rim := rl.Fade(TRAIL_RIM_COLOR, a * t1 * t1)
+		rl.DrawRing(center, outer - TRAIL_RIM_WIDTH, outer, tail + (angle - tail) * t0, tail + (angle - tail) * t1, 2, rim)
 	}
 
 	// The sword's frame: `along` points out from the player, `side` across it.
@@ -502,25 +522,59 @@ draw_blade_swing :: proc(player: Player, alpha: f32 = 1, reach: f32 = ATTACK_RAN
 	}
 	rl.DrawCircleV(pommel, POMMEL_RADIUS + 1, outline)
 	rl.DrawCircleV(pommel, POMMEL_RADIUS, rl.Fade(GUARD_COLOR, a))
-	rl.DrawCircleV(pommel - side * 0.8 - along * 0.8, POMMEL_RADIUS * 0.4, rl.Fade(BLADE_GLINT_COLOR, a * 0.7))
+	rl.DrawCircleV(pommel, POMMEL_RADIUS * 0.45, rl.Fade(BLADE_RIM_COLOR, a * 0.8)) // a point of the same light set in the pommel
 
-	// Blade: straight and double-edged, narrowing to a point near the end.
-	// One bevel is lit and the other shaded, with a groove down the middle.
+	// The blade's outline: straight and double-edged, narrowing to a point
+	// near the end. `blade_outline(grow)` widens it by `grow` pixels all round.
 	w := f32(BLADE_HALF_WIDTH)
+	time := seconds()
 	shoulder := guard + along * (length * BLADE_SHOULDER)
-	corners := [5]rl.Vector2{guard - side * w, shoulder - side * w * 0.9, tip, shoulder + side * w * 0.9, guard + side * w}
-	for i in 0 ..< len(corners) {
-		rl.DrawLineEx(corners[i], corners[(i + 1) % len(corners)], 2.2, outline)
+	blade_outline :: proc(guard, shoulder, tip, along, side: rl.Vector2, w, grow: f32) -> [5]rl.Vector2 {
+		return {
+			guard - side * (w + grow) - along * grow,
+			shoulder - side * (w * 0.9 + grow),
+			tip + along * grow,
+			shoulder + side * (w * 0.9 + grow),
+			guard + side * (w + grow) - along * grow,
+		}
 	}
-	light := rl.Fade(BLADE_LIGHT_COLOR, a)
-	shade := rl.Fade(BLADE_SHADE_COLOR, a)
-	draw_triangle(guard, corners[0], corners[1], light)
-	draw_triangle(guard, corners[1], shoulder, light)
-	draw_triangle(shoulder, corners[1], tip, light)
-	draw_triangle(guard, corners[4], corners[3], shade)
-	draw_triangle(guard, corners[3], shoulder, shade)
-	draw_triangle(shoulder, corners[3], tip, shade)
-	rl.DrawLineEx(guard + along * 1.5, guard + along * (length * BLADE_FULLER_END), 1.2, rl.Fade(BLADE_FULLER_COLOR, a))
+	fill_blade :: proc(corners: [5]rl.Vector2, middle: rl.Vector2, color: rl.Color) {
+		for i in 0 ..< len(corners) do draw_triangle(middle, corners[i], corners[(i + 1) % len(corners)], color)
+	}
+	middle := guard + along * (length * 0.45)
+
+	// A soft aura of light, pulsing slowly, wider and fainter ring by ring.
+	pulse := 0.75 + 0.25 * math.sin(time * AURA_PULSE_SPEED)
+	for layer := AURA_LAYERS; layer >= 1; layer -= 1 {
+		corners := blade_outline(guard, shoulder, tip, along, side, w, AURA_WIDTH * f32(layer))
+		fill_blade(corners, middle, rl.Fade(AURA_COLOR, a * pulse * 0.22 / f32(layer)))
+	}
+
+	// The blade itself: pure darkness, edged in bright light.
+	corners := blade_outline(guard, shoulder, tip, along, side, w, 0)
+	for i in 0 ..< len(corners) {
+		rl.DrawLineEx(corners[i], corners[(i + 1) % len(corners)], 1.6, rl.Fade(BLADE_RIM_COLOR, a))
+	}
+	fill_blade(blade_outline(guard, shoulder, tip, along, side, w, -0.6), middle, rl.Fade(BLADE_CORE_COLOR, a))
+
+	// A shimmer of light runs from the guard to the tip, over and over.
+	run := time * SHIMMER_SPEED
+	run -= math.floor(run)
+	at := guard + along * (length * run)
+	reach_across := run < BLADE_SHOULDER ? w : w * (1 - run) / (1 - BLADE_SHOULDER)
+	rl.DrawLineEx(at - side * reach_across, at + side * reach_across, 1.4, rl.Fade(SHIMMER_COLOR, a * 0.8))
+
+	// Motes of light drift off the trailing (-side) edge while it sweeps.
+	if sweep < 1 {
+		for k in 0 ..< MOTE_COUNT {
+			life := time * 1.7 + f32(k) * 0.37
+			life -= math.floor(life) // 0 to 1, each mote on its own cycle
+			t := (f32(k) + 0.5) / MOTE_COUNT
+			start := guard + along * (length * t) - side * w
+			mote := start - side * (MOTE_DRIFT * life) - along * (MOTE_DRIFT * 0.3 * life)
+			rl.DrawCircleV(mote, 1.3 * (1 - life) + 0.4, rl.Fade(MOTE_COLOR, a * (1 - life) * (1 - sweep * 0.5)))
+		}
+	}
 
 	// Crossguard, with rounded ends and a darker underside.
 	guard_left := guard - side * GUARD_HALF_WIDTH
@@ -533,13 +587,14 @@ draw_blade_swing :: proc(player: Player, alpha: f32 = 1, reach: f32 = ATTACK_RAN
 	rl.DrawCircleV(guard_left, GUARD_THICKNESS * 0.75, rl.Fade(GUARD_COLOR, a))
 	rl.DrawCircleV(guard_right, GUARD_THICKNESS * 0.75, rl.Fade(GUARD_COLOR, a))
 
-	// The gloved hand over the grip, and a star-shaped glint at the tip while moving.
+	// The gloved hand over the grip, and a violet flare at the tip while moving.
 	rl.DrawCircleV(hand, 2.6, rl.Fade(PLAYER_RIM_COLOR, alpha))
 	if sweep < 1 {
-		glint := 4 * (1 - sweep) + 1.5
-		glint_color := rl.Fade(BLADE_GLINT_COLOR, a)
-		rl.DrawLineEx(tip - along * glint, tip + along * glint, 1.2, glint_color)
-		rl.DrawLineEx(tip - side * glint, tip + side * glint, 1.2, glint_color)
-		rl.DrawCircleV(tip, 1.3, glint_color)
+		flare := 4 * (1 - sweep) + 1.5
+		flare_color := rl.Fade(BLADE_FLARE_COLOR, a)
+		rl.DrawCircleV(tip, flare * 0.9, rl.Fade(AURA_COLOR, a * 0.4))
+		rl.DrawLineEx(tip - along * flare, tip + along * flare, 1.2, flare_color)
+		rl.DrawLineEx(tip - side * flare, tip + side * flare, 1.2, flare_color)
+		rl.DrawCircleV(tip, 1.3, flare_color)
 	}
 }

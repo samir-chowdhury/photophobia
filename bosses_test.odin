@@ -179,7 +179,19 @@ when ODIN_TEST {
 		strike_boss(&game)
 		testing.expect_value(t, game.boss.health, HOLLOW_HEALTH - 1)
 		testing.expect_value(t, game.boss.hollow.candles[2].burn_left, f32(0))
+		testing.expect(t, game.boss.hollow.candles[2].used, "the candle should be used up")
 		testing.expect(t, game.boss.hollow.knockback != {}, "it should be thrown back")
+
+		// A used candle is gone: striking it does not light it again.
+		game.events = {}
+		game.boss.position = HOLLOW_START
+		game.player.position = candle - {50, 0}
+		game.player.attack_cooldown = 0
+		try_start_attack(&game.player, {1, 0})
+		strike_boss(&game)
+		testing.expect(t, .Candle_Lit not_in game.events, "a used candle was lit again")
+		testing.expect_value(t, game.boss.hollow.candles[2].burn_left, f32(0))
+		testing.expect(t, !is_lit(&game, candle + {40, 0}), "a used candle should give no light")
 
 		// A lit candle burns out on its own.
 		game.boss.hollow.candles[0].burn_left = CANDLE_BURN_TIME
@@ -187,6 +199,118 @@ when ODIN_TEST {
 		game.player.position = HOLLOW_SPAWN
 		for _ in 0 ..< 60 * 10 do update_hollow(&game, TEST_DT)
 		testing.expect_value(t, game.boss.hollow.candles[0].burn_left, f32(0))
+	}
+
+	// Each candle can be used for one strike, and there are just enough to
+	// bring the Hollow down.
+	@(test)
+	test_hollow_falls_with_one_strike_per_candle :: proc(t: ^testing.T) {
+		game := test_game_in_room(HOLLOW_ROOM)
+		game.boss.intro_left = 0
+		for i in 0 ..< HOLLOW_HEALTH {
+			candle := game.boss.hollow.candles[i].position
+			// Light it, then strike the Hollow standing in its light.
+			game.boss.position = HOLLOW_START
+			game.player.position = candle - {50, 0}
+			if game.player.position.x < MAZE_CELL / 2 do game.player.position = candle + {50, 0}
+			aim := rl.Vector2Normalize(candle - game.player.position)
+			game.player.attack_cooldown = 0
+			try_start_attack(&game.player, aim)
+			strike_boss(&game)
+			testing.expectf(t, game.boss.hollow.candles[i].burn_left > 0, "candle %d did not light", i)
+
+			game.boss.position = candle + aim * 40
+			game.boss.hollow.stun_time = 0
+			game.player.attack_cooldown = 0
+			try_start_attack(&game.player, aim)
+			strike_boss(&game)
+			testing.expectf(t, game.boss.hollow.candles[i].used, "candle %d was not used up", i)
+			testing.expect_value(t, game.boss.health, HOLLOW_HEALTH - 1 - i)
+		}
+		testing.expect(t, game.boss.defeated, "the Hollow should fall")
+	}
+
+	// The Hollow's hint goes once a candle is lit, and its strike prompt once
+	// a strike has landed.
+	@(test)
+	test_hollow_hints_go_once_done :: proc(t: ^testing.T) {
+		game := test_game_in_room(HOLLOW_ROOM)
+		game.boss.intro_left = 0
+		line, flashing := boss_header_line(&game)
+		testing.expect_value(t, line, boss_info[.Hollow].subtitle)
+
+		candle := game.boss.hollow.candles[2].position
+		game.player.position = candle - {50, 0}
+		try_start_attack(&game.player, {1, 0})
+		strike_boss(&game)
+		line, _ = boss_header_line(&game)
+		testing.expect_value(t, line, cstring(""))
+
+		// Solid in the light: the prompt flashes until the first strike lands.
+		game.boss.position = candle + {40, 0}
+		game.player.position = candle - {20, 0}
+		update_hollow(&game, TEST_DT)
+		line, flashing = boss_header_line(&game)
+		testing.expect_value(t, line, boss_info[.Hollow].prompt)
+		testing.expect(t, flashing, "the strike prompt should flash")
+		game.player.attack_cooldown = 0
+		try_start_attack(&game.player, {1, 0})
+		strike_boss(&game)
+		testing.expect_value(t, game.boss.health, HOLLOW_HEALTH - 1)
+
+		// Solid again in another candle's light: no prompt now.
+		other := game.boss.hollow.candles[0]
+		game.boss.hollow.candles[0].burn_left = CANDLE_BURN_TIME
+		game.boss.position = other.position + {40, 0}
+		game.boss.hollow.solid = true
+		line, _ = boss_header_line(&game)
+		testing.expect_value(t, line, cstring(""))
+	}
+
+	// A swing that lights a candle and reaches the Hollow in that candle's
+	// light at the same time does not hurt it: the candle must already be
+	// burning. The next swing lands.
+	@(test)
+	test_hollow_needs_a_burning_candle :: proc(t: ^testing.T) {
+		game := test_game_in_room(HOLLOW_ROOM)
+		game.boss.intro_left = 0
+		candle := game.boss.hollow.candles[2].position
+		game.boss.position = candle + {30, 0}
+		game.player.position = candle - {30, 0}
+		try_start_attack(&game.player, {1, 0})
+		strike_boss(&game)
+		testing.expect(t, game.boss.hollow.candles[2].burn_left > 0, "the swing should light the candle")
+		testing.expect_value(t, game.boss.health, HOLLOW_HEALTH)
+		testing.expect(t, .Boss_Blocked in game.events, "the swing should pass through it")
+
+		game.events = {}
+		game.player.attack_cooldown = 0
+		try_start_attack(&game.player, {1, 0})
+		strike_boss(&game)
+		testing.expect_value(t, game.boss.health, HOLLOW_HEALTH - 1)
+		testing.expect(t, game.boss.hollow.candles[2].used, "the candle should be used up")
+	}
+
+	// The Lamplighter's hint and strike prompt both go once a strike lands.
+	@(test)
+	test_lamplighter_hints_go_once_struck :: proc(t: ^testing.T) {
+		game: Game
+		test_lamplighter_at(&game, {-50, 0})
+		line, flashing := boss_header_line(&game)
+		testing.expect_value(t, line, boss_info[.Lamplighter].prompt)
+		testing.expect(t, flashing, "the strike prompt should flash")
+
+		try_start_attack(&game.player, {1, 0})
+		strike_boss(&game)
+		testing.expect_value(t, game.boss.health, LAMPLIGHTER_HEALTH - 1)
+		line, _ = boss_header_line(&game)
+		testing.expect_value(t, line, cstring(""))
+
+		// Behind it again once it is back on its route: still nothing.
+		game.boss.lamplighter.state = .Walk
+		testing.expect(t, can_boss_be_struck(&game), "it should be open to a strike again")
+		line, _ = boss_header_line(&game)
+		testing.expect_value(t, line, cstring(""))
 	}
 
 	// It hunts the player across the arena without getting stuck.
@@ -207,11 +331,11 @@ when ODIN_TEST {
 		testing.expect(t, caught, "the Hollow never reached the player")
 	}
 
-	// The Lamplighter and the Hollow say how to beat them under their health
-	// as soon as the intro ends, until a strike would land.
+	// Every boss says how to beat it at the top as soon as the intro ends,
+	// until a strike would land.
 	@(test)
 	test_boss_hint_from_the_start :: proc(t: ^testing.T) {
-		for room in ([2]int{LAMPLIGHTER_ROOM, HOLLOW_ROOM}) {
+		for room in ([3]int{BEACON_ROOM, LAMPLIGHTER_ROOM, HOLLOW_ROOM}) {
 			game := test_game_in_room(room)
 			line, _ := boss_header_line(&game)
 			testing.expect_value(t, line, cstring("")) // the intro card says it instead
@@ -229,10 +353,19 @@ when ODIN_TEST {
 		testing.expect_value(t, line, boss_info[.Lamplighter].prompt)
 		testing.expect(t, flashing, "the strike prompt should flash")
 
-		// The Beacon keeps its wick pips instead.
+		// The Beacon's hint goes once the first wick is out.
 		game = test_game_in_room(BEACON_ROOM)
 		game.boss.intro_left = 0
+		test_strike_wick(&game, 0)
 		line, _ = boss_header_line(&game)
 		testing.expect_value(t, line, cstring(""))
+
+		// The exposed Beacon flashes its strike prompt instead.
+		game = test_game_in_room(BEACON_ROOM)
+		game.boss.intro_left = 0
+		game.boss.exposed = true
+		line, flashing = boss_header_line(&game)
+		testing.expect_value(t, line, boss_info[.Beacon].prompt)
+		testing.expect(t, flashing, "the strike prompt should flash")
 	}
 }
