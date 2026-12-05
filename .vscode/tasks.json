@@ -7,6 +7,13 @@
       "command": "odin run .",
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
+    },
+    {
+      "label": "odin test",
+      "type": "shell",
+      "command": "odin test .",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
     }
   ]
 }
