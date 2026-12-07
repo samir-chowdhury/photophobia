@@ -112,4 +112,29 @@ when ODIN_TEST {
 		testing.expect_value(t, game.run_time, f32(0))
 		testing.expect_value(t, game.deaths, 0)
 	}
+
+	// Skipping leaves at once from any step, starts room 1, and counts as
+	// done so Start run goes straight to room 1 next time.
+	@(test)
+	test_skip_tutorial :: proc(t: ^testing.T) {
+		// A player who has already reached room 1 before, so reaching it again
+		// is not what saves the progress.
+		game: Game
+		game.progress.best_room = ROOMS_PER_RUN
+		start_tutorial(&game)
+		game.tutorial.step = .Shard
+		game.input.pressed = {.Skip_Tutorial}
+		update_game(&game, nil, nil, TEST_DT)
+		testing.expect_value(t, game.room, 1)
+		testing.expect_value(t, game.state, Game_State.Playing)
+		testing.expect(t, game.progress.tutorial_done, "a skipped tutorial counts as done")
+		testing.expect(t, game.progress_changed, "the progress should be saved")
+		testing.expect_value(t, game.run_time, f32(0))
+
+		// Outside the tutorial the key does nothing.
+		room := game.room
+		game.input.pressed = {.Skip_Tutorial}
+		update_game(&game, nil, nil, TEST_DT)
+		testing.expect_value(t, game.room, room)
+	}
 }

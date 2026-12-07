@@ -19,7 +19,9 @@ import rl "vendor:raylib"
 // The player cannot die here: health stops at TUTORIAL_MIN_HEALTH, so
 // lingering in the light shows the danger without ending the run. The run's
 // clock does not run either. Walking out through the exit marks the tutorial
-// as done (see Progress) and starts a fresh run at room 1.
+// as done (see Progress) and starts a fresh run at room 1. Tab (Select on a
+// controller) skips it at any time, which counts as done too, so a player
+// who already knows the game is not made to play it again.
 
 // --- Tunable values ---
 TUTORIAL_ROOM        :: 0 // game.room while in the tutorial, the room before room 1
@@ -56,6 +58,10 @@ TUTORIAL_TEXT_COLOR    :: WICK_FLAME_COLOR
 TUTORIAL_WARNING_COLOR :: ENEMY_OUTLINE_CHASE
 TUTORIAL_SHADOW_COLOR  :: rl.Color{0, 0, 0, 255}
 TUTORIAL_SHADOW_OFFSET :: 2
+TUTORIAL_SKIP_TEXT     :: "Tab: skip tutorial"
+TUTORIAL_SKIP_PAD_TEXT :: "Select: skip tutorial"
+TUTORIAL_SKIP_SIZE     :: 20
+TUTORIAL_SKIP_MARGIN   :: 36 // pixels from the bottom of the screen
 TUTORIAL_GATE_COLOR    :: rl.Color{120, 90, 190, 255}
 TUTORIAL_GATE_GLOW     :: rl.Color{170, 140, 230, 70}
 TUTORIAL_GATE_BARS     :: 4
@@ -202,6 +208,10 @@ build_tutorial_walls :: proc(game: ^Game) {
 // Checks the current step each frame and moves on once it is done, opening
 // the gate it unlocks. Called while playing in the tutorial room.
 update_tutorial :: proc(game: ^Game, dt: f32) {
+	if .Skip_Tutorial in game.input.pressed {
+		finish_tutorial(game)
+		return
+	}
 	tutorial := &game.tutorial
 	lit := is_lit(game, game.player.position)
 	done := false
@@ -243,13 +253,14 @@ advance_tutorial :: proc(game: ^Game) {
 	}
 }
 
-// Remembers that the tutorial has been finished and starts the run proper.
+// Remembers that the tutorial has been finished or skipped, and starts the
+// run proper.
 finish_tutorial :: proc(game: ^Game) {
-	progress := game.progress
-	progress.tutorial_done = true
-	game.progress = progress
-	game.progress_changed = true
+	game.progress.tutorial_done = true
 	start_run(game)
+	// Marked after start_run, which clears the flag along with the rest of
+	// the old run.
+	game.progress_changed = true
 }
 
 any_enemy_chasing :: proc(game: ^Game) -> bool {
@@ -332,6 +343,8 @@ draw_tutorial_text :: proc(game: ^Game) {
 		color := game.tutorial.step == .Sneak && any_enemy_chasing(game) ? TUTORIAL_WARNING_COLOR : TEXT_COLOR
 		draw_shadowed_centered_text(subtext, TUTORIAL_TEXT_Y + TUTORIAL_TEXT_SIZE + TUTORIAL_SUBTEXT_GAP, TUTORIAL_SUBTEXT_SIZE, color)
 	}
+	skip: cstring = game.input.using_gamepad ? TUTORIAL_SKIP_PAD_TEXT : TUTORIAL_SKIP_TEXT
+	draw_centered_text_color(skip, WINDOW_HEIGHT - TUTORIAL_SKIP_MARGIN - TUTORIAL_SKIP_SIZE, TUTORIAL_SKIP_SIZE, TITLE_DIM_TEXT_COLOR)
 }
 
 draw_shadowed_centered_text :: proc(text: cstring, y, size: i32, color: rl.Color) {

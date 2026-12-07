@@ -42,7 +42,7 @@ Boss_Info :: struct {
 boss_info := [Boss_Kind]Boss_Info {
 	.Beacon      = {"THE BEACON", "Strike its four wicks", "The Beacon is exposed. Strike it!", BEACON_HEALTH, 2},
 	.Lamplighter = {"THE LAMPLIGHTER", "Strike it from behind, unseen", "Its back is turned. Strike!", LAMPLIGHTER_HEALTH, LAMPLIGHTER_SHADES},
-	.Hollow      = {"THE HOLLOW", "Light the candles: only light makes it solid", "The Hollow is solid. Strike it!", HOLLOW_HEALTH, 2},
+	.Hollow      = {"THE HOLLOW", "Light the candles by striking them: \n -> Lure The Hollow into the light", "The Hollow is in the light. Strike it!", HOLLOW_HEALTH, 2},
 }
 
 // --- Data ---
