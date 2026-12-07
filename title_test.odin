@@ -38,11 +38,25 @@ when ODIN_TEST {
 		update_title(&game)
 		testing.expect(t, game.quit_requested, "Exit game should quit")
 
+		// Start run goes through the tutorial until it has been finished once.
 		game = {}
 		game.input.pressed = {.Confirm}
 		update_title(&game)
 		testing.expect_value(t, game.state, Game_State.Playing)
+		testing.expect_value(t, game.room, TUTORIAL_ROOM)
+
+		game = {}
+		game.progress.tutorial_done = true
+		game.input.pressed = {.Confirm}
+		update_title(&game)
 		testing.expect_value(t, game.room, 1)
+
+		// The Tutorial option always starts it.
+		game.state = .Title
+		game.title_selection = .Tutorial
+		game.input.pressed = {.Confirm}
+		update_title(&game)
+		testing.expect_value(t, game.room, TUTORIAL_ROOM)
 	}
 
 	// The menu sits below the rules and above the progress line, and its help

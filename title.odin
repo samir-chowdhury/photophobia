@@ -18,14 +18,14 @@ TITLE_HELP_TEXT     :: "Up and Down to choose, Enter to select, Esc to quit"
 TITLE_HELP_PAD_TEXT :: "D-pad or stick to choose, A to select"
 TITLE_CREDIT        :: "- by Samir"
 
-TITLE_Y               :: 60
+TITLE_Y               :: 40
 TITLE_NAME_SIZE       :: 80
-TITLE_TAGLINE_GAP     :: 24
+TITLE_TAGLINE_GAP     :: 16
 TITLE_TAGLINE_SIZE    :: 24
-TITLE_RULES_GAP       :: 40
+TITLE_RULES_GAP       :: 28
 TITLE_RULES_SIZE      :: 20
 TITLE_LINE_GAP        :: 10
-TITLE_MENU_GAP        :: 32 // pixels between the rules and the menu
+TITLE_MENU_GAP        :: 24 // pixels between the rules and the menu
 TITLE_PROGRESS_Y      :: 676
 TITLE_PROGRESS_SIZE   :: 18
 TITLE_CREDIT_SIZE     :: 24
@@ -44,6 +44,7 @@ TITLE_DIM_TEXT_COLOR     :: rl.Color{170, 170, 185, 255}
 
 Title_Option :: enum {
 	Start,
+	Tutorial,
 	Leaderboard,
 	Controls,
 	Settings,
@@ -53,6 +54,7 @@ Title_Option :: enum {
 @(rodata)
 title_option_labels := [Title_Option]cstring {
 	.Start       = "Start run",
+	.Tutorial    = "Tutorial",
 	.Leaderboard = "Leaderboard",
 	.Controls    = "Controls",
 	.Settings    = "Settings",
@@ -73,7 +75,9 @@ update_title :: proc(game: ^Game) {
 	if !update_menu(game, &game.title_selection, title_menu_top()) do return
 	switch game.title_selection {
 	case .Start:
-		start_run(game)
+		start_run_or_tutorial(game) // the tutorial comes first until it has been finished
+	case .Tutorial:
+		start_tutorial(game)
 	case .Leaderboard:
 		open_leaderboard(game)
 	case .Controls:

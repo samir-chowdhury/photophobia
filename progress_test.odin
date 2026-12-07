@@ -80,7 +80,9 @@ when ODIN_TEST {
 
 	@(test)
 	test_progress_file_text :: proc(t: ^testing.T) {
-		progress := Progress{best_room = 4, wins = 2}
+		progress := Progress{best_room = 4, wins = 2, tutorial_done = true}
+		testing.expect_value(t, parse_progress(progress_to_text(progress)), progress)
+		progress.tutorial_done = false
 		testing.expect_value(t, parse_progress(progress_to_text(progress)), progress)
 		testing.expect_value(t, parse_progress(""), Progress{})
 		testing.expect_value(t, parse_progress("best_room=99\nwins=-3\nwins=abc\n"), Progress{best_room = ROOMS_PER_RUN})

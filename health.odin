@@ -19,6 +19,8 @@ update_health :: proc(game: ^Game, dt: f32) {
 		game.health += game.stats.recovery_rate * dt
 	}
 	game.health = clamp(game.health, 0, game.stats.health_max)
+	// Nobody dies while learning (tutorial.odin).
+	if is_tutorial_room(game) do game.health = max(game.health, TUTORIAL_MIN_HEALTH)
 
 	if game.health <= 0 {
 		die(game)

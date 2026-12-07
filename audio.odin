@@ -88,6 +88,11 @@ event_tones := [Game_Event][]Tone {
 		{.Triangle, 659, 659, 0.08, 0.25, 0.3, 0.005},
 		{.Triangle, 784, 784, 0.16, 0.35, 0.3, 0.005},
 	},
+	// Two rising notes, like the exit opening but smaller.
+	.Gate_Opened = {
+		{.Triangle, 587, 587, 0, 0.2, 0.25, 0.005},
+		{.Triangle, 880, 880, 0.08, 0.3, 0.25, 0.005},
+	},
 	// Two sharp rising blips, like the "!" above the enemy.
 	.Enemy_Spotted = {
 		{.Square, 440, 880, 0, 0.09, 0.15, 0.002},
