@@ -91,19 +91,30 @@ when ODIN_TEST {
 		testing.expect(t, game.quit_requested, "Exit game should quit")
 	}
 
-	// Winning highlights New run. The options start a new run, go to the
-	// title or quit.
+	// Winning asks for a name first, then highlights New run. The options
+	// start a new run, show the leaderboard, go to the title or quit.
 	@(test)
 	test_win_menu_choices :: proc(t: ^testing.T) {
 		game := test_game_in_room(ROOMS_PER_RUN)
 		game.win_selection = .Exit
 		win_run(&game)
 		testing.expect_value(t, game.state, Game_State.Run_Won)
+		testing.expect_value(t, game.ranking, Ranking.Naming)
 		testing.expect_value(t, game.win_selection, Win_Option.New_Run)
+		skip_naming(&game)
 		game.input.pressed = {.Confirm}
 		update_game(&game, nil, nil, TEST_DT)
 		testing.expect_value(t, game.state, Game_State.Playing)
 		testing.expect_value(t, game.room, 1)
+
+		win_run(&game)
+		game.win_selection = .Leaderboard
+		choose_win_option(&game)
+		testing.expect(t, game.leaderboard_open, "Leaderboard should open the board")
+		game.input.pressed = {.Back}
+		update_win_screen(&game)
+		testing.expect(t, !game.leaderboard_open, "Esc should close the board")
+		testing.expect_value(t, game.state, Game_State.Run_Won)
 
 		win_run(&game)
 		game.win_selection = .Title
@@ -116,23 +127,39 @@ when ODIN_TEST {
 		testing.expect(t, game.quit_requested, "Exit game should quit")
 	}
 
-	// On both end screens every option is on screen, below the lines under the
-	// title, and none overlap, with or without a line of new unlocks.
+	// On both end screens everything fits on screen, with the most lines each
+	// can have: the menus below their lines, none overlapping, and the win
+	// screen's name entry too.
 	@(test)
 	test_end_menu_layout :: proc(t: ^testing.T) {
-		game := test_game_in_room(2)
-		for count in ([2]int{len(Death_Option), len(Win_Option)}) {
-			for unlocked in ([2]bit_set[Upgrade]{{}, {.Light_Feet}}) {
-				game.newly_unlocked = unlocked
-				testing.expect(t, end_title_y(&game, count) >= 0, "title off screen")
-				previous_bottom := f32(end_title_y(&game, count) + MENU_TITLE_SIZE + MENU_TITLE_GAP + end_details_height(&game))
-				for i in 0 ..< count {
-					box := menu_option_rect(end_menu_top(&game, count), i)
-					testing.expect(t, box.y >= previous_bottom, "options overlap")
-					testing.expect(t, box.y + box.height <= WINDOW_HEIGHT, "option off screen")
-					previous_bottom = box.y + box.height
-				}
+		check_menu :: proc(t: ^testing.T, lines: []Detail_Line, count: int) {
+			block := menu_block_height(count)
+			testing.expect(t, end_title_y(lines, block) >= 0, "title off screen")
+			previous_bottom := f32(end_title_y(lines, block) + MENU_TITLE_SIZE + MENU_TITLE_GAP + end_details_height(lines))
+			for i in 0 ..< count {
+				box := menu_option_rect(end_menu_top(lines, block), i)
+				testing.expect(t, box.y >= previous_bottom, "options overlap")
+				testing.expect(t, box.y + box.height <= WINDOW_HEIGHT, "option off screen")
+				previous_bottom = box.y + box.height
 			}
+			testing.expect(t, end_menu_top(lines, block) + f32(block) <= WINDOW_HEIGHT, "help line off screen")
 		}
+		game := test_game_in_room(ROOMS_PER_RUN)
+		game.newly_unlocked = {.Light_Feet}
+		death := death_lines(&game)
+		testing.expect_value(t, death.count, 2)
+		check_menu(t, death.lines[:death.count], len(Death_Option))
+
+		game.ranking = .Placed
+		game.placed_rank = 1
+		win := win_lines(&game)
+		testing.expect_value(t, win.count, 4)
+		check_menu(t, win.lines[:win.count], len(Win_Option))
+
+		game.ranking = .Naming
+		win = win_lines(&game)
+		lines := win.lines[:win.count]
+		testing.expect(t, end_title_y(lines, name_block_height()) >= 0, "title off screen while naming")
+		testing.expect(t, end_menu_top(lines, name_block_height()) + f32(name_block_height()) <= WINDOW_HEIGHT, "name entry off screen")
 	}
 }
