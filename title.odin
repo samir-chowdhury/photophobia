@@ -5,8 +5,8 @@ import "core:math"
 import rl "vendor:raylib"
 
 // The screen the game opens on: the name, how to play, and a menu (see
-// menu.odin for how menus work) to start a run, see the controls, change the
-// settings or exit. Esc also quits from here.
+// menu.odin for how menus work) to start a run, see the leaderboard or the
+// controls, change the settings or exit. Esc also quits from here.
 
 // --- Tunable values ---
 TITLE_TEXT    :: "PHOTOPHOBIA"
@@ -18,14 +18,14 @@ TITLE_HELP_TEXT     :: "Up and Down to choose, Enter to select, Esc to quit"
 TITLE_HELP_PAD_TEXT :: "D-pad or stick to choose, A to select"
 TITLE_CREDIT        :: "- by Samir"
 
-TITLE_Y               :: 90
+TITLE_Y               :: 60
 TITLE_NAME_SIZE       :: 80
 TITLE_TAGLINE_GAP     :: 24
 TITLE_TAGLINE_SIZE    :: 24
 TITLE_RULES_GAP       :: 40
 TITLE_RULES_SIZE      :: 20
 TITLE_LINE_GAP        :: 10
-TITLE_MENU_GAP        :: 44 // pixels between the rules and the menu
+TITLE_MENU_GAP        :: 32 // pixels between the rules and the menu
 TITLE_PROGRESS_Y      :: 676
 TITLE_PROGRESS_SIZE   :: 18
 TITLE_CREDIT_SIZE     :: 24
@@ -44,6 +44,7 @@ TITLE_DIM_TEXT_COLOR     :: rl.Color{170, 170, 185, 255}
 
 Title_Option :: enum {
 	Start,
+	Leaderboard,
 	Controls,
 	Settings,
 	Exit,
@@ -51,23 +52,30 @@ Title_Option :: enum {
 
 @(rodata)
 title_option_labels := [Title_Option]cstring {
-	.Start    = "Start run",
-	.Controls = "Controls",
-	.Settings = "Settings",
-	.Exit     = "Exit game",
+	.Start       = "Start run",
+	.Leaderboard = "Leaderboard",
+	.Controls    = "Controls",
+	.Settings    = "Settings",
+	.Exit        = "Exit game",
 }
 
 // Moves through the menu and does what the picked option says, or closes the
-// controls page.
+// controls page or the leaderboard.
 update_title :: proc(game: ^Game) {
 	if game.controls_open {
 		update_controls_page(game)
+		return
+	}
+	if game.leaderboard_open {
+		update_leaderboard_page(game)
 		return
 	}
 	if !update_menu(game, &game.title_selection, title_menu_top()) do return
 	switch game.title_selection {
 	case .Start:
 		start_run(game)
+	case .Leaderboard:
+		open_leaderboard(game)
 	case .Controls:
 		game.controls_open = true
 	case .Settings:
@@ -95,6 +103,10 @@ draw_title_screen :: proc(game: ^Game, time: f64) {
 	gamepad := game.input.using_gamepad
 	if game.controls_open {
 		draw_controls_page(gamepad)
+		return
+	}
+	if game.leaderboard_open {
+		draw_leaderboard_page(&game.leaderboard, 0, gamepad)
 		return
 	}
 

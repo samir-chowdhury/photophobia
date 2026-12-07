@@ -310,6 +310,7 @@ draw_hud :: proc(game: ^Game) {
 	}
 	rl.DrawText(text, HUD_TEXT_X, HUD_TEXT_Y, HUD_FONT_SIZE, TEXT_COLOR)
 	draw_dash_pips(game.player, game.stats)
+	draw_run_timer(game)
 }
 
 // Draws the Beacon's lights. Order matters: the core light and beams first,

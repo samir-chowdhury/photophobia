@@ -100,6 +100,17 @@ Game :: struct {
 	progress_changed: bool,     // set when progress changes, so main can save it
 	newly_unlocked:   bit_set[Upgrade], // upgrades this run unlocked, shown on the end screen
 
+	run_time:     f32,  // seconds of play this run, stopped on every menu (see leaderboard.odin)
+	deaths:       int,  // deaths this run; retrying a room keeps the run going
+	debug_jumped: bool, // the debug boss jump was used, so the run is not ranked
+
+	leaderboard:         Leaderboard, // across all runs; kept like progress
+	leaderboard_changed: bool,        // set when a run is added, so main can save it
+	leaderboard_open:    bool,        // the title or win screen is showing the board
+	ranking:             Ranking,     // what became of this run on the win screen
+	name_entry:          Name_Entry,  // the name being typed after a win
+	placed_rank:         int,         // where this run placed on the board, 1 for first, 0 if not
+
 	upgrade_stacks:      [Upgrade]int, // times each upgrade was taken this run
 	upgrade_offers:      [UPGRADE_OFFER_COUNT]Upgrade,
 	upgrade_offer_count: int,
@@ -128,6 +139,7 @@ main :: proc() {
 	// The zero value of Game_State is .Title, so the game opens on the title screen.
 	game: Game
 	game.progress = load_progress()
+	game.leaderboard = load_leaderboard()
 
 	effects: Effects
 	hints: Hints
@@ -145,6 +157,10 @@ main :: proc() {
 			save_progress(game.progress)
 			game.progress_changed = false
 		}
+		if game.leaderboard_changed {
+			save_leaderboard(&game.leaderboard)
+			game.leaderboard_changed = false
+		}
 		update_audio(&audio, &game, dt)
 		// Particles slow down with the game during the finisher.
 		update_effects(&effects, &game, dt * game_time_scale(&game))
@@ -159,19 +175,20 @@ main :: proc() {
 start_run :: proc(game: ^Game) {
 	stats := default_run_stats()
 	game^ = Game {
-		state     = .Playing,
-		stats     = stats,
-		health = stats.health_max,
-		room      = 1,
-		progress  = game.progress,
+		state       = .Playing,
+		stats       = stats,
+		health      = stats.health_max,
+		room        = 1,
+		progress    = game.progress,
+		leaderboard = game.leaderboard,
 	}
 	generate_room(game)
 }
 
 // Goes back to the title screen, abandoning any run but keeping the progress
-// made across runs. The zero Game_State is .Title.
+// made across runs and the leaderboard. The zero Game_State is .Title.
 return_to_title :: proc(game: ^Game) {
-	game^ = Game{progress = game.progress}
+	game^ = Game{progress = game.progress, leaderboard = game.leaderboard}
 }
 
 // Advances the whole game by one frame. dt is the real seconds since the last
@@ -181,7 +198,7 @@ return_to_title :: proc(game: ^Game) {
 // and the end screens are menus (end_screens.odin).
 update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 	game.events = {}
-	if rl.IsKeyPressed(QUIT_KEY) && game.state in QUIT_SCREENS && !game.controls_open {
+	if rl.IsKeyPressed(QUIT_KEY) && game.state in QUIT_SCREENS && !game.controls_open && !game.leaderboard_open {
 		game.quit_requested = true
 		return
 	}
@@ -199,6 +216,9 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 			pause_game(game)
 			return
 		}
+		// The run's clock only runs here, while playing: every menu, including
+		// the upgrade choice and the end screens, is a different state.
+		game.run_time += dt
 		// The boss intro and defeat freeze the room while they play.
 		if is_boss_room(game) && update_boss_cinematics(game, dt, .Skip in game.input.pressed) do return
 		update_finisher(&game.finisher, dt)

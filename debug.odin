@@ -39,6 +39,7 @@ update_boss_picker :: proc(game: ^Game) -> (open: bool) {
 
 // Builds the room of the boss `kind`, the last room of its act.
 jump_to_boss :: proc(game: ^Game, kind: Boss_Kind) {
+	game.debug_jumped = true // a run that skipped ahead is not ranked
 	game.room = boss_room_of(kind)
 	generate_room(game)
 }
