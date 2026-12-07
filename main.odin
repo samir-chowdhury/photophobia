@@ -60,6 +60,7 @@ Game_Event :: enum {
 	Menu_Move,   // the highlight moved to another option in a menu
 	Menu_Select, // an option in a menu was picked
 	Menu_Back,   // a menu or page was closed with Esc or B
+	Gate_Opened, // a tutorial gate opened (tutorial.odin)
 }
 
 Game :: struct {
@@ -79,7 +80,8 @@ Game :: struct {
 	stats:            Run_Stats, // changed by upgrades, reset each run
 	health:           f32,       // 0 to stats.health_max, carried from room to room
 	player:           Player,
-	room:             int, // 1 to ROOMS_PER_RUN
+	room:             int, // 1 to ROOMS_PER_RUN, or TUTORIAL_ROOM (0) in the tutorial
+	tutorial:         Tutorial, // the tutorial's progress, only used in the tutorial room
 	checkpoint:       Room_Checkpoint, // how the current room began, for retrying it
 	maze:             Maze, // the walls of the current room, or the pillars of the boss arena
 	light_zones:      [MAX_LIGHT_ZONES]Light_Zone,
@@ -218,7 +220,8 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 		}
 		// The run's clock only runs here, while playing: every menu, including
 		// the upgrade choice and the end screens, is a different state.
-		game.run_time += dt
+		// The tutorial is not part of the timed run.
+		if !is_tutorial_room(game) do game.run_time += dt
 		// The boss intro and defeat freeze the room while they play.
 		if is_boss_room(game) && update_boss_cinematics(game, dt, .Skip in game.input.pressed) do return
 		update_finisher(&game.finisher, dt)
@@ -232,7 +235,10 @@ update_game :: proc(game: ^Game, display: ^Display, audio: ^Audio, dt: f32) {
 		update_health(game, game_dt)
 		if game.state != .Playing do return
 		recharge_dash(&game.player, game.stats, is_lit(game, game.player.position), game_dt)
-		if !is_boss_room(game) {
+		if is_tutorial_room(game) {
+			collect_shards(game)
+			update_tutorial(game, game_dt)
+		} else if !is_boss_room(game) {
 			collect_shards(game)
 			try_exit(game)
 		}

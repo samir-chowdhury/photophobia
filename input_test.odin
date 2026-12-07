@@ -28,8 +28,9 @@ when ODIN_TEST {
 	// The same actions drive every screen, whichever device they came from.
 	@(test)
 	test_actions_drive_the_menus :: proc(t: ^testing.T) {
-		// Title: confirm starts a run.
+		// Title: confirm starts a run (the tutorial is already done here).
 		game: Game
+		game.progress.tutorial_done = true
 		game.input.pressed = {.Confirm}
 		update_title(&game)
 		testing.expect_value(t, game.state, Game_State.Playing)

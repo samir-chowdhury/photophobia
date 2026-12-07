@@ -17,8 +17,9 @@ PROGRESS_FILE :: "progress.cfg" // next to the game, in the folder it is started
 
 // --- Data ---
 Progress :: struct {
-	best_room: int,
-	wins:      int,
+	best_room:     int,
+	wins:          int,
+	tutorial_done: bool, // the tutorial was finished once, so Start run skips it
 }
 
 // Reports whether everything an upgrade asks for has been achieved.
@@ -77,7 +78,7 @@ load_progress :: proc() -> Progress {
 // One "name=value" line each, with a terminating zero so raylib can write it
 // as a C string. Built with the temp allocator.
 progress_to_text :: proc(progress: Progress) -> string {
-	return fmt.tprintf("best_room=%d\nwins=%d\n\x00", progress.best_room, progress.wins)
+	return fmt.tprintf("best_room=%d\nwins=%d\ntutorial_done=%d\n\x00", progress.best_room, progress.wins, progress.tutorial_done ? 1 : 0)
 }
 
 // Reads the lines written by progress_to_text. Anything missing or broken
@@ -90,6 +91,7 @@ parse_progress :: proc(text: string) -> (progress: Progress) {
 		switch strings.trim_space(name) {
 		case "best_room": progress.best_room = clamp(number, 0, ROOMS_PER_RUN)
 		case "wins":      progress.wins = max(0, number)
+		case "tutorial_done": progress.tutorial_done = number == 1
 		}
 	}
 	return

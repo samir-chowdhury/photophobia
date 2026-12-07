@@ -56,7 +56,7 @@ act_of_room :: proc(room: int) -> int {
 
 // The last room of every act is a boss.
 is_boss_room_number :: proc(room: int) -> bool {
-	return room % ROOMS_PER_ACT == 0
+	return room > 0 && room % ROOMS_PER_ACT == 0 // room 0 is the tutorial
 }
 
 is_boss_room :: proc(game: ^Game) -> bool {

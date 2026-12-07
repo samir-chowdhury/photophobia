@@ -44,7 +44,7 @@ draw_indicators :: proc(game: ^Game) {
 	for shard in game.shards {
 		if !shard.collected do draw_indicator(rl.GetWorldToScreen2D(shard.position, camera), .Shard)
 	}
-	if game.shards_collected >= SHARDS_PER_ROOM {
+	if is_exit_open(game) {
 		exit_center := rl.Vector2{game.exit.x + game.exit.width / 2, game.exit.y + game.exit.height / 2}
 		draw_indicator(rl.GetWorldToScreen2D(exit_center, camera), .Exit)
 	}

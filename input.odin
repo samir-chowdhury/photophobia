@@ -8,12 +8,12 @@ import rl "vendor:raylib"
 //
 // Keyboard: WASD to move, Space to dash, J to strike (the mouse also aims and
 // strikes, and clicks menus, handled where it is used), Esc to pause or go
-// back, arrows or WASD and Enter in menus.
+// back, arrows or WASD and Enter in menus, Tab to skip the tutorial.
 //
 // Controller (the first one connected): left stick or D-pad to move and to
 // move through menus, A to dash and confirm, X, RB or RT to strike (aimed
 // with the right stick when it is pushed), LB or LT also dash, Start to
-// pause, B to go back.
+// pause, B to go back, Select (Back or View) to skip the tutorial.
 
 // --- Tunable values ---
 GAMEPAD          :: 0    // which controller is read
@@ -32,6 +32,7 @@ Action :: enum {
 	Left,
 	Right,
 	Skip,     // the boss intro
+	Skip_Tutorial, // leaves the tutorial and starts the run (tutorial.odin)
 }
 
 Input :: struct {
@@ -71,6 +72,7 @@ read_input :: proc(history: ^Input_History) -> (input: Input) {
 	keys(&input, .Left, .LEFT, .A)
 	keys(&input, .Right, .RIGHT, .D)
 	keys(&input, .Skip, .SPACE, .J, .ENTER)
+	keys(&input, .Skip_Tutorial, .TAB)
 	if rl.GetKeyPressed() != .KEY_NULL || rl.IsMouseButtonPressed(.LEFT) || rl.GetMouseDelta() != {} {
 		history.using_gamepad = false
 	}
@@ -119,6 +121,7 @@ read_gamepad :: proc(input: ^Input, history: ^Input_History) {
 	buttons(input, .Left, .LEFT_FACE_LEFT)
 	buttons(input, .Right, .LEFT_FACE_RIGHT)
 	buttons(input, .Skip, .RIGHT_FACE_DOWN, .RIGHT_FACE_LEFT, .MIDDLE_RIGHT)
+	buttons(input, .Skip_Tutorial, .MIDDLE_LEFT) // Select, Back or View
 
 	// Pushing the stick also moves through menus, once per push.
 	input.pressed += stick_menu_steps(history, stick)

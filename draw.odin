@@ -135,6 +135,7 @@ draw_game :: proc(game: ^Game, effects: ^Effects, hints: ^Hints, display: ^Displ
 		if is_boss_room(game) do draw_boss_intro_card(game.boss)
 		draw_hud(game)
 		draw_hint(hints, game.input.using_gamepad)
+		if is_tutorial_room(game) do draw_tutorial_text(game)
 		when DEBUG_KEYS {
 			if game.boss_picker_open do draw_boss_picker(game)
 		}
@@ -176,11 +177,12 @@ draw_room :: proc(game: ^Game, effects: ^Effects = nil) {
 		draw_boss(game)
 	} else {
 		enemies := game.enemies[:game.enemy_count]
-		draw_exit(game.exit, game.shards_collected >= SHARDS_PER_ROOM)
+		draw_exit(game.exit, is_exit_open(game))
 		draw_light_zones(game.light_zones[:game.light_zone_count], &game.maze)
 		draw_enemy_lights(enemies, &game.maze)
 		draw_outside(size)
 		draw_walls(&game.maze)
+		if is_tutorial_room(game) do draw_tutorial_gates(game)
 		draw_shards(game.shards[:])
 		draw_enemy_bodies(enemies, game.player.position)
 	}
@@ -299,7 +301,9 @@ draw_exit :: proc(exit: rl.Rectangle, unlocked: bool) {
 draw_hud :: proc(game: ^Game) {
 	draw_health_bar(game.health, game.stats.health_max)
 	text: cstring
-	if is_boss_room(game) {
+	if is_tutorial_room(game) {
+		text = "Tutorial"
+	} else if is_boss_room(game) {
 		text = fmt.ctprintf("Room %d/%d", game.room, ROOMS_PER_RUN)
 		draw_boss_header(game)
 	} else {
@@ -310,7 +314,7 @@ draw_hud :: proc(game: ^Game) {
 	}
 	rl.DrawText(text, HUD_TEXT_X, HUD_TEXT_Y, HUD_FONT_SIZE, TEXT_COLOR)
 	draw_dash_pips(game.player, game.stats)
-	draw_run_timer(game)
+	if !is_tutorial_room(game) do draw_run_timer(game)
 }
 
 // Draws the Beacon's lights. Order matters: the core light and beams first,

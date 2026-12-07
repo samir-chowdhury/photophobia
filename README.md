@@ -5,6 +5,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 
 ## How to play
 
+- **Tutorial:** the first time you start a run, you play a short guided room first. It is a row of small sections behind locked gates, and each gate opens only once you have done what its section teaches: move, stand in the light and watch your health drain, heal in darkness, grab a shard, dash, slip past a lantern bearer and strike down a shade. The current instruction is written above the room. You cannot die there, and the run's clock does not start until room 1. Press Tab (Select on a controller) to skip it. Leaving through the exit starts the run. After that, Start run goes straight to room 1, and you can replay the tutorial any time from the title menu.
 - **Acts:** a run is 12 rooms in three acts. Each act is 3 maze rooms and then a boss (rooms 4, 8 and 12). Within an act every room is bigger and busier than the last, and each act starts a step harder than the one before. Beating a boss restores your health and offers an upgrade before the next act; beating the third wins the run.
 - **Health** drains while you stand in any light and recovers in darkness. When it runs out, the run ends, but you can retry the room you died in: the same room, with the health and upgrades you had when you entered it. Walls block light, so a wall between you and a light keeps you in darkness.
 - **Mazes:** every room is a randomly carved maze of narrow corridors, with a few loops so you can double back around danger. The first room fits on one screen. Later rooms add more corridors, and the camera follows you.
@@ -33,7 +34,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | 1, 2, 3 or click | Choose an upgrade |
 | Esc | Pause and resume (the game also pauses when its window loses focus). Quits from the title screen, and goes back from the settings |
 | Settings | Settings, from the title or pause menu: Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |
-| Up/Down, Enter | Menus. Title: Start run, Leaderboard, Controls, Settings or Exit game. Pause: Resume, Settings, Controls, Return to title or Exit game. After a death: Retry room (the room you died in, exactly as you entered it), New run, Return to title or Exit game. After a win: type a name for the leaderboard (Enter saves, Esc skips), then New run, Leaderboard, Return to title or Exit game. Controls lists every key, or every button while using a controller (W/S and the mouse work too) |
+| Up/Down, Enter | Menus. Title: Start run (through the tutorial the first time), Tutorial, Leaderboard, Controls, Settings or Exit game. Pause: Resume, Settings, Controls, Return to title or Exit game. After a death: Retry room (the room you died in, exactly as you entered it), New run, Return to title or Exit game. After a win: type a name for the leaderboard (Enter saves, Esc skips), then New run, Leaderboard, Return to title or Exit game. Controls lists every key, or every button while using a controller (W/S and the mouse work too) |
 | F11 | Switch fullscreen at any time |
 
 ### Controller
@@ -79,7 +80,8 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `moth.odin` | Moths |
 | `shade.odin`, `attack.odin` | Shades and the player's strike |
 | `upgrades.odin` | Run stats and upgrades |
-| `progress.odin` | Progress across runs (best room, wins), upgrade unlocks, saved in `progress.cfg` |
+| `progress.odin` | Progress across runs (best room, wins, whether the tutorial was finished), upgrade unlocks, saved in `progress.cfg` |
+| `tutorial.odin` | The guided tutorial room, with gates that open as each step is done |
 | `leaderboard.odin` | The run timer, the leaderboard and its ranking, typing a name after a win, saved in `leaderboard.cfg` |
 | `end_screens.odin` | The death and win screens |
 | `boss.odin` | What every boss shares: which boss each act has, health, strikes, the header |
