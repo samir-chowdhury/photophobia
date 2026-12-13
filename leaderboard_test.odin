@@ -150,4 +150,34 @@ when ODIN_TEST {
 		testing.expect_value(t, format_time(65.9), cstring("1:05"))
 		testing.expect_value(t, format_time(3723.456), cstring("62:03"))
 	}
+
+	// The board scrolls between the top and its last full page, and opening it
+	// after a win puts the new run in the middle when it can.
+	@(test)
+	test_leaderboard_scroll :: proc(t: ^testing.T) {
+		game: Game
+		for i in 0 ..< LEADERBOARD_SIZE do add_to_leaderboard(&game.leaderboard, make_leaderboard_entry("run", f32(100 + i), 0))
+		last_page := LEADERBOARD_SIZE - LEADERBOARD_VISIBLE_ROWS
+
+		open_leaderboard(&game)
+		testing.expect_value(t, game.leaderboard_scroll, 0)
+		scroll_leaderboard(&game, -1)
+		testing.expect_value(t, game.leaderboard_scroll, 0)
+		testing.expect(t, .Menu_Move not_in game.events, "no sound when the board cannot move")
+		scroll_leaderboard(&game, 1)
+		testing.expect_value(t, game.leaderboard_scroll, 1)
+		testing.expect(t, .Menu_Move in game.events, "scrolling should make the menu sound")
+		scroll_leaderboard(&game, 1000)
+		testing.expect_value(t, game.leaderboard_scroll, last_page)
+
+		open_leaderboard(&game, 30)
+		testing.expect_value(t, game.leaderboard_scroll, 30 - 1 - LEADERBOARD_VISIBLE_ROWS / 2)
+		open_leaderboard(&game, 2)
+		testing.expect_value(t, game.leaderboard_scroll, 0)
+		open_leaderboard(&game, LEADERBOARD_SIZE)
+		testing.expect_value(t, game.leaderboard_scroll, last_page)
+
+		// A short board never scrolls.
+		testing.expect_value(t, clamp_leaderboard_scroll(5, LEADERBOARD_VISIBLE_ROWS - 1), 0)
+	}
 }

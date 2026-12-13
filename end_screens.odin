@@ -117,7 +117,7 @@ choose_death_option :: proc(game: ^Game) {
 choose_win_option :: proc(game: ^Game) {
 	switch game.win_selection {
 	case .New_Run:     start_run(game)
-	case .Leaderboard: open_leaderboard(game)
+	case .Leaderboard: open_leaderboard(game, game.placed_rank)
 	case .Title:       return_to_title(game)
 	case .Exit:        game.quit_requested = true
 	}
@@ -204,7 +204,7 @@ draw_death_screen :: proc(game: ^Game, effects: ^Effects) {
 // leaderboard while it is open.
 draw_win_screen :: proc(game: ^Game) {
 	if game.leaderboard_open {
-		draw_leaderboard_page(&game.leaderboard, game.placed_rank, game.input.using_gamepad)
+		draw_leaderboard_page(&game.leaderboard, game.placed_rank, game.leaderboard_scroll, game.input.using_gamepad)
 		return
 	}
 	details := win_lines(game)
