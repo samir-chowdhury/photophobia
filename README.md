@@ -59,6 +59,12 @@ odin run src -out:photophobia   # build and play
 odin test src                   # run the tests
 ```
 
+For a release build that also runs on older Macs (macOS 12 and later), build with optimizations and a minimum OS version:
+
+```sh
+odin build src -out:photophobia -o:speed -minimum-os-version:12.0
+```
+
 Run both from the project folder: the game reads `assets/` and `data/` relative to it. In VS Code, these are also available as the `odin run` and `odin test` tasks.
 
 ## Project structure
@@ -68,6 +74,7 @@ src/           the game's code: one package, main
 assets/        art, sound and fonts (the music; everything else is drawn and synthesized in code)
 data/          tuning values (tuning.cfg)
 docs/          design document, postmortem, architecture and playtest notes
+store/         the store kit: store page text (store.md) and screenshots
 ATTRIBUTION.md credits for everything the game uses
 ```
 
