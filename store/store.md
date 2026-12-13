@@ -4,7 +4,7 @@
 
 ## Trailer
 
-**Watch:** TODO: YouTube link
+**Watch:** [Photophobia trailer on YouTube](https://youtu.be/e4u2uHPAgIY)
 
 The trailer (67 seconds, 1080p60, mostly gameplay) is about 340 MB, too large for the repository, so it's linked above. Its music is the game's background track (see [ATTRIBUTION.md](../ATTRIBUTION.md)). Its thumbnail is [`youtube_thumbnail.png`](youtube_thumbnail.png).
 
