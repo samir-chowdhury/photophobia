@@ -97,10 +97,12 @@ Run both from the project folder: the game reads `assets/` and `data/` relative 
 src/           the game's code: one package, main
 assets/        art, sound and fonts (the music; everything else is drawn and synthesized in code)
 data/          tuning values (tuning.cfg)
-docs/          design document, postmortem, architecture and playtest notes
+docs/          design document, postmortem (also as .docx), architecture and playtest notes
 store/         the store kit: store page text (store.md) and screenshots
 ATTRIBUTION.md credits for everything the game uses
 ```
+
+`docs/postmortem.docx` is generated from `docs/postmortem.md`. After editing the Markdown, regenerate it with `pandoc docs/postmortem.md -o docs/postmortem.docx`.
 
 Every `.odin` file in `src/` belongs to one package, `main`.
 
