@@ -112,6 +112,7 @@ Game :: struct {
 	ranking:             Ranking,     // what became of this run on the win screen
 	name_entry:          Name_Entry,  // the name being typed after a win
 	placed_rank:         int,         // where this run placed on the board, 1 for first, 0 if not
+	leaderboard_scroll:  int,         // the first row the open board shows
 
 	upgrade_stacks:      [Upgrade]int, // times each upgrade was taken this run
 	upgrade_offers:      [UPGRADE_OFFER_COUNT]Upgrade,

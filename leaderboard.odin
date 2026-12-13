@@ -17,7 +17,9 @@ import rl "vendor:raylib"
 
 // --- Tunable values ---
 LEADERBOARD_FILE      :: "leaderboard.cfg" // next to the game, in the folder it is started from
-LEADERBOARD_SIZE      :: 10
+LEADERBOARD_SIZE      :: 50
+LEADERBOARD_VISIBLE_ROWS :: 12 // rows shown at once; the rest are scrolled to
+LEADERBOARD_WHEEL_ROWS   :: 3  // rows one notch of the mouse wheel scrolls
 DEATH_PENALTY_SECONDS :: 30
 NAME_MAX_LENGTH       :: 12
 NAME_DEFAULT          :: "PLAYER" // used when the player saves an empty name
@@ -28,6 +30,11 @@ LEADERBOARD_RULE_TEXT     :: "Ranked by total time, plus %d seconds for each dea
 LEADERBOARD_EMPTY_TEXT    :: "No runs finished yet."
 LEADERBOARD_HELP_TEXT     :: "Esc, Enter or click to go back"
 LEADERBOARD_HELP_PAD_TEXT :: "B or A to go back"
+LEADERBOARD_SCROLL_TEXT     :: "Up/Down, Page Up/Down or the mouse wheel to scroll    %s"
+LEADERBOARD_SCROLL_PAD_TEXT :: "D-pad to scroll    %s"
+LEADERBOARD_RANGE_TEXT    :: "%d-%d of %d"
+LEADERBOARD_ARROW_SIZE    :: 10 // half the width of the arrows that show there are more rows
+LEADERBOARD_ARROW_X       :: LEADERBOARD_RANK_X - 40
 LEADERBOARD_RULE_SIZE     :: 20
 LEADERBOARD_ROW_SIZE      :: 24
 LEADERBOARD_ROW_GAP       :: 10
@@ -261,31 +268,64 @@ run_summary :: proc(game: ^Game) -> cstring {
 
 // --- The leaderboard page ---
 
-// Opens the board over the title or win screen. On the win screen it picks
-// out the run just placed (game.placed_rank).
-open_leaderboard :: proc(game: ^Game) {
+// Opens the board over the title or win screen, scrolled so the row at
+// `highlight` (a rank, or 0 for none) is in the middle when it can be.
+open_leaderboard :: proc(game: ^Game, highlight := 0) {
 	game.leaderboard_open = true
+	game.leaderboard_scroll = 0
+	if highlight > 0 {
+		game.leaderboard_scroll = clamp_leaderboard_scroll(highlight - 1 - LEADERBOARD_VISIBLE_ROWS / 2, game.leaderboard.count)
+	}
 }
 
-// Closes the board on Esc, Enter, a click, or B, A or Start.
+// Scrolls with Up and Down, Page Up and Page Down, and the mouse wheel, and
+// closes the board on Esc, Enter, a click, or B, A or Start.
 update_leaderboard_page :: proc(game: ^Game) {
 	pressed := game.input.pressed
 	if .Pause in pressed || .Back in pressed || .Confirm in pressed || rl.IsMouseButtonPressed(.LEFT) {
 		game.leaderboard_open = false
 		game.events += {.Menu_Back}
+		return
 	}
+	step := 0
+	if .Up in pressed || rl.IsKeyPressedRepeat(.UP) || rl.IsKeyPressedRepeat(.W) do step -= 1
+	if .Down in pressed || rl.IsKeyPressedRepeat(.DOWN) || rl.IsKeyPressedRepeat(.S) do step += 1
+	if rl.IsKeyPressed(.PAGE_UP) || rl.IsKeyPressedRepeat(.PAGE_UP) do step -= LEADERBOARD_VISIBLE_ROWS
+	if rl.IsKeyPressed(.PAGE_DOWN) || rl.IsKeyPressedRepeat(.PAGE_DOWN) do step += LEADERBOARD_VISIBLE_ROWS
+	wheel := rl.GetMouseWheelMove()
+	if wheel > 0 do step -= LEADERBOARD_WHEEL_ROWS
+	if wheel < 0 do step += LEADERBOARD_WHEEL_ROWS
+	scroll_leaderboard(game, step)
 }
 
-// The height of everything on the page, to center it.
-leaderboard_page_height :: proc(rows: int) -> i32 {
-	return MENU_TITLE_SIZE + MENU_TITLE_GAP + LEADERBOARD_RULE_SIZE + LEADERBOARD_RULE_GAP + i32(rows + 1) * (LEADERBOARD_ROW_SIZE + LEADERBOARD_ROW_GAP) - LEADERBOARD_ROW_GAP + MENU_HELP_GAP + MENU_HELP_SIZE
+// Moves the board `step` rows down (up if negative), sending a menu sound
+// event if it moved.
+scroll_leaderboard :: proc(game: ^Game, step: int) {
+	scroll := clamp_leaderboard_scroll(game.leaderboard_scroll + step, game.leaderboard.count)
+	if scroll != game.leaderboard_scroll do game.events += {.Menu_Move}
+	game.leaderboard_scroll = scroll
 }
 
-// Draws the board: a heading row, then one row per run, best first, with the
-// row at `highlight` (a rank, or 0 for none) picked out.
-draw_leaderboard_page :: proc(board: ^Leaderboard, highlight: int, gamepad: bool) {
-	rows := max(board.count, 1) // the empty board still has its one line of text
-	y := (WINDOW_HEIGHT - leaderboard_page_height(rows)) / 2
+// Keeps the first row shown between the top and the last full page.
+clamp_leaderboard_scroll :: proc(scroll, count: int) -> int {
+	return clamp(scroll, 0, max(0, count - LEADERBOARD_VISIBLE_ROWS))
+}
+
+// The height of everything on the page, to center it. A board too long to
+// show at once has an extra help line about scrolling.
+leaderboard_page_height :: proc(rows: int, scrollable: bool) -> i32 {
+	extra: i32 = scrollable ? MENU_HELP_SIZE + LEADERBOARD_ROW_GAP : 0
+	return extra + MENU_TITLE_SIZE + MENU_TITLE_GAP + LEADERBOARD_RULE_SIZE + LEADERBOARD_RULE_GAP + i32(rows + 1) * (LEADERBOARD_ROW_SIZE + LEADERBOARD_ROW_GAP) - LEADERBOARD_ROW_GAP + MENU_HELP_GAP + MENU_HELP_SIZE
+}
+
+// Draws the board: a heading row, then up to LEADERBOARD_VISIBLE_ROWS runs
+// from `scroll` on, best first, with the row at `highlight` (a rank, or 0
+// for none) picked out. Arrows show when there are more rows above or below.
+draw_leaderboard_page :: proc(board: ^Leaderboard, highlight, scroll: int, gamepad: bool) {
+	first := clamp_leaderboard_scroll(scroll, board.count)
+	last := min(board.count, first + LEADERBOARD_VISIBLE_ROWS)
+	rows := max(last - first, 1) // the empty board still has its one line of text
+	y := (WINDOW_HEIGHT - leaderboard_page_height(rows, board.count > LEADERBOARD_VISIBLE_ROWS)) / 2
 	draw_centered_text(LEADERBOARD_TITLE_TEXT, y, MENU_TITLE_SIZE)
 	y += MENU_TITLE_SIZE + MENU_TITLE_GAP
 	draw_centered_text_color(fmt.ctprintf(LEADERBOARD_RULE_TEXT, DEATH_PENALTY_SECONDS), y, LEADERBOARD_RULE_SIZE, TITLE_DIM_TEXT_COLOR)
@@ -297,14 +337,40 @@ draw_leaderboard_page :: proc(board: ^Leaderboard, highlight: int, gamepad: bool
 		draw_centered_text(LEADERBOARD_EMPTY_TEXT, y, LEADERBOARD_ROW_SIZE)
 		y += LEADERBOARD_ROW_SIZE + LEADERBOARD_ROW_GAP
 	}
-	for &entry, i in board.entries[:board.count] {
+	rows_top := y
+	for i in first ..< last {
+		entry := &board.entries[i]
 		color := i + 1 == highlight ? TITLE_KEY_COLOR : TEXT_COLOR
-		name := strings.clone_to_cstring(entry_name(&entry), context.temp_allocator)
-		draw_leaderboard_row(y, fmt.ctprintf("%d", i + 1), name, format_time(entry.time), fmt.ctprintf("%d", entry.deaths), format_time(ranked_time(entry)), color)
+		name := strings.clone_to_cstring(entry_name(entry), context.temp_allocator)
+		draw_leaderboard_row(y, fmt.ctprintf("%d", i + 1), name, format_time(entry.time), fmt.ctprintf("%d", entry.deaths), format_time(ranked_time(entry^)), color)
 		y += LEADERBOARD_ROW_SIZE + LEADERBOARD_ROW_GAP
 	}
+	if first > 0 do draw_scroll_arrow(rows_top, true)
+	if last < board.count do draw_scroll_arrow(y - LEADERBOARD_ROW_GAP - LEADERBOARD_ROW_SIZE, false)
+
 	y += MENU_HELP_GAP - LEADERBOARD_ROW_GAP
-	draw_centered_text_color(gamepad ? LEADERBOARD_HELP_PAD_TEXT : LEADERBOARD_HELP_TEXT, y, MENU_HELP_SIZE, TITLE_DIM_TEXT_COLOR)
+	help: cstring = gamepad ? LEADERBOARD_HELP_PAD_TEXT : LEADERBOARD_HELP_TEXT
+	if board.count > LEADERBOARD_VISIBLE_ROWS {
+		range := fmt.tprintf(LEADERBOARD_RANGE_TEXT, first + 1, last, board.count)
+		help = fmt.ctprintf(gamepad ? LEADERBOARD_SCROLL_PAD_TEXT : LEADERBOARD_SCROLL_TEXT, range)
+		draw_centered_text_color(help, y, MENU_HELP_SIZE, TITLE_DIM_TEXT_COLOR)
+		y += MENU_HELP_SIZE + LEADERBOARD_ROW_GAP
+		help = gamepad ? LEADERBOARD_HELP_PAD_TEXT : LEADERBOARD_HELP_TEXT
+	}
+	draw_centered_text_color(help, y, MENU_HELP_SIZE, TITLE_DIM_TEXT_COLOR)
+}
+
+// A small triangle left of the row starting at `y`, pointing up or down.
+draw_scroll_arrow :: proc(y: i32, up: bool) {
+	x := f32(WINDOW_WIDTH / 2 + LEADERBOARD_ARROW_X)
+	top := f32(y) + (LEADERBOARD_ROW_SIZE - 2 * LEADERBOARD_ARROW_SIZE) / 2
+	bottom := top + 2 * LEADERBOARD_ARROW_SIZE
+	half := f32(LEADERBOARD_ARROW_SIZE)
+	if up {
+		rl.DrawTriangle({x, top}, {x - half, bottom}, {x + half, bottom}, TITLE_DIM_TEXT_COLOR)
+	} else {
+		rl.DrawTriangle({x - half, top}, {x, bottom}, {x + half, top}, TITLE_DIM_TEXT_COLOR)
+	}
 }
 
 draw_leaderboard_row :: proc(y: i32, rank, name, time, deaths, total: cstring, color: rl.Color) {

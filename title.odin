@@ -110,7 +110,7 @@ draw_title_screen :: proc(game: ^Game, time: f64) {
 		return
 	}
 	if game.leaderboard_open {
-		draw_leaderboard_page(&game.leaderboard, 0, gamepad)
+		draw_leaderboard_page(&game.leaderboard, 0, game.leaderboard_scroll, gamepad)
 		return
 	}
 
