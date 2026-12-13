@@ -92,7 +92,7 @@ Developed and tested on macOS 27 (Apple M2). The release build targets macOS 12 
 
 **Pre-generated content:** AI was used during development.
 
-- **Code:** the game was programmed with the help of Claude Code (Anthropic), an AI coding assistant; every commit except the first few setup commits is co-authored with it.
+- **Code:** the game was programmed with the help of Claude Code (Anthropic), an AI coding assistant; all but four of the repository's commits are co-authored with it.
 - **Art and sound effects:** there are no image or sound files. All characters, lights and effects are drawn by code, and every sound effect is synthesized by code at startup. That code was written with the same AI assistance.
 - **Trailer:** the footage is real gameplay, recorded with AI-written capture scripts. The editing, on-screen text, sound effects layered over the music (impacts, risers, drums), and the fitting of the music to the cuts were produced with Claude Code.
 - **Music:** not AI-generated. The game and trailer use "Everything In Its Right Place (Instrumental)" by Radiohead, which is copyrighted and unlicensed here. It would have to be replaced before a real store release (see [ATTRIBUTION.md](../ATTRIBUTION.md)).
