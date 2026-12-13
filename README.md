@@ -20,6 +20,7 @@ odin run src -out:photophobia
 | Esc | Pause |
 | Tab | Skip the tutorial |
 | F11 | Fullscreen |
+| B | **Debug:** open a menu to jump straight to any of the three bosses (see [Debug key](#debug-key)) |
 
 Full controls, including the controller, are under [Controls](#controls), and more build options under [Building](#building).
 
@@ -58,6 +59,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | Settings | Settings, from the title or pause menu: Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |
 | Up/Down, Enter | Menus. Title: Start run (through the tutorial the first time), Tutorial, Leaderboard, Controls, Settings or Exit game. Pause: Resume, Settings, Controls, Return to title or Exit game. After a death: Retry room (the room you died in, exactly as you entered it), New run, Return to title or Exit game. After a win: type a name for the leaderboard (Enter saves, Esc skips), then New run, Leaderboard, Return to title or Exit game. Controls lists every key, or every button while using a controller (W/S and the mouse work too) |
 | F11 | Switch fullscreen at any time |
+| B | **Debug:** during any room, open a menu of the three bosses and jump straight to one, keeping your stats and health. B or Esc closes it. A run that uses it is not ranked on the leaderboard (see [Debug key](#debug-key)) |
 
 ### Controller
 
@@ -139,4 +141,4 @@ Gameplay numbers are constants at the top of each file, under `Tunable values`.
 
 ## Debug key
 
-While `DEBUG_KEYS` is `true` in `main.odin`, pressing **B** during any room opens a menu of the three bosses (`debug.odin`): pick one to jump straight to its fight, keeping your stats and health, or press B or Esc to close it. Set it to `false` to remove the shortcut from the build.
+While `DEBUG_KEYS` is `true` in `src/main.odin` (it is in the submitted build), pressing **B** during any room opens a menu of the three bosses (`debug.odin`): pick one to jump straight to its fight, keeping your stats and health, or press B or Esc to close it. Set it to `false` to remove the shortcut from the build.

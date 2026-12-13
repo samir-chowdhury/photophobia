@@ -41,7 +41,7 @@
 
 *Bugs and rough edges you know of in the submitted build: what happens, how to make it happen, and how bad it is. Add anything you or your playtesters ran into. Candidates found in the repository:*
 
-- *The debug boss picker is still in the build (`DEBUG_KEYS` is `true` in `src/main.odin`): pressing B during a run opens it. Runs that use it are marked unranked, but a player can open it by accident.*
+- *The debug boss picker is left in the build on purpose, so graders can reach every boss (B during a run; documented in the README's controls). A player could still open it by accident; runs that use it are marked unranked.*
 - *Only tested on macOS. The release build targets macOS 12 and later but has only been run on macOS 27; Windows and Linux builds have never been tried.*
 - *The background music is copyrighted and unlicensed (see ATTRIBUTION.md). Not a bug, but it blocks any public release.*
 
