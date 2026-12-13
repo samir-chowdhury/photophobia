@@ -1,6 +1,28 @@
 # photophobia
 A place where Light causes pain, and Darkness brings solace.
 
+## Quick start
+
+**Build and run** (needs the [Odin compiler](https://odin-lang.org/docs/install/); raylib comes with it), from the project folder:
+
+```sh
+odin run src -out:photophobia
+```
+
+**Controls**
+
+| Key | Action |
+| --- | --- |
+| WASD | Move |
+| Space | Dash |
+| J or left click | Strike |
+| 1, 2, 3 | Choose an upgrade |
+| Esc | Pause |
+| Tab | Skip the tutorial |
+| F11 | Fullscreen |
+
+Full controls, including the controller, are under [Controls](#controls), and more build options under [Building](#building).
+
 Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and [raylib](https://www.raylib.com). Light drains your health and darkness restores it. Each run is three acts of randomly generated maze rooms, collecting shards hidden in the light and choosing upgrades between rooms, and every act ends in a boss fight with its own way to win.
 
 ## How to play
