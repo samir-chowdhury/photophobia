@@ -140,7 +140,7 @@ update_lamplighter :: proc(game: ^Game, dt: f32) {
 			lamplighter.next_point = (lamplighter.next_point + 1) % LAMPLIGHTER_ROUTE_LENGTH
 			break
 		}
-		speed := LAMPLIGHTER_WALK_SPEED + f32(hits) * LAMPLIGHTER_SPEED_PER_HIT
+		speed := tuning.lamplighter_walk_speed + f32(hits) * tuning.lamplighter_speed_per_hit
 		walk_lamplighter(game, goal, speed * dt)
 
 	case .Stagger:
@@ -152,21 +152,21 @@ update_lamplighter :: proc(game: ^Game, dt: f32) {
 		} else {
 			lamplighter.unseen_time += dt
 		}
-		if lamplighter.unseen_time >= LAMPLIGHTER_LOSE_TIME {
+		if lamplighter.unseen_time >= tuning.lamplighter_lose_time {
 			// Back to the route, from whichever point is nearest.
 			lamplighter.state = .Walk
 			lamplighter.next_point = nearest_route_point(boss.position)
 			break
 		}
 		if lamplighter.timer > 0 do break // pausing after touching the player
-		walk_lamplighter(game, player.position, LAMPLIGHTER_CHASE_SPEED * dt)
+		walk_lamplighter(game, player.position, tuning.lamplighter_chase_speed * dt)
 	}
 
 	// Touching it hurts, unless dashing through.
 	touching := rl.CheckCollisionCircleRec(boss.position, LAMPLIGHTER_BODY_RADIUS, player_rectangle(player^))
 	if touching && player.hurt_time <= 0 && !is_dashing(player^) && lamplighter.state != .Stagger {
-		game.health -= LAMPLIGHTER_DAMAGE * game.stats.contact_damage // update_health clamps it and ends the run at 0
-		player.hurt_time = PLAYER_HURT_TIME
+		game.health -= tuning.lamplighter_damage * game.stats.contact_damage // update_health clamps it and ends the run at 0
+		player.hurt_time = tuning.player_hurt_time
 		game.events += {.Player_Hurt}
 		lamplighter.timer = LAMPLIGHTER_TOUCH_PAUSE
 		if lamplighter.state != .Alert do alert_lamplighter(game)
@@ -198,7 +198,7 @@ alert_lamplighter :: proc(game: ^Game) {
 lamplighter_sees :: proc(game: ^Game, point: rl.Vector2) -> bool {
 	boss := game.boss
 	offset := point - boss.position
-	if rl.Vector2Length(offset) > LAMPLIGHTER_SIGHT_RANGE do return false
+	if rl.Vector2Length(offset) > tuning.lamplighter_sight_range do return false
 	if rl.Vector2DotProduct(boss.lamplighter.facing, rl.Vector2Normalize(offset)) <= 0 do return false
 	return is_lit(game, point) && has_line_of_sight(&game.maze, boss.position, point)
 }
@@ -206,7 +206,7 @@ lamplighter_sees :: proc(game: ^Game, point: rl.Vector2) -> bool {
 // While chasing, it keeps track of the player in light or darkness as long
 // as they stay close and in plain sight.
 lamplighter_tracks :: proc(game: ^Game, point: rl.Vector2) -> bool {
-	if rl.Vector2Distance(point, game.boss.position) > LAMPLIGHTER_SIGHT_RANGE do return false
+	if rl.Vector2Distance(point, game.boss.position) > tuning.lamplighter_sight_range do return false
 	return has_line_of_sight(&game.maze, game.boss.position, point)
 }
 

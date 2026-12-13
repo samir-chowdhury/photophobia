@@ -55,15 +55,23 @@ The first controller connected works alongside the keyboard and mouse (Xbox, Pla
 You need the [Odin compiler](https://odin-lang.org/docs/install/). raylib comes with Odin's `vendor` library, so nothing else needs installing. The game was developed with Odin `dev-2026-11` on macOS.
 
 ```sh
-odin run .     # build and play
-odin test .    # run the tests
+odin run src -out:photophobia   # build and play
+odin test src                   # run the tests
 ```
 
-In VS Code, these are also available as the `odin run` and `odin test` tasks.
+Run both from the project folder: the game reads `assets/` and `data/` relative to it. In VS Code, these are also available as the `odin run` and `odin test` tasks.
 
 ## Project structure
 
-Every `.odin` file in the folder belongs to one package, `main`.
+```
+src/           the game's code: one package, main
+assets/        art, sound and fonts (the music; everything else is drawn and synthesized in code)
+data/          tuning values (tuning.cfg)
+docs/          design document, postmortem, architecture and playtest notes
+ATTRIBUTION.md credits for everything the game uses
+```
+
+Every `.odin` file in `src/` belongs to one package, `main`.
 
 | File | Contents |
 | --- | --- |
@@ -95,7 +103,7 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `finisher.odin` | The slow-motion zoom when the last shade in a room falls |
 | `effects.odin` | Light glow, particles and fades |
 | `audio.odin` | Background music, and sound effects generated in code |
-| `audio_background.mp3` | The background music, loaded from the folder the game is started from |
+| `tuning.odin` | Reads `data/tuning.cfg` at startup: the speeds, damage, timings and other values that set the game's feel |
 | `*_test.odin` | Tests. Each is wrapped in `when ODIN_TEST`, so it is only compiled by `odin test` |
 
 Gameplay numbers are constants at the top of each file, under `Tunable values`.

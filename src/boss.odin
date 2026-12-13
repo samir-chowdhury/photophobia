@@ -150,7 +150,7 @@ can_boss_be_struck :: proc(game: ^Game) -> bool {
 	case .Beacon:
 		return boss.exposed
 	case .Lamplighter:
-		close := rl.Vector2Distance(game.player.position, boss.position) <= LAMPLIGHTER_SIGHT_RANGE / 2
+		close := rl.Vector2Distance(game.player.position, boss.position) <= tuning.lamplighter_sight_range / 2
 		return close && is_behind_lamplighter(boss, game.player.position)
 	case .Hollow:
 		return boss.hollow.solid

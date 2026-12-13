@@ -18,9 +18,9 @@ SAMPLE_RATE   :: 44100
 MASTER_VOLUME :: 0.8
 
 // The path is relative to the folder the game is started from, which is the
-// project folder with `odin run .`. If the file is missing, the game runs
+// project folder with `odin run src`. If the file is missing, the game runs
 // without music.
-MUSIC_PATH         :: "audio_background.mp3"
+MUSIC_PATH         :: "assets/music/background.mp3"
 MUSIC_VOLUME       :: 0.5  // 0..1, under MASTER_VOLUME
 MUSIC_PAUSE_VOLUME :: 0.25 // quieter while paused, so the pause is noticeable
 MUSIC_FADE_RATE    :: 3.0  // how fast the music follows its target volume, per second

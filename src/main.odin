@@ -121,8 +121,10 @@ Game :: struct {
 }
 
 // Opens the window and runs the update/draw loop. The only Game value lives
-// here and is passed by pointer, so there is no global mutable state.
+// here and is passed by pointer. The one global is `tuning`, read here from
+// data/tuning.cfg before anything else and only read after that (tuning.odin).
 main :: proc() {
+	load_tuning()
 	rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE)
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(TARGET_FPS)

@@ -84,23 +84,23 @@ update_moths :: proc(game: ^Game, dt: f32) {
 			continue
 		}
 
-		close := rl.Vector2Distance(moth.position, player.position) <= MOTH_SENSE_RANGE
+		close := rl.Vector2Distance(moth.position, player.position) <= tuning.moth_sense_range
 		moth.diving = player_lit && close && has_line_of_sight(&game.maze, moth.position, player.position)
 		if moth.diving {
 			waypoint := next_waypoint(&game.maze, moth.position, player.position, MOTH_RADIUS)
-			move_through_maze(&game.maze, &moth.position, waypoint, MOTH_DIVE_SPEED * dt, MOTH_RADIUS)
+			move_through_maze(&game.maze, &moth.position, waypoint, tuning.moth_dive_speed * dt, MOTH_RADIUS)
 		} else {
 			moth.angle += MOTH_ORBIT_SPEED * dt
 			home := moth_orbit_point(game, moth)
 			waypoint := next_waypoint(&game.maze, moth.position, home, MOTH_RADIUS)
-			move_through_maze(&game.maze, &moth.position, waypoint, MOTH_RETURN_SPEED * dt, MOTH_RADIUS)
+			move_through_maze(&game.maze, &moth.position, waypoint, tuning.moth_return_speed * dt, MOTH_RADIUS)
 		}
 
 		// Dashing passes straight through moths, as through shades.
 		touching := rl.CheckCollisionCircleRec(moth.position, MOTH_RADIUS, player_rectangle(player^))
 		if touching && player.hurt_time <= 0 && !is_dashing(player^) {
-			game.health -= MOTH_DAMAGE * game.stats.contact_damage // update_health clamps it and ends the run at 0
-			player.hurt_time = PLAYER_HURT_TIME
+			game.health -= tuning.moth_damage * game.stats.contact_damage // update_health clamps it and ends the run at 0
+			player.hurt_time = tuning.player_hurt_time
 			game.events += {.Player_Hurt}
 			push_moth(&moth, moth.position - player.position)
 		}

@@ -255,7 +255,7 @@ draw_light_zones :: proc(zones: []Light_Zone, maze: ^Maze) {
 // Lanterns flicker like flames instead of breathing.
 draw_enemy_lights :: proc(enemies: []Enemy, maze: ^Maze) {
 	for enemy, i in enemies {
-		draw_glowing_light(maze, enemy.position, ENEMY_LIGHT_RADIUS, ENEMY_LIGHT_CENTER_COLOR, ENEMY_LIGHT_EDGE_COLOR, f32(i) * 2.9 + 11, .Flicker)
+		draw_glowing_light(maze, enemy.position, tuning.enemy_light_radius, ENEMY_LIGHT_CENTER_COLOR, ENEMY_LIGHT_EDGE_COLOR, f32(i) * 2.9 + 11, .Flicker)
 	}
 }
 

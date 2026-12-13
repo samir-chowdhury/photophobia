@@ -92,12 +92,12 @@ update_shades :: proc(game: ^Game, dt: f32) {
 			continue
 		}
 
-		close := rl.Vector2Distance(shade.position, player.position) <= SHADE_SENSE_RANGE
+		close := rl.Vector2Distance(shade.position, player.position) <= tuning.shade_sense_range
 		shade.hunting = close && has_line_of_sight(&game.maze, shade.position, player.position)
 		if shade.hunting {
 			waypoint := next_waypoint(&game.maze, shade.position, player.position, SHADE_RADIUS)
 			direction := rl.Vector2Normalize(waypoint - shade.position)
-			move_shade(game, &shade, direction * SHADE_HUNT_SPEED * dt)
+			move_shade(game, &shade, direction * tuning.shade_hunt_speed * dt)
 		} else {
 			if rl.Vector2Distance(shade.position, shade.wander_target) <= ENEMY_TARGET_REACHED {
 				shade.wander_target = cell_center(random_cell(&game.maze))
@@ -105,7 +105,7 @@ update_shades :: proc(game: ^Game, dt: f32) {
 			waypoint := next_waypoint(&game.maze, shade.position, shade.wander_target, SHADE_RADIUS)
 			direction := rl.Vector2Normalize(waypoint - shade.position)
 			// A target behind a light can never be reached, so pick another.
-			if !move_shade(game, &shade, direction * SHADE_WANDER_SPEED * dt) {
+			if !move_shade(game, &shade, direction * tuning.shade_wander_speed * dt) {
 				shade.wander_target = cell_center(random_cell(&game.maze))
 			}
 		}
@@ -113,8 +113,8 @@ update_shades :: proc(game: ^Game, dt: f32) {
 		// Dashing passes straight through shades.
 		touching := rl.CheckCollisionCircleRec(shade.position, SHADE_RADIUS, player_rectangle(player^))
 		if touching && player.hurt_time <= 0 && !is_dashing(player^) {
-			game.health -= SHADE_DAMAGE * game.stats.contact_damage // update_health clamps it and ends the run at 0
-			player.hurt_time = PLAYER_HURT_TIME
+			game.health -= tuning.shade_damage * game.stats.contact_damage // update_health clamps it and ends the run at 0
+			player.hurt_time = tuning.player_hurt_time
 			game.events += {.Player_Hurt}
 			push_shade(&shade, shade.position - player.position)
 		}

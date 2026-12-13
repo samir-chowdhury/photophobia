@@ -112,15 +112,15 @@ update_hollow :: proc(game: ^Game, dt: f32) {
 
 	// It always knows where the player is.
 	hits := boss_info[.Hollow].health - boss.health
-	speed := HOLLOW_SPEED + f32(hits) * HOLLOW_SPEED_PER_HIT
-	if hollow.solid do speed *= HOLLOW_SOLID_SLOW
+	speed := tuning.hollow_speed + f32(hits) * tuning.hollow_speed_per_hit
+	if hollow.solid do speed *= tuning.hollow_solid_slow
 	waypoint := next_waypoint(&game.maze, boss.position, player.position, ENEMY_HALF_SIZE)
 	move_through_maze(&game.maze, &boss.position, waypoint, speed * dt, ENEMY_HALF_SIZE)
 
 	touching := rl.CheckCollisionCircleRec(boss.position, HOLLOW_BODY_RADIUS, player_rectangle(player^))
 	if touching && player.hurt_time <= 0 && !is_dashing(player^) {
-		game.health -= HOLLOW_DAMAGE * game.stats.contact_damage // update_health clamps it and ends the run at 0
-		player.hurt_time = PLAYER_HURT_TIME
+		game.health -= tuning.hollow_damage * game.stats.contact_damage // update_health clamps it and ends the run at 0
+		player.hurt_time = tuning.player_hurt_time
 		game.events += {.Player_Hurt}
 		push_hollow(hollow, boss.position - player.position)
 	}
@@ -185,7 +185,7 @@ light_candles_in_swing :: proc(game: ^Game) {
 			game.events += {.Candle_Lit}
 			hollow.candle_lit_once = true
 		}
-		candle.burn_left = CANDLE_BURN_TIME
+		candle.burn_left = tuning.candle_burn_time
 	}
 }
 

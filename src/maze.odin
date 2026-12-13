@@ -378,7 +378,7 @@ move_through_maze :: proc(maze: ^Maze, position: ^rl.Vector2, target: rl.Vector2
 // the boss room the intro and defeat move it too (boss_cinematics.odin).
 room_camera :: proc(game: ^Game) -> rl.Camera2D {
 	strength := finisher_strength(game.finisher)
-	zoom := 1 + (FINISHER_ZOOM - 1) * strength
+	zoom := 1 + (tuning.finisher_zoom - 1) * strength
 	target := game.player.position + (game.finisher.focus - game.player.position) * strength
 	if is_boss_room(game) do target, zoom = boss_camera_override(game.boss, target, zoom)
 
