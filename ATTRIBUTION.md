@@ -4,11 +4,11 @@ Everything Photophobia uses that its author didn't make from scratch, and how th
 
 ## Music
 
-| Asset | File | Author | License | Source |
-| --- | --- | --- | --- | --- |
-| Background music | `assets/music/background.mp3` | **TODO: artist** | **TODO: license** | **TODO: link** |
+| Asset | File | Track | Artist | License | Source |
+| --- | --- | --- | --- | --- | --- |
+| Background music | `assets/music/background.mp3` | Everything In Its Right Place (Instrumental) | Radiohead | **Not licensed.** Copyrighted by its rights holders | [YouTube](https://www.youtube.com/watch?v=WDjMC5Gn63M) |
 
-> **TODO:** fill in the track's name, artist, license and link before submitting.
+This track is copyrighted and is used without a license, only because Photophobia is a non-commercial school project. It would have to be replaced with licensed or original music before the game or its trailer could be published or sold.
 
 ## Made for this game
 
@@ -27,4 +27,6 @@ raylib bundles its own dependencies (such as GLFW for windows and input, and min
 
 ## AI assistance
 
-The game was developed with [Claude Code](https://claude.com/claude-code) (Anthropic) as a coding assistant: 53 of the repository's 57 commits are marked `Co-Authored-By: Claude`. > **TODO:** in your own words, say which parts you designed, decided and wrote yourself.
+The game was developed with [Claude Code](https://claude.com/claude-code) (Anthropic) as a coding assistant: 53 of the repository's 57 commits are marked `Co-Authored-By: Claude`.
+
+> **TODO:** in your own words, say which parts you designed, decided and wrote yourself.
