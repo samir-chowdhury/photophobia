@@ -1,20 +1,29 @@
 # Attribution
 
-Everything Photophobia uses that its author didn't make from scratch, and how the rest was made.
+Every asset Photophobia and its store kit use, with its source and license, and how AI was used.
 
-## Music
+## Assets in the game
 
-| Asset | File | Track | Artist | License | Source |
-| --- | --- | --- | --- | --- | --- |
-| Background music | `assets/music/background.mp3` | Everything In Its Right Place (Instrumental) | Radiohead | **Not licensed.** Copyrighted by its rights holders | [YouTube](https://www.youtube.com/watch?v=WDjMC5Gn63M) |
+| Asset | Where | Source | License |
+| --- | --- | --- | --- |
+| Background music: *Everything In Its Right Place (Instrumental)* by Radiohead | `assets/music/background.mp3` | [YouTube](https://www.youtube.com/watch?v=WDjMC5Gn63M) | **Not licensed.** Copyrighted by its rights holders (see below) |
+| Sound effects (every one) | Synthesized at startup by `src/audio.odin` | Made for this game, in code | Original work, part of this project |
+| Character art, lights and effects | Drawn by `src/sprites.odin`, `src/lights.odin`, `src/effects.odin` | Made for this game, in code | Original work, part of this project |
+| Font | raylib's built-in default font | [raylib](https://github.com/raysan5/raylib) | zlib/libpng (raylib's license) |
+| Tuning values | `data/tuning.cfg` | Made for this game | Original work, part of this project |
 
-This track is copyrighted and is used without a license, only because Photophobia is a non-commercial school project. It would have to be replaced with licensed or original music before the game or its trailer could be published or sold.
+The background music is copyrighted and is used without a license, only because Photophobia is a non-commercial school project. It would have to be replaced with licensed or original music before the game or its trailer could be published or sold.
 
-## Made for this game
+## Assets in the store kit
 
-- **Sound effects:** every sound effect is synthesized in code from tones at startup (`src/audio.odin`). There are no sound files.
-- **Character art and visuals:** the player, shades, moths, lantern bearers and bosses, the lights and all effects are drawn in code from curves and shapes (`src/sprites.odin`, `src/lights.odin`, `src/effects.odin`). There are no image files.
-- **Fonts:** the game uses raylib's built-in default font. There are no font files.
+| Asset | Where | Source | License |
+| --- | --- | --- | --- |
+| Screenshots | `store/screenshots/` | Captured from the game | Original work, part of this project |
+| YouTube thumbnail | `store/youtube_thumbnail.png` | A captured game frame, with text in raylib's default font | Original work; font under zlib/libpng |
+| Trailer footage | [YouTube](https://youtu.be/e4u2uHPAgIY) | Captured from the game | Original work, part of this project |
+| Trailer music | Trailer soundtrack | The game's background music, edited to the cuts (above) | **Not licensed** (see above) |
+| Trailer sound design (impacts, risers, drums, heartbeat) and the game's sound effects | Trailer soundtrack | Synthesized for the trailer in code | Original work, part of this project |
+| Trailer on-screen text fonts: SF Pro and New York | Trailer titles and captions | Apple, installed with macOS | Apple's license for macOS system fonts. Apple restricts use of these fonts outside its platforms' interfaces, so they would need replacing with an openly licensed font for a public release |
 
 ## Libraries and tools
 
@@ -22,11 +31,17 @@ This track is copyrighted and is used without a license, only because Photophobi
 | --- | --- | --- |
 | [Odin](https://odin-lang.org) | Programming language and core library | BSD 3-Clause |
 | [raylib](https://www.raylib.com) (Odin `vendor:raylib`) | Window, input, drawing, audio, and the default font | zlib/libpng |
+| [FFmpeg](https://ffmpeg.org) | Recording and encoding the trailer | LGPL/GPL (used as a tool, not shipped) |
+| [NumPy](https://numpy.org), [SciPy](https://scipy.org), [Pillow](https://python-pillow.org), [librosa](https://librosa.org) | Trailer score synthesis, editing and beat matching | BSD-style / HPND / ISC (used as tools, not shipped) |
 
 raylib bundles its own dependencies (such as GLFW for windows and input, and miniaudio for sound) under their own permissive licenses. See the raylib repository for details.
 
-## AI assistance
+## AI use
 
-The game was developed with [Claude Code](https://claude.com/claude-code) (Anthropic) as a coding assistant: 53 of the repository's 57 commits are marked `Co-Authored-By: Claude`.
+- **Code:** the game was developed with [Claude Code](https://claude.com/claude-code) (Anthropic) as a coding assistant. Every commit in the repository except four (the initial commit, the initial project files, one health mechanic commit and a cleanup) is marked `Co-Authored-By: Claude`.
+- **Art and sound effects:** these are drawn and synthesized by the game's code, which was written with the same AI assistance. No image, sound or music file was generated by AI.
+- **Documents:** the design document, architecture notes, playtest notes, postmortem outline and store page were drafted with Claude Code from the code and the project's history, for the author to review and edit. The postmortem's reflections are the author's own.
+- **Trailer, thumbnail and screenshots:** recorded from the real game with capture scripts written by Claude Code. Claude Code also edited the trailer, set its on-screen text, synthesized its sound design and fitted the music to the cuts.
+- **In the game itself:** nothing is generated by AI while the game runs; rooms come from ordinary random algorithms (maze carving from a seed).
 
 > **TODO:** in your own words, say which parts you designed, decided and wrote yourself.

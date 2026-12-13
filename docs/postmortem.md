@@ -1,14 +1,14 @@
 # Photophobia: Postmortem
 
-> **Draft outline.** The prompts under each heading are for you to answer in your own words; replace them as you write. The project facts at the end are taken from the repository, to help you get dates and numbers right.
+> **Draft outline.** The assignment asks for **2–4 pages, in your own words**, covering three things that went well, three that did not, known bugs, and an AI disclosure. The prompts under each heading are for you to answer; replace them as you write, and delete this note. The project facts at the end are taken from the repository, to help you get dates and numbers right.
 
 ## 1. Summary
 
 *In a few sentences: what Photophobia is, what you set out to make, and how close the final game is to that.*
 
-## 2. What went right
+## 2. Three things that went well
 
-*Pick 3–5 things. For each: what it was, why it worked, and the evidence (a playtest reaction, a number, a moment). Ideas to consider:*
+*For each one: what it was, why it worked, and the evidence (a playtest reaction, a number, a moment). Ideas to choose from:*
 
 - *The inverted light mechanic as the core of every system.*
 - *Bosses that each add a new rule.*
@@ -16,26 +16,46 @@
 - *Generating all art and sound in code.*
 - *Automated tests (122) catching regressions.*
 
-## 3. What went wrong
+### 2.1 *…*
 
-*Pick 3–5 problems. For each: what happened, what it cost you, and what you did about it. Ideas to consider:*
+### 2.2 *…*
+
+### 2.3 *…*
+
+## 3. Three things that did not go well
+
+*For each one: what happened, what it cost you, and what you did about it. Ideas to choose from:*
 
 - *Onboarding: playtesters didn't know what to do from the hints, leading to two hint reworks and then a tutorial room.*
 - *Visual feedback that was too strong at first (the edge glow).*
 - *Mechanics that changed late (the Beacon's wicks went from standing in light to striking).*
 - *Scope: how the game grew from 5 rooms and one boss to 12 rooms and three acts.*
 
-## 4. What I learned
+### 3.1 *…*
 
-*About game design (light as a resource, readable danger, teaching mechanics), about the tools (Odin, raylib), and about your process (scoping, testing, playtesting).*
+### 3.2 *…*
 
-## 5. Working with AI assistance
+### 3.3 *…*
 
-*Most commits were made with Claude Code (see ATTRIBUTION.md). What did you decide and design yourself? What did you delegate? Where did it help or get in the way? What would you do differently?*
+## 4. Known bugs
+
+*Bugs and rough edges you know of in the submitted build: what happens, how to make it happen, and how bad it is. Add anything you or your playtesters ran into. Candidates found in the repository:*
+
+- *The debug boss picker is still in the build (`DEBUG_KEYS` is `true` in `src/main.odin`): pressing B during a run opens it. Runs that use it are marked unranked, but a player can open it by accident.*
+- *Only tested on macOS. The release build targets macOS 12 and later but has only been run on macOS 27; Windows and Linux builds have never been tried.*
+- *The background music is copyrighted and unlicensed (see ATTRIBUTION.md). Not a bug, but it blocks any public release.*
+
+| Bug | How to reproduce | Severity |
+| --- | --- | --- |
+|  |  |  |
+
+## 5. AI disclosure
+
+*Most commits were made with Claude Code (see ATTRIBUTION.md for the facts). In your own words: what you decided and designed yourself, what you delegated, where it helped or got in the way, and what you would do differently. The trailer, its thumbnail and the store screenshots were also produced with Claude Code.*
 
 ## 6. If I did it again
 
-*What you would keep, cut, or start earlier. What the next version of the game would add.*
+*Optional. What you would keep, cut, or start earlier, and what the next version of the game would add.*
 
 ---
 
@@ -45,7 +65,7 @@
 | --- | --- |
 | First commit | 2026-11-15 |
 | Prototype (movement, light zones, health) | 2026-11-23 |
-| Commits | 57, plus 6 merged pull requests |
+| Commits (as of 2026-12-13) | 64, plus 6 merged pull requests |
 | Tests | 122 |
 
 **Timeline**
