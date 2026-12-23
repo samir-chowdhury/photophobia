@@ -1,10 +1,8 @@
 # Photophobia: Postmortem
 
-> **Draft outline.** The assignment asks for **2–4 pages, in your own words**, covering three things that went well, three that did not, known bugs, and an AI disclosure. The prompts under each heading are for you to answer; replace them as you write, and delete this note. The project facts at the end are taken from the repository, to help you get dates and numbers right.
-
 ## 1. Summary
 
-Photophobia is a top-down roguelite where light hurts and darkness heals. You play a hooded wanderer crossing 12 randomly generated maze rooms over three acts. Standing in any light drains your health and only darkness restores it, but the shards that open each exit are hidden in pools of light. Along the way you slip past lantern bearers that chase you when they see you lit, cut down shades that hunt you through the dark, and swat moths that dive at anything that glows. Each act ends with a boss that bends the rules: dodge the Beacon's sweeping beams, strike the Lamplighter from behind unseen, and finally lure the Hollow into candlelight, the very light you've learned to fear, because it's the only place you can hurt it. Built in Odin with raylib.
+**Photophobia** is a top-down roguelite where light hurts and darkness heals. You play a hooded wanderer crossing 12 randomly generated maze rooms over three acts. Standing in any light drains your health and only darkness restores it, but the shards that open each exit are hidden in pools of light. Along the way you slip past lantern bearers that chase you when they see you lit, cut down shades that hunt you through the dark, and swat moths that dive at anything that glows. Each act ends with a boss that bends the rules: dodge the Beacon's sweeping beams, strike the Lamplighter from behind unseen, and finally lure the Hollow into candlelight, the very light you've learned to fear, because it's the only place you can hurt it. Built in Odin with raylib.
 
 ## 2. Three things that went well
 
