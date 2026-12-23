@@ -28,18 +28,32 @@ The one catch is that the track is copyrighted and I don't have a license for it
 
 ## 3. Three things that did not go well
 
-*For each one: what happened, what it cost you, and what you did about it. Ideas to choose from:*
+### 3.1 My first idea was out of reach
 
-- *Onboarding: playtesters didn't know what to do from the hints, leading to two hint reworks and then a tutorial room.*
-- *Visual feedback that was too strong at first (the edge glow).*
-- *Mechanics that changed late (the Beacon's wicks went from standing in light to striking).*
-- *Scope: how the game grew from 5 rooms and one boss to 12 rooms and three acts.*
+My original plan was a 3D first-person horror game. I liked the idea of being trapped in the dark in first person, where you can't see what's around you. But the more I thought about what it would take (3D environments, lighting, models, animation, and making it all feel scary), the more I realized it was probably too much to do well in the time I had, especially while learning Odin and raylib at the same time.
 
-### 3.1 *…*
+So I scaled it down to a 2D top-down game, and kept the part of the idea I cared about most: light and darkness as the core of everything. That was the right call, because it let me finish a complete game with three acts, bosses and a tutorial instead of an unfinished 3D prototype. But I did lose something. A top-down view can't create the same fear as a first-person one, and the game ended up more tense than truly scary. If I came back to this idea with more time and experience, I would like to try the first-person version.
 
-### 3.2 *…*
+### 3.2 A concept that works against players' instincts
 
-### 3.3 *…*
+The whole game is built on a counterintuitive idea: you run from the light, not from the dark. In almost every other game light means safety, so players' instincts work against them. New players would walk straight into the light, wonder why their health was dropping, and often didn't know what they were supposed to be doing.
+
+Fixing this took several attempts:
+
+- The first hints were small text at the top of the screen, and players missed them.
+- I moved them into a box under the player, then changed them again to large orange text near the bottom of the screen, and added a hint for the dash.
+- Even then, playtesters still didn't know what to do, so I built a full tutorial room before the first run. It's a row of small sections behind gates, and each gate only opens once the player has done what that section teaches: move, feel the light drain them, heal in darkness, collect a shard, dash, slip past a lantern bearer and strike down a shade.
+- Finally, I made the tutorial skippable, because players who already understood the game didn't want to sit through it.
+
+I also renamed the health stat. It was originally called "composure", which fit the theme but didn't tell anyone what it did, so I changed it to "health". Looking back, I underestimated how much teaching an unusual mechanic takes. Teaching it should have been part of the design from the start instead of something I kept fixing after playtests.
+
+### 3.3 Balancing
+
+Balancing the game was harder than I expected, because every value affects the others. Light drains health at 25 per second and darkness restores it at 12, and that gap decides how long you can stay in a light. The size of the lights then decides how long you have to stay in them to grab a shard, and the enemies' speed and sight range decide how dangerous it is to move between them. Changing one number often broke something else.
+
+The history shows how much these values moved. The room lights started at 110–170 pixels across, were reduced to 100–150 when the rooms became mazes, and then to 75–110 once walls started blocking light. The Hollow went from 6 health to 5 so that each hit uses exactly one candle with no spare. Difficulty also had to grow across 12 rooms and three acts without the late rooms becoming unfair.
+
+A big part of the problem was that every value lived in the code, so each tweak meant editing and rebuilding the game. Near the end I moved the main values (speeds, damage, drain and recovery, sight ranges, boss and finisher timings) into a data file, `data/tuning.cfg`, so they can be changed between plays without rebuilding. The game also checks that the values follow its rules, for example that every enemy stays slower than the player. I wish I had done that much earlier, because it would have made balancing faster and let me test more variations.
 
 ## 4. Known bugs
 
