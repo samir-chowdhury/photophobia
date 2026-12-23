@@ -12,7 +12,7 @@ Photophobia is a top-down roguelite where light hurts and darkness heals. You pl
 
 The most rewarding part of playtesting was watching how differently people approached the same game. Some players were fast and aggressive: they dashed through the light, grabbed shards on the move, cut down shades as they went and raced to the exit. Others were slow and steady: they waited in the dark for their health to come back, watched the lantern bearers' patrols, and only stepped into the light when the path was clear.
 
-Both styles worked, which told me the core mechanic had room in it. Light drains health faster than darkness restores it, so patience is always an option, but dash charges only come back in the dark, so even fast players have to stop and hide sometimes. The run timer and the leaderboard reward speed, while the retry option means a careful player never loses a whole run to one mistake. Because every maze is random and has a few loops, there was never a single right route, so players had to read each room and choose their own path. Seeing two people beat the same room in completely different ways was the best evidence that the game was doing what I wanted.
+Both styles worked, which told me the core mechanic had room in it. Light drains health faster than darkness restores it, so patience is always an option, but dash charges only come back in the dark, so even fast players have to stop and hide sometimes. The run timer and the leaderboard reward speed, while the retry option means a careful player never loses a whole run to one mistake. Because every maze is random and has a few loops, there was never a single right route, so players had to read each room and choose their own path. Seeing people take such different approaches to the same game was the best evidence that it was doing what I wanted.
 
 ### 2.2 The dark aesthetic
 
@@ -22,7 +22,7 @@ The aesthetic isn't just decoration; it supports the mechanic. Because darkness 
 
 ### 2.3 The background music
 
-The background music was one of my favorite parts of the game, and many players told me the same thing without being asked. It's an instrumental version of Radiohead's "Everything In Its Right Place", and its slow, hypnotic loop fits the mood exactly: calm enough for careful sneaking, but uneasy enough that you never fully relax. It plays under the game's own synthesized sound effects and the low hum that rises while you stand in light, so the audio and the visuals tell the same story.
+The background music was one of my favorite parts of the game, and many people who played it told me they enjoyed it too. It's an instrumental version of Radiohead's "Everything In Its Right Place", and its slow, hypnotic loop fits the mood exactly: calm enough for careful sneaking, but uneasy enough that you never fully relax. It plays under the game's own synthesized sound effects and the low hum that rises while you stand in light, so the audio and the visuals tell the same story.
 
 The one catch is that the track is copyrighted and I don't have a license for it, which is fine for a school project but means it would have to be replaced before any real release (see the known issues below).
 
