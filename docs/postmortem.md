@@ -67,7 +67,13 @@ Two known limitations: the game has only been tested on macOS, and the debug bos
 
 ## 6. If I did it again
 
-*Optional. What you would keep, cut, or start earlier, and what the next version of the game would add.*
+If I came back to Photophobia, I would build on what's there:
+
+- **Character customization**, so players can make the wanderer their own.
+- **More levels**, with new kinds of rooms and arenas beyond the current twelve.
+- **Better art direction**, giving the world a stronger, more unified look than shapes drawn in code.
+- **More enemies**, each using light and darkness in a new way.
+- **Deeper combat**, closer to souls-like games: dodging, timing, stamina and enemies with readable attack patterns, so fights reward patience and skill instead of just striking first.
 
 ---
 
