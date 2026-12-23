@@ -117,7 +117,7 @@ update_enemies :: proc(game: ^Game, dt: f32) {
 				goal = enemy.patrol[enemy.patrol_leg]
 			}
 			enemy.wander_target = next_waypoint(maze, enemy.position, goal, ENEMY_HALF_SIZE)
-			move_through_maze(maze, &enemy.position, enemy.wander_target, ENEMY_WANDER_SPEED * dt, ENEMY_HALF_SIZE)
+			move_through_maze(maze, &enemy.position, enemy.wander_target, tuning.enemy_wander_speed * dt, ENEMY_HALF_SIZE)
 
 		case .Chase:
 			if sees_player {
@@ -125,12 +125,12 @@ update_enemies :: proc(game: ^Game, dt: f32) {
 			} else {
 				enemy.unseen_time += dt
 			}
-			if enemy.unseen_time >= ENEMY_LOSE_TIME {
+			if enemy.unseen_time >= tuning.enemy_lose_time {
 				enemy.state = .Wander
 				break
 			}
 			waypoint := next_waypoint(maze, enemy.position, game.player.position, ENEMY_HALF_SIZE)
-			move_through_maze(maze, &enemy.position, waypoint, ENEMY_CHASE_SPEED * dt, ENEMY_HALF_SIZE)
+			move_through_maze(maze, &enemy.position, waypoint, tuning.enemy_chase_speed * dt, ENEMY_HALF_SIZE)
 		}
 	}
 }
@@ -139,7 +139,7 @@ update_enemies :: proc(game: ^Game, dt: f32) {
 // block like any other light.
 is_in_enemy_light :: proc(point: rl.Vector2, enemies: []Enemy, maze: ^Maze = nil) -> bool {
 	for enemy in enemies {
-		if is_lit_by(point, enemy.position, ENEMY_LIGHT_RADIUS, maze) do return true
+		if is_lit_by(point, enemy.position, tuning.enemy_light_radius, maze) do return true
 	}
 	return false
 }

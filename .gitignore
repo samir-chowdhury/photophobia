@@ -3,3 +3,8 @@ AI_LOG.md
 settings.cfg
 progress.cfg
 leaderboard.cfg
+photophobia
+photophobia.bin
+src.bin
+clips/
+.DS_Store

@@ -1,6 +1,29 @@
 # photophobia
 A place where Light causes pain, and Darkness brings solace.
 
+## Quick start
+
+**Build and run** (needs the [Odin compiler](https://odin-lang.org/docs/install/); raylib comes with it), from the project folder:
+
+```sh
+odin run src -out:photophobia
+```
+
+**Controls**
+
+| Key | Action |
+| --- | --- |
+| WASD | Move |
+| Space | Dash |
+| J or left click | Strike |
+| 1, 2, 3 | Choose an upgrade |
+| Esc | Pause |
+| Tab | Skip the tutorial |
+| F11 | Fullscreen |
+| B | **Debug:** open a menu to jump straight to any of the three bosses (see [Debug key](#debug-key)) |
+
+Full controls, including the controller, are under [Controls](#controls), and more build options under [Building](#building).
+
 Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and [raylib](https://www.raylib.com). Light drains your health and darkness restores it. Each run is three acts of randomly generated maze rooms, collecting shards hidden in the light and choosing upgrades between rooms, and every act ends in a boss fight with its own way to win.
 
 ## How to play
@@ -36,6 +59,7 @@ Photophobia is a top-down roguelite made with [Odin](https://odin-lang.org) and 
 | Settings | Settings, from the title or pause menu: Up/Down to choose, Enter or Left/Right to change Fullscreen, Music (on or off) or Resolution (1280x720, 1600x900, 1920x1080, 2560x1440, 3840x2160; the game starts at 1920x1080 until you pick another). Your choices are saved in `settings.cfg`, Esc goes back |
 | Up/Down, Enter | Menus. Title: Start run (through the tutorial the first time), Tutorial, Leaderboard, Controls, Settings or Exit game. Pause: Resume, Settings, Controls, Return to title or Exit game. After a death: Retry room (the room you died in, exactly as you entered it), New run, Return to title or Exit game. After a win: type a name for the leaderboard (Enter saves, Esc skips), then New run, Leaderboard, Return to title or Exit game. Controls lists every key, or every button while using a controller (W/S and the mouse work too) |
 | F11 | Switch fullscreen at any time |
+| B | **Debug:** during any room, open a menu of the three bosses and jump straight to one, keeping your stats and health. B or Esc closes it. A run that uses it is not ranked on the leaderboard (see [Debug key](#debug-key)) |
 
 ### Controller
 
@@ -55,15 +79,32 @@ The first controller connected works alongside the keyboard and mouse (Xbox, Pla
 You need the [Odin compiler](https://odin-lang.org/docs/install/). raylib comes with Odin's `vendor` library, so nothing else needs installing. The game was developed with Odin `dev-2026-11` on macOS.
 
 ```sh
-odin run .     # build and play
-odin test .    # run the tests
+odin run src -out:photophobia   # build and play
+odin test src                   # run the tests
 ```
 
-In VS Code, these are also available as the `odin run` and `odin test` tasks.
+For a release build that also runs on older Macs (macOS 12 and later), build with optimizations and a minimum OS version:
+
+```sh
+odin build src -out:photophobia -o:speed -minimum-os-version:12.0
+```
+
+Run both from the project folder: the game reads `assets/` and `data/` relative to it. In VS Code, these are also available as the `odin run` and `odin test` tasks.
 
 ## Project structure
 
-Every `.odin` file in the folder belongs to one package, `main`.
+```
+src/           the game's code: one package, main
+assets/        art, sound and fonts (the music; everything else is drawn and synthesized in code)
+data/          tuning values (tuning.cfg)
+docs/          design document, postmortem (also as .docx), architecture and playtest notes
+store/         the store kit: store page text (store.md) and screenshots
+ATTRIBUTION.md credits for everything the game uses
+```
+
+`docs/postmortem.docx` is generated from `docs/postmortem.md`. After editing the Markdown, regenerate it with `pandoc docs/postmortem.md -o docs/postmortem.docx`.
+
+Every `.odin` file in `src/` belongs to one package, `main`.
 
 | File | Contents |
 | --- | --- |
@@ -95,11 +136,11 @@ Every `.odin` file in the folder belongs to one package, `main`.
 | `finisher.odin` | The slow-motion zoom when the last shade in a room falls |
 | `effects.odin` | Light glow, particles and fades |
 | `audio.odin` | Background music, and sound effects generated in code |
-| `audio_background.mp3` | The background music, loaded from the folder the game is started from |
+| `tuning.odin` | Reads `data/tuning.cfg` at startup: the speeds, damage, timings and other values that set the game's feel |
 | `*_test.odin` | Tests. Each is wrapped in `when ODIN_TEST`, so it is only compiled by `odin test` |
 
 Gameplay numbers are constants at the top of each file, under `Tunable values`.
 
 ## Debug key
 
-While `DEBUG_KEYS` is `true` in `main.odin`, pressing **B** during any room opens a menu of the three bosses (`debug.odin`): pick one to jump straight to its fight, keeping your stats and health, or press B or Esc to close it. Set it to `false` to remove the shortcut from the build.
+While `DEBUG_KEYS` is `true` in `src/main.odin` (it is in the submitted build), pressing **B** during any room opens a menu of the three bosses (`debug.odin`): pick one to jump straight to its fight, keeping your stats and health, or press B or Esc to close it. Set it to `false` to remove the shortcut from the build.

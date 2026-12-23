@@ -89,7 +89,7 @@ boss_beam_angle :: proc(boss: Boss, i: int) -> f32 {
 
 // Turns the beams. The speed depends on how many wicks are already out.
 rotate_boss_beams :: proc(boss: ^Boss, dt: f32) {
-	speeds := BOSS_BEAM_SPEEDS
+	speeds := tuning.beacon_beam_speeds
 	speed := speeds[min(boss.wicks_snuffed, BOSS_WICK_COUNT - 1)]
 	// Kept in 0..360 so the angle never grows large enough to lose precision.
 	boss.beam_angle = math.mod(boss.beam_angle + speed * dt, 360)

@@ -21,7 +21,7 @@ try_start_dash :: proc(player: ^Player, direction: rl.Vector2) -> bool {
 	if player.dash_time_left > 0 || player.dash_charges <= 0 do return false
 
 	player.dash_charges -= 1
-	player.dash_time_left = DASH_DURATION
+	player.dash_time_left = tuning.dash_duration
 	player.dash_direction = direction
 	return true
 }
@@ -35,7 +35,7 @@ is_dashing :: proc(player: Player) -> bool {
 // `maze` stops it early. A nil maze has no walls.
 update_dash_movement :: proc(player: ^Player, stats: Run_Stats, dt: f32, maze: ^Maze = nil) {
 	step := min(dt, player.dash_time_left)
-	speed := stats.dash_distance / DASH_DURATION
+	speed := stats.dash_distance / tuning.dash_duration
 	move_box(maze, &player.position, player.dash_direction * speed * step, PLAYER_SIZE / 2)
 	player.dash_time_left -= dt
 }

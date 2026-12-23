@@ -84,17 +84,17 @@ upgrade_info := [Upgrade]Upgrade_Info {
 
 default_run_stats :: proc() -> Run_Stats {
 	return {
-		move_speed         = PLAYER_SPEED,
-		dash_distance      = DASH_DISTANCE,
+		move_speed         = tuning.player_speed,
+		dash_distance      = tuning.dash_distance,
 		dash_charges_max   = DASH_CHARGES_MAX,
-		dash_recharge_time = DASH_RECHARGE_TIME,
-		health_max         = HEALTH_MAX,
-		drain_rate         = HEALTH_DRAIN_RATE,
-		recovery_rate      = HEALTH_RECOVERY_RATE,
-		enemy_sight_range  = ENEMY_SIGHT_RANGE,
-		lifesteal          = SHADE_LIFESTEAL,
-		attack_range       = ATTACK_RANGE,
-		attack_cooldown    = ATTACK_COOLDOWN,
+		dash_recharge_time = tuning.dash_recharge_time,
+		health_max         = tuning.health_max,
+		drain_rate         = tuning.health_drain_rate,
+		recovery_rate      = tuning.health_recovery_rate,
+		enemy_sight_range  = tuning.enemy_sight_range,
+		lifesteal          = tuning.shade_lifesteal,
+		attack_range       = tuning.attack_range,
+		attack_cooldown    = tuning.attack_cooldown,
 		contact_damage     = 1,
 	}
 }

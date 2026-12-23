@@ -38,7 +38,7 @@ Finisher :: struct {
 // Starts the moment, centered between the player and the shade they struck.
 start_finisher :: proc(game: ^Game, shade_position: rl.Vector2) {
 	game.finisher = Finisher {
-		time_left = FINISHER_TIME,
+		time_left = tuning.finisher_time,
 		focus     = (game.player.position + shade_position) / 2,
 	}
 }
@@ -78,7 +78,7 @@ update_finishing_strike :: proc(game: ^Game) {
 	finisher := &game.finisher
 	if !finisher.strike_pending do return
 
-	zoomed_in := FINISHER_TIME - finisher.time_left >= FINISHER_IN_TIME
+	zoomed_in := tuning.finisher_time - finisher.time_left >= FINISHER_IN_TIME
 	sweep, _ := blade_swing_progress(game.player)
 	if !zoomed_in {
 		// Keep the blade from passing the hold point while the camera closes in.
@@ -104,7 +104,7 @@ update_finisher :: proc(finisher: ^Finisher, real_dt: f32) {
 // holding, then falling back to 0, with smooth ease at both ends.
 finisher_strength :: proc(finisher: Finisher) -> f32 {
 	if finisher.time_left <= 0 do return 0
-	elapsed := FINISHER_TIME - finisher.time_left
+	elapsed := tuning.finisher_time - finisher.time_left
 	strength: f32 = 1
 	if elapsed < FINISHER_IN_TIME {
 		strength = elapsed / FINISHER_IN_TIME
@@ -117,7 +117,7 @@ finisher_strength :: proc(finisher: Finisher) -> f32 {
 // How fast game time runs: 1 normally, FINISHER_SLOWEST at the slowest point.
 game_time_scale :: proc(game: ^Game) -> f32 {
 	if game.state != .Playing do return 1
-	return math.lerp(f32(1), f32(FINISHER_SLOWEST), finisher_strength(game.finisher))
+	return math.lerp(f32(1), f32(tuning.finisher_slowest), finisher_strength(game.finisher))
 }
 
 // Draws the black bars over the top and bottom of the screen, for the
