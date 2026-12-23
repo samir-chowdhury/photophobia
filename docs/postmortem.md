@@ -4,23 +4,27 @@
 
 ## 1. Summary
 
-*In a few sentences: what Photophobia is, what you set out to make, and how close the final game is to that.*
+Photophobia is a top-down roguelite where light hurts and darkness heals. You play a hooded wanderer crossing 12 randomly generated maze rooms over three acts. Standing in any light drains your health and only darkness restores it, but the shards that open each exit are hidden in pools of light. Along the way you slip past lantern bearers that chase you when they see you lit, cut down shades that hunt you through the dark, and swat moths that dive at anything that glows. Each act ends with a boss that bends the rules: dodge the Beacon's sweeping beams, strike the Lamplighter from behind unseen, and finally lure the Hollow into candlelight, the very light you've learned to fear, because it's the only place you can hurt it. Built in Odin with raylib.
 
 ## 2. Three things that went well
 
-*For each one: what it was, why it worked, and the evidence (a playtest reaction, a number, a moment). Ideas to choose from:*
+### 2.1 Players found their own ways to play
 
-- *The inverted light mechanic as the core of every system.*
-- *Bosses that each add a new rule.*
-- *Retry from a seed: deaths cost time, not the run.*
-- *Generating all art and sound in code.*
-- *Automated tests (122) catching regressions.*
+The most rewarding part of playtesting was watching how differently people approached the same game. Some players were fast and aggressive: they dashed through the light, grabbed shards on the move, cut down shades as they went and raced to the exit. Others were slow and steady: they waited in the dark for their health to come back, watched the lantern bearers' patrols, and only stepped into the light when the path was clear.
 
-### 2.1 *…*
+Both styles worked, which told me the core mechanic had room in it. Light drains health faster than darkness restores it, so patience is always an option, but dash charges only come back in the dark, so even fast players have to stop and hide sometimes. The run timer and the leaderboard reward speed, while the retry option means a careful player never loses a whole run to one mistake. Because every maze is random and has a few loops, there was never a single right route, so players had to read each room and choose their own path. Seeing two people beat the same room in completely different ways was the best evidence that the game was doing what I wanted.
 
-### 2.2 *…*
+### 2.2 The dark aesthetic
 
-### 2.3 *…*
+I'm happy with how the game looks and feels. Everything is drawn in code, from the hooded wanderer to the shades, moths and bosses, with a dark violet palette where the warm light is the only bright thing on screen. Lights breathe, lanterns flicker, dust drifts through them, and walls cut the light into hard shapes.
+
+The aesthetic isn't just decoration; it supports the mechanic. Because darkness is safe and light hurts, the dark screen feels comfortable and the bright pools feel threatening, the opposite of most games. Enemies are readable through their light as well: the orange of a lantern means a bearer, and a red glow at the edge of the screen means health is draining. Getting that balance right took some tuning. The edge glow, for example, was too strong at first and playtesting brought it down from 150 to 100 and finally 60, so it warns the player without drowning out the scene.
+
+### 2.3 The background music
+
+The background music was one of my favorite parts of the game, and many players told me the same thing without being asked. It's an instrumental version of Radiohead's "Everything In Its Right Place", and its slow, hypnotic loop fits the mood exactly: calm enough for careful sneaking, but uneasy enough that you never fully relax. It plays under the game's own synthesized sound effects and the low hum that rises while you stand in light, so the audio and the visuals tell the same story.
+
+The one catch is that the track is copyrighted and I don't have a license for it, which is fine for a school project but means it would have to be replaced before any real release (see the known issues below).
 
 ## 3. Three things that did not go well
 
