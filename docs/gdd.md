@@ -143,4 +143,12 @@ The three bosses form a progression. The player learns to avoid light, then to e
 
 ## 10. Scope and future work
 
-*To be completed by the author: features cut, and what a next version would add.*
+**Cut:** the original concept was a 3D first-person horror game. It was scaled down to 2D top-down to fit the time available, keeping light and darkness as the core.
+
+**A next version would add:**
+
+- **Character customization**, so players can make the wanderer their own.
+- **More levels**, with new kinds of rooms and arenas beyond the current twelve.
+- **Stronger art direction**, a more unified look than shapes drawn in code.
+- **More enemies**, each using light and darkness in a new way.
+- **Deeper, souls-like combat**: dodging, timing, stamina and enemies with readable attack patterns, so fights reward patience and skill.
