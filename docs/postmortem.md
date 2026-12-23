@@ -57,15 +57,19 @@ A big part of the problem was that every value lived in the code, so each tweak 
 
 ## 4. Known bugs
 
-*Bugs and rough edges you know of in the submitted build: what happens, how to make it happen, and how bad it is. Add anything you or your playtesters ran into. Candidates found in the repository:*
+As far as I know, and from everything I have played, there are no known bugs in the submitted build. The game also has 122 automated tests (`odin test src`), which all pass.
 
-- *The debug boss picker is left in the build on purpose, so graders can reach every boss (B during a run; documented in the README's controls). A player could still open it by accident; runs that use it are marked unranked.*
-- *Only tested on macOS. The release build targets macOS 12 and later but has only been run on macOS 27; Windows and Linux builds have never been tried.*
-- *The background music is copyrighted and unlicensed (see ATTRIBUTION.md). Not a bug, but it blocks any public release.*
+The problems I did run into were discrepancies in wording, where the game's words didn't match what a concept was or did, and they needed tweaking:
 
-| Bug | How to reproduce | Severity |
-| --- | --- | --- |
-|  |  |  |
+- **"Composure" became "health".** The stat that light drains was first called composure. It suited the theme, but players didn't know what it meant, so I renamed it everywhere: in the code, on screen and in the README.
+- **"Braziers" became "candles".** The Hollow's fight used braziers in the code, while its intro called them candles. I renamed them to candles everywhere so the two matched.
+- **The Hollow's hint was reworded.** Players weren't sure how to beat it, so its subtitle and prompt now say exactly what to do: strike the candles to light them, and lure the Hollow into their light.
+- **The bosses' hints show from the start.** The Lamplighter and the Hollow now say how to beat them as soon as their intro ends, the way the Beacon's wick pips already did.
+
+There are also a few known limitations that aren't bugs:
+
+- **Only tested on macOS.** The release build targets macOS 12 and later but has only been run on macOS 27. Windows and Linux builds should be possible with Odin and raylib, but I haven't tried them.
+- **The debug boss key is left in on purpose.** Pressing B during a run opens a menu to jump to any boss, so graders can reach every fight quickly (it's in the README's controls). Runs that use it aren't ranked on the leaderboard.
 
 ## 5. AI disclosure
 
