@@ -57,19 +57,9 @@ A big part of the problem was that every value lived in the code, so each tweak 
 
 ## 4. Known bugs
 
-As far as I know, and from everything I have played, there are no known bugs in the submitted build. The game also has 122 automated tests (`odin test src`), which all pass.
+As far as I know from playing it, there are no known bugs in the submitted build, and all 122 automated tests pass. The main problems were wording discrepancies that needed tweaking: "composure" became "health", the Hollow's "braziers" became "candles" to match its intro, and the boss hints were reworded to say clearly how to win.
 
-The problems I did run into were discrepancies in wording, where the game's words didn't match what a concept was or did, and they needed tweaking:
-
-- **"Composure" became "health".** The stat that light drains was first called composure. It suited the theme, but players didn't know what it meant, so I renamed it everywhere: in the code, on screen and in the README.
-- **"Braziers" became "candles".** The Hollow's fight used braziers in the code, while its intro called them candles. I renamed them to candles everywhere so the two matched.
-- **The Hollow's hint was reworded.** Players weren't sure how to beat it, so its subtitle and prompt now say exactly what to do: strike the candles to light them, and lure the Hollow into their light.
-- **The bosses' hints show from the start.** The Lamplighter and the Hollow now say how to beat them as soon as their intro ends, the way the Beacon's wick pips already did.
-
-There are also a few known limitations that aren't bugs:
-
-- **Only tested on macOS.** The release build targets macOS 12 and later but has only been run on macOS 27. Windows and Linux builds should be possible with Odin and raylib, but I haven't tried them.
-- **The debug boss key is left in on purpose.** Pressing B during a run opens a menu to jump to any boss, so graders can reach every fight quickly (it's in the README's controls). Runs that use it aren't ranked on the leaderboard.
+Two known limitations: the game has only been tested on macOS, and the debug boss key (B) is left in on purpose so graders can reach every boss.
 
 ## 5. AI disclosure
 
